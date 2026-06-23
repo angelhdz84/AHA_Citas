@@ -4,7 +4,6 @@ window.mod_dashboard = {
     const citasHoy = await dbLocal.where('citas', 'fecha', hoy());
     return `
       <div class="space-y-6">
-        <!-- Row 1: KPI Cards -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
           <div class="card-ds p-5">
             <div class="flex items-center justify-between mb-1">
@@ -36,7 +35,6 @@ window.mod_dashboard = {
           </div>
         </div>
 
-        <!-- Row 2: Citas Hoy + Chart -->
         <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
           <div class="card-ds p-5 lg:col-span-2">
             <h3 class="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
@@ -47,7 +45,7 @@ window.mod_dashboard = {
                 <div class="flex items-center justify-between p-3 rounded-lg stagger-item" style="background:#F9FAFB;animation-delay:${i*70}ms">
                   <div class="flex items-center gap-3">
                     <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold" style="background:rgba(26,107,76,0.12);color:#1a6b4c">${(c.clienteNombre || '?')[0]}</div>
-                    <div><p class="text-sm font-medium" style="color:#1F2937">${c.clienteNombre || 'Sin nombre'}</p><p class="text-xs" style="color:#6B7280">${c.hora} · ${c.servicioNombre || ''}</p></div>
+                    <div><p class="text-sm font-medium" style="color:#1F2937">${c.clienteNombre || 'Sin nombre'}</p><p class="text-xs" style="color:#6B7280">${c.hora} — ${c.servicioNombre || ''}</p></div>
                   </div>
                   <span class="text-xs font-medium px-2.5 py-1 rounded-full ${c.estado === 'completada' ? 'bg-success/10 text-success' : c.estado === 'cancelada' ? 'bg-error/10 text-error' : 'bg-warning/10 text-warning'}">${c.estado || 'pendiente'}</span>
                 </div>
@@ -62,7 +60,6 @@ window.mod_dashboard = {
           </div>
         </div>
 
-        <!-- Row 3: Acciones Rápidas + Próximas Citas -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div class="card-ds p-5">
             <h3 class="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
@@ -110,19 +107,24 @@ window.mod_dashboard = {
     const el = document.getElementById('proximos-dias-chart');
     if (!el || typeof ApexCharts === 'undefined') return;
     if (this._chart) this._chart.destroy();
-    setTimeout(() => {
+    const renderChart = () => {
       if (!el.isConnected) return;
-      if (!el.offsetHeight || el.offsetHeight < 50) el.style.minHeight = '260px';
-      if (!el.offsetWidth) el.style.minWidth = '300px';
-    this._chart = new ApexCharts(el, {
-      chart: { type: 'bar', height: 260, toolbar: { show: false } },
-      series: [{ name: 'Citas', data: dias.map(d => d.count) }],
-      xaxis: { categories: dias.map(d => d.label), labels: { style: { fontSize: '11px' } } },
-      colors: ['#1a6b4c'],
-      plotOptions: { bar: { borderRadius: 6, columnWidth: '60%' } },
-      grid: { borderColor: '#e2e8f0' }
-    });
-    this._chart.render();
-    }, 100);
+      el.style.minHeight = '260px';
+      el.style.minWidth = '300px';
+      if (el.offsetHeight < 50 || el.offsetWidth < 50) {
+        setTimeout(renderChart, 100);
+        return;
+      }
+      this._chart = new ApexCharts(el, {
+        chart: { type: 'bar', height: 260, width: '100%', toolbar: { show: false } },
+        series: [{ name: 'Citas', data: dias.map(d => d.count) }],
+        xaxis: { categories: dias.map(d => d.label), labels: { style: { fontSize: '11px' } } },
+        colors: ['#1a6b4c'],
+        plotOptions: { bar: { columnWidth: '60%' } },
+        grid: { borderColor: '#e2e8f0' }
+      });
+      this._chart.render();
+    };
+    renderChart();
   }
 };

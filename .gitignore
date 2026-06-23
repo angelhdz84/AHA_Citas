@@ -1,0 +1,5 @@
+_screenshots/
+_analyze*.js
+_list_dirs.js
+*.bak
+*.tmp
