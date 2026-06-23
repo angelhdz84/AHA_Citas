@@ -1,0 +1,4 @@
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; src: url('../fonts/inter/Inter-regular.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 500; src: url('../fonts/inter/Inter-medium.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; src: url('../fonts/inter/Inter-semibold.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 700; src: url('../fonts/inter/Inter-bold.ttf') format('truetype'); font-display: swap; }

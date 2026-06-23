@@ -1,0 +1,239 @@
+window.mod_clientes = {
+  editandoId: null,
+
+  async render() {
+    const clientes = await dbLocal.getAll('clientes');
+    return `
+      <div class="space-y-6">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-semibold" style="color:#1F2937"><i class="bi bi-people-fill" style="color:#1a6b4c;margin-right:8px"></i> Clientes</h2>
+          <button class="btn-ds btn-ds-primary" onclick="window.mod_clientes.nuevoCliente()">
+            <i class="bi bi-plus-lg"></i> Nuevo Cliente
+          </button>
+        </div>
+
+        <div style="position:relative">
+          <i class="bi bi-search" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#9CA3AF;font-size:14px"></i>
+          <input type="text" id="buscar-cliente" class="w-full pl-10 pr-4 py-2.5 rounded-lg text-sm" style="background:#fff;border:1px solid #E5E7EB;color:#1F2937;outline:none" placeholder="Buscar cliente..." oninput="window.mod_clientes.buscar(this.value)">
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" id="lista-clientes">
+          ${clientes.length === 0 ? '<div class="col-span-full text-center py-12"><div style="width:64px;height:64px;border-radius:50%;background:rgba(26,107,76,0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 12px"><i class="bi bi-person-plus" style="font-size:28px;color:#1a6b4c"></i></div><p style="color:#6B7280;font-size:14px;font-weight:500">Tu primer cliente est\u00e1 esperando</p><p style="color:#9CA3AF;font-size:12px;margin-top:4px">Agrega tu primer cliente para comenzar</p><button class="btn-ds btn-ds-primary mt-4" onclick="window.mod_clientes.nuevoCliente()"><i class="bi bi-plus-lg"></i> Agregar Cliente</button></div>' :
+            clientes.map((c, i) => `
+              <div class="card-ds p-4 stagger-item" style="animation-delay:${i*70}ms">
+                <div class="flex items-center gap-3 mb-3">
+                  <div class="w-11 h-11 rounded-full flex items-center justify-center text-base font-bold" style="background:rgba(26,107,76,0.12);color:#1a6b4c">${(c.nombre || '?')[0]}</div>
+                  <div class="flex-1 min-w-0">
+                    <p class="text-sm font-semibold truncate" style="color:#1F2937">${c.nombre || 'Sin nombre'}</p>
+                    <p class="text-xs" style="color:#6B7280">${c.telefono || 'Sin teléfono'}</p>
+                  </div>
+                </div>
+                <div class="flex gap-3 text-xs mb-3">
+                  <span style="color:#6B7280"><i class="bi bi-calendar" style="margin-right:4px"></i>${c.creadoEn ? formatearFecha(c.creadoEn) : '—'}</span>
+                  <span style="color:#6B7280"><i class="bi bi-clock" style="margin-right:4px"></i>${c.totalVisitas || 0} visitas</span>
+                </div>
+                <div class="flex gap-2 pt-3" style="border-top:1px solid #F3F4F6">
+                  <button class="flex-1 text-xs font-medium py-1.5 rounded-md transition-colors" style="color:#1a6b4c;background:rgba(26,107,76,0.08)" onclick="window.mod_clientes.verDetalle(${c.id})"><i class="bi bi-eye"></i> Ver</button>
+                  <button class="flex-1 text-xs font-medium py-1.5 rounded-md transition-colors" style="color:#6B7280;background:#F3F4F6" onclick="window.mod_clientes.editar(${c.id})"><i class="bi bi-pencil"></i></button>
+                  <button class="flex-1 text-xs font-medium py-1.5 rounded-md transition-colors" style="color:#EF4444;background:rgba(239,68,68,0.08)" onclick="window.mod_clientes.eliminar(${c.id})"><i class="bi bi-trash"></i></button>
+                </div>
+              </div>
+            `).join('')}
+        </div>
+      </div>
+
+      <dialog id="modal-cliente" class="modal">
+        <div class="modal-box" style="border-radius:16px;padding:24px">
+          <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"><i class="bi bi-x-lg"></i></button></form>
+          <h3 class="text-lg font-semibold mb-1" id="modal-cliente-titulo" style="color:#1F2937"><i class="bi bi-person-plus" style="color:#1a6b4c;margin-right:8px"></i> Nuevo Cliente</h3>
+          <p class="text-xs mb-5" style="color:#9CA3AF">Ingresa los datos del cliente</p>
+          <div id="form-cliente-errores" class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-person" style="margin-right:6px;color:#1a6b4c"></i> Nombre <span style="color:#EF4444">*</span></label>
+              <input type="text" id="cliente-nombre" class="input-ds w-full" placeholder="Nombre completo" autocomplete="name">
+              <span id="error-cliente-nombre" class="field-error"></span>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-telephone" style="margin-right:6px;color:#1a6b4c"></i> Teléfono</label>
+              <input type="tel" id="cliente-telefono" class="input-ds w-full" placeholder="Teléfono" autocomplete="tel">
+              <span id="error-cliente-telefono" class="field-error"></span>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-envelope" style="margin-right:6px;color:#1a6b4c"></i> Email</label>
+              <input type="email" id="cliente-email" class="input-ds w-full" placeholder="Email" autocomplete="email">
+              <span id="error-cliente-email" class="field-error"></span>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-geo-alt" style="margin-right:6px;color:#1a6b4c"></i> Dirección</label>
+              <textarea id="cliente-direccion" class="input-ds w-full" placeholder="Dirección" rows="2"></textarea>
+              <span id="error-cliente-direccion" class="field-error"></span>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-chat" style="margin-right:6px;color:#1a6b4c"></i> Notas</label>
+              <textarea id="cliente-notas" class="input-ds w-full" placeholder="Notas (opcional)" rows="2"></textarea>
+              <span id="error-cliente-notas" class="field-error"></span>
+            </div>
+          </div>
+          <div class="flex items-center justify-end gap-3 mt-6 pt-4" style="border-top:1px solid #F3F4F6">
+            <button class="btn-ds btn-ds-ghost" onclick="document.getElementById('modal-cliente').close()">Cancelar</button>
+            <button class="btn-ds btn-ds-primary" id="btn-guardar-cliente" onclick="window.mod_clientes.guardar()"><i class="bi bi-check-lg" style="margin-right:4px"></i> Guardar</button>
+          </div>
+        </div>
+        <form method="dialog" class="modal-backdrop"><button>cerrar</button></form>
+      </dialog>
+
+      <dialog id="modal-cliente-detalle" class="modal">
+        <div class="modal-box max-w-lg" style="border-radius:16px">
+          <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"><i class="bi bi-x-lg"></i></button></form>
+          <div id="detalle-contenido"></div>
+        </div>
+        <form method="dialog" class="modal-backdrop"><button>cerrar</button></form>
+      </dialog>`;
+  },
+
+  postRender() {
+    if (window.accionPendiente === 'nuevoCliente') {
+      window.accionPendiente = null;
+      this.nuevoCliente();
+    }
+  },
+
+  nuevoCliente() {
+    this.editandoId = null;
+    const titulo = document.getElementById('modal-cliente-titulo');
+    if (titulo) titulo.innerHTML = '<i class="bi bi-person-plus" style="color:#1a6b4c;margin-right:8px"></i> Nuevo Cliente';
+    document.querySelectorAll('#cliente-nombre, #cliente-telefono, #cliente-email, #cliente-direccion, #cliente-notas').forEach(e => { if (e) e.value = ''; });
+    limpiarErrores('form-cliente-errores');
+    document.getElementById('modal-cliente')?.showModal();
+  },
+
+  async editar(id) {
+    this.editandoId = id;
+    const c = await dbLocal.get('clientes', id);
+    if (!c) return;
+    document.getElementById('modal-cliente-titulo').innerHTML = '<i class="bi bi-pencil text-secondary"></i> Editar Cliente';
+    document.getElementById('cliente-nombre').value = c.nombre || '';
+    document.getElementById('cliente-telefono').value = c.telefono || '';
+    document.getElementById('cliente-email').value = c.email || '';
+    document.getElementById('cliente-direccion').value = c.direccion || '';
+    document.getElementById('cliente-notas').value = c.notas || '';
+    document.getElementById('modal-cliente')?.showModal();
+  },
+
+  async guardar() {
+    limpiarErrores('form-cliente-errores');
+    let hasError = false;
+    const nombre = document.getElementById('cliente-nombre')?.value?.trim();
+    if (!nombre) { mostrarErrorCampo('cliente-nombre', 'error-cliente-nombre', 'El nombre es obligatorio'); hasError = true; }
+    const email = document.getElementById('cliente-email')?.value?.trim();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { mostrarErrorCampo('cliente-email', 'error-cliente-email', 'Email no v\u00e1lido'); hasError = true; }
+    if (hasError) { document.querySelector('#form-cliente-errores .input-error')?.focus(); return; }
+    cargarBtn('btn-guardar-cliente', true);
+    const data = {
+      nombre,
+      telefono: document.getElementById('cliente-telefono')?.value?.trim() || '',
+      email: email || '',
+      direccion: document.getElementById('cliente-direccion')?.value?.trim() || '',
+      notas: document.getElementById('cliente-notas')?.value?.trim() || ''
+    };
+    try {
+      if (this.editandoId) {
+        const existente = await dbLocal.get('clientes', this.editandoId);
+        if (existente) {
+          data.totalVisitas = existente.totalVisitas || 0;
+          data.totalGastado = existente.totalGastado || 0;
+          data.creadoEn = existente.creadoEn;
+          await guardarConCifrado('clientes', { ...data, id: this.editandoId });
+          await window.iaJutia.indexarClientes();
+          mostrarToast('bi-check-circle', 'Cliente actualizado', nombre, 'alert-success');
+        }
+      } else {
+        data.totalVisitas = 0;
+        data.totalGastado = 0;
+        data.creadoEn = new Date().toISOString();
+        await guardarConCifrado('clientes', data);
+        await window.iaJutia.indexarClientes();
+        mostrarToast('bi-check-circle', 'Cliente guardado', nombre, 'alert-success');
+      }
+      this.editandoId = null;
+      document.getElementById('modal-cliente')?.close();
+      document.querySelectorAll('#cliente-nombre, #cliente-telefono, #cliente-email, #cliente-direccion, #cliente-notas').forEach(e => e.value = '');
+      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'clientes' }));
+    } finally { cargarBtn('btn-guardar-cliente', false); }
+  },
+
+  async buscar(query) {
+    const container = document.getElementById('lista-clientes');
+    if (!query || query.length < 2) {
+      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'clientes' }));
+      return;
+    }
+    const todos = await dbLocal.getAll('clientes');
+    const q = query.toLowerCase();
+    const filtrados = todos.filter(c => (c.nombre || '').toLowerCase().includes(q) || (c.telefono || '').toLowerCase().includes(q));
+    container.innerHTML = filtrados.map(c => `
+      <div class="bg-white rounded-2xl shadow-lg p-4 flex items-center justify-between">
+        <div>
+          <p class="font-semibold">${c.nombre || 'Sin nombre'}</p>
+          <p class="text-xs text-gray-500">${c.telefono || ''}</p>
+        </div>
+        <button class="btn btn-ghost btn-xs" onclick="window.mod_clientes.verDetalle(${c.id})"><i class="bi bi-eye"></i></button>
+      </div>
+    `).join('') || '<div class="col-span-full text-center py-8 text-gray-400">Sin resultados</div>';
+  },
+
+  async verDetalle(id) {
+    const c = await dbLocal.get('clientes', id);
+    if (!c) return;
+    const citas = await dbLocal.where('citas', 'clienteId', id);
+    const completadas = citas.filter(c => c.estado === 'completada');
+    const totalGastado = completadas.reduce((s, c) => s + (c.monto || 0), 0);
+    const container = document.getElementById('detalle-contenido');
+    if (!container) return;
+    container.innerHTML = `
+      <div class="text-center mb-6">
+        <div class="w-16 h-16 rounded-full bg-secondary/20 flex items-center justify-center text-secondary font-bold text-2xl mx-auto mb-2">${(c.nombre || '?')[0]}</div>
+        <h3 class="font-bold text-lg">${c.nombre || 'Sin nombre'}</h3>
+        <p class="text-sm text-gray-500">${c.telefono || ''}${c.email ? ' · ' + c.email : ''}</p>
+      </div>
+      <div class="grid grid-cols-3 gap-3 mb-6">
+        <div class="text-center p-3 bg-base-200 rounded-xl"><p class="text-xs text-gray-500">Visitas</p><p class="font-bold text-lg">${citas.length}</p></div>
+        <div class="text-center p-3 bg-base-200 rounded-xl"><p class="text-xs text-gray-500">Completadas</p><p class="font-bold text-lg text-success">${completadas.length}</p></div>
+        <div class="text-center p-3 bg-base-200 rounded-xl"><p class="text-xs text-gray-500">Gastado</p><p class="font-bold text-lg text-accent">${formatearMoneda(totalGastado)}</p></div>
+      </div>
+      ${c.notas ? `<div class="mb-4 p-3 bg-base-200 rounded-xl"><p class="text-xs text-gray-500 mb-1">Notas</p><p class="text-sm">${c.notas}</p></div>` : ''}
+      <h4 class="text-sm font-semibold mb-4" style="color:#374151">
+        <i class="bi bi-clock-history" style="color:#1a6b4c;margin-right:6px"></i> Historial de citas
+      </h4>
+      ${citas.length === 0 ? '<p class="text-sm text-center py-4" style="color:#9CA3AF">Sin citas registradas</p>' :
+        `<div style="position:relative;padding-left:24px">
+          ${citas.sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '')).map((cita, i) => {
+            const isLast = i === citas.length - 1;
+            const e = cita.estado === 'completada' ? { icon: 'bi-check-circle-fill', color: '#10B981', bg: 'rgba(16,185,129,0.12)' } :
+                      cita.estado === 'cancelada' ? { icon: 'bi-x-circle-fill', color: '#EF4444', bg: 'rgba(239,68,68,0.1)' } :
+                      { icon: 'bi-clock-fill', color: '#F59E0B', bg: 'rgba(245,158,11,0.1)' };
+            return `<div style="position:relative;padding-bottom:${isLast ? '0' : '16px'}">
+              <div style="position:absolute;left:-20px;top:4px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;${e.bg}">
+                <i class="bi ${e.icon}" style="color:${e.color};font-size:11px"></i>
+              </div>
+              ${isLast ? '' : '<div style="position:absolute;left:-11px;top:24px;width:2px;height:calc(100% - 8px);background:#E5E7EB"></div>'}
+              <div style="background:#F9FAFB;border-radius:8px;padding:10px 14px;border:1px solid #F3F4F6">
+                <p class="text-sm font-medium" style="color:#1F2937">${cita.servicioNombre || '—'}</p>
+                <p class="text-xs" style="color:#6B7280">${cita.fecha || ''}${cita.hora ? ' · ' + cita.hora : ''}</p>
+                <span class="text-xs font-medium px-2 py-0.5 rounded-full" style="background:${e.bg};color:${e.color}">${cita.estado || 'pendiente'}</span>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>`}
+    `;
+    document.getElementById('modal-cliente-detalle')?.showModal();
+  },
+
+  async eliminar(id) {
+    confirmarPersonalizado('Eliminar cliente', 'Esta acci\u00f3n no se puede deshacer. Los datos del cliente se borrar\u00e1n permanentemente.', 'danger', async function() {
+      await db.clientes.delete(id);
+      mostrarToast('bi-trash', 'Cliente eliminado', '', 'alert-success');
+      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'clientes' }));
+    }, 'Eliminar');
+  }
+};

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>AHA Citas</title>
+  <meta name="description" content="Agenda de Citas offline para negocios de servicios">
+  <link rel="stylesheet" href="assets/css/inter.css">
+  <link rel="stylesheet" href="assets/css/tailwind.min.css">
+  <link rel="stylesheet" href="assets/css/daisyui.min.css">
+  <link rel="stylesheet" href="assets/css/bootstrap-icons.css">
+  <link rel="stylesheet" href="assets/css/animate.min.css">
+  <style>
+    [data-theme="light"] {
+      --p: 156 62% 37%;
+      --pf: 156 62% 30%;
+      --s: 152 50% 36%;
+      --sf: 152 50% 28%;
+      --a: 156 62% 37%;
+      --af: 156 62% 30%;
+      --n: 160 25% 14%;
+      --nc: 150 20% 72%;
+      --b1: 150 20% 97%;
+      --b2: 0 0% 100%;
+      --b3: 150 10% 92%;
+      --bc: 160 25% 14%;
+      --in: 156 62% 37%;
+      --su: 152 76% 40%;
+      --wa: 38 92% 50%;
+      --er: 0 72% 51%;
+    }
+    [data-theme="dark"] {
+      --p: 156 62% 50%;
+      --pf: 156 62% 42%;
+      --s: 152 50% 48%;
+      --sf: 152 50% 40%;
+      --a: 156 62% 50%;
+      --af: 156 62% 42%;
+      --n: 160 25% 14%;
+      --nc: 150 20% 72%;
+      --b1: 160 20% 8%;
+      --b2: 160 20% 12%;
+      --b3: 160 15% 18%;
+      --bc: 150 20% 85%;
+    }
+    [data-theme="emerald"] {
+      --p: 152 76% 40%;
+      --pf: 152 76% 32%;
+      --s: 173 80% 40%;
+      --sf: 173 80% 32%;
+      --a: 38 92% 50%;
+      --af: 38 92% 42%;
+      --n: 160 25% 14%;
+      --nc: 150 20% 72%;
+      --b1: 152 76% 97%;
+      --b2: 0 0% 100%;
+      --b3: 152 30% 92%;
+      --bc: 160 25% 14%;
+    }
+    [data-theme="autumn"] {
+      --p: 14 80% 50%;
+      --pf: 14 80% 42%;
+      --s: 33 90% 60%;
+      --sf: 33 90% 52%;
+      --a: 14 80% 50%;
+      --af: 14 80% 42%;
+      --n: 160 25% 14%;
+      --nc: 150 20% 72%;
+      --b1: 36 50% 95%;
+      --b2: 0 0% 100%;
+      --b3: 36 30% 90%;
+      --bc: 160 25% 14%;
+    }
+    html { font-family: 'Inter', system-ui, sans-serif; }
+    .sk-el { background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 0.5rem; }
+    .sk-heading { height: 1.5rem; width: 60%; margin-bottom: 1rem; }
+    .sk-card { height: 8rem; width: 100%; margin-bottom: 0.75rem; }
+    .sk-row { height: 3rem; width: 100%; margin-bottom: 0.5rem; }
+    .sk-text { height: 0.875rem; width: 80%; margin-bottom: 0.5rem; }
+    .sk-badge { height: 1.5rem; width: 4rem; border-radius: 9999px; }
+    .sk-avatar { height: 2.5rem; width: 2.5rem; border-radius: 9999px; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .modal { z-index: 100; }
+    .card-ds { background: #fff; border-radius: 16px; box-shadow: 0 6px 16px rgba(0,0,0,0.06); transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .card-ds:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(0,0,0,0.08); }
+    .input-ds { height:44px; border-radius:24px; padding:0 16px; border:1px solid #E7EBF2; background:#fff; font-size:14px; color:#1F2937; outline:none; transition:all 0.2s ease; }
+    .input-ds:focus { border-color:#1a6b4c; box-shadow:0 0 0 3px rgba(26,107,76,0.15); }
+    .input-ds::placeholder { color:#9CA3AF; }
+    textarea.input-ds { height:auto; padding:12px 16px; border-radius:16px; resize:vertical; min-height:80px; }
+    select.input-ds { appearance:auto; }
+    .btn-ds { height:40px; border-radius:9999px; padding:0 24px; font-size:14px; font-weight:500; border:none; cursor:pointer; transition:all 0.2s ease; display:inline-flex; align-items:center; gap:6px; }
+    .btn-ds:active { transform:scale(0.97); }
+    .btn-ds-primary { background:#1a6b4c; color:#fff; }
+    .btn-ds-primary:hover { background:#155c40; }
+    .btn-ds-ghost { background:#F3F4F6; color:#6B7280; }
+    .btn-ds-ghost:hover { background:#E5E7EB; }
+    .btn-ds-danger { background:rgba(239,68,68,0.1); color:#EF4444; }
+    .btn-ds-danger:hover { background:rgba(239,68,68,0.2); }
+    .field-error { color:#EF4444; font-size:12px; margin-top:4px; display:none; }
+    .input-error { border-color:#EF4444 !important; }
+    .btn-spring { transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease, box-shadow 0.2s ease; }
+    .btn-spring:hover { transform: scale(1.03); }
+    .btn-spring:active { transform: scale(0.97); }
+    .stagger-item { animation: fadeInUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulse-dot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.8); } }
+    @keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    .kpi-value { font-size: 24px; font-weight: 700; color: #1F2937; line-height: 1.2; }
+    .kpi-label { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; color: #6B7280; }
+    .text-small { font-size: 11px; font-weight: 500; letter-spacing: 0.3px; color: #6B7280; }
+    .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 8px; color: #CBD5E1; transition: background-color 0.2s ease, color 0.2s ease; font-size: 14px; font-weight: 500; text-decoration: none; }
+    .nav-item:hover { background-color: rgba(255,255,255,0.08); color: #fff; }
+    .nav-item.active { background-color: rgba(26,107,76,0.18); color: #fff; border-left: 3px solid #1a6b4c; border-radius: 0 8px 8px 0; }
+    .nav-item i { font-size: 18px; width: 20px; text-align: center; }
+    .sidebar { width: 260px; min-width: 260px; background: #1E293B; display: flex; flex-direction: column; }
+    .sidebar-header { padding: 20px 20px 16px; border-bottom: 1px solid rgba(255,255,255,0.06); display: flex; align-items: center; gap: 10px; }
+    .sidebar-header .logo-text { font-size: 18px; font-weight: 700; color: #fff; }
+    .sidebar-header .logo-icon { color: #1a6b4c; font-size: 22px; }
+    .sidebar-footer { padding: 16px 20px; border-top: 1px solid rgba(255,255,255,0.06); color: rgba(255,255,255,0.3); font-size: 11px; text-align: center; }
+  </style>
+</head>
+<body class="bg-base-100 text-base-content min-h-screen">
+  <div id="app" x-data="appShell()" x-init="init()" class="min-h-screen flex">
+    <aside class="fixed inset-y-0 left-0 z-40 sidebar transform -translate-x-full transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:z-auto" :class="{'translate-x-0': drawerOpen}">
+      <div class="sidebar-header">
+        <i class="bi bi-calendar-check logo-icon"></i>
+        <span class="logo-text">AHA Citas</span>
+        <button class="ml-auto text-white/40 hover:text-white lg:hidden" @click="toggleDrawer" aria-label="Cerrar menú">
+          <i class="bi bi-x-lg text-lg"></i>
+        </button>
+      </div>
+      <nav class="flex-1 overflow-y-auto p-3 space-y-1">
+        <a href="#dashboard" class="nav-item" :class="modulo === 'dashboard' ? 'active' : ''" @click.prevent="navegar('dashboard')">
+          <i class="bi bi-grid-fill"></i> Dashboard
+        </a>
+        <a href="#citas" class="nav-item" :class="modulo === 'citas' ? 'active' : ''" @click.prevent="navegar('citas')">
+          <i class="bi bi-calendar-event-fill"></i> Agenda
+        </a>
+        <a href="#clientes" class="nav-item" :class="modulo === 'clientes' ? 'active' : ''" @click.prevent="navegar('clientes')">
+          <i class="bi bi-people-fill"></i> Clientes
+        </a>
+        <a href="#servicios" class="nav-item" :class="modulo === 'servicios' ? 'active' : ''" @click.prevent="navegar('servicios')">
+          <i class="bi bi-tags-fill"></i> Servicios
+        </a>
+        <a href="#reportes" class="nav-item" :class="modulo === 'reportes' ? 'active' : ''" @click.prevent="navegar('reportes')">
+          <i class="bi bi-bar-chart-fill"></i> Reportes
+        </a>
+        <a href="#notificaciones" class="nav-item" :class="modulo === 'notificaciones' ? 'active' : ''" @click.prevent="navegar('notificaciones')">
+          <i class="bi bi-bell-fill"></i> Notificaciones
+        </a>
+        <a href="#ia-jutia" class="nav-item" :class="modulo === 'ia-jutia' ? 'active' : ''" @click.prevent="navegar('ia-jutia')">
+          <i class="bi bi-robot"></i> IA Jutia
+        </a>
+        <a href="#configuracion" class="nav-item" :class="modulo === 'configuracion' ? 'active' : ''" @click.prevent="navegar('configuracion')">
+          <i class="bi bi-gear-fill"></i> Configuración
+        </a>
+      </nav>
+      <div class="sidebar-footer">AHA Citas v1.0.0</div>
+    </aside>
+
+    <div class="fixed inset-0 bg-black/50 z-30 lg:hidden" x-show="drawerOpen" @click="toggleDrawer" x-transition:enter="opacity-0 transition-opacity duration-200" x-transition:leave="opacity-0 transition-opacity duration-200"></div>
+
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="bg-white border-b border-gray-100 px-6 py-3 flex items-center gap-4 shrink-0 lg:pl-6" style="padding-left:16px">
+        <button class="text-gray-500 hover:text-gray-700 lg:hidden" @click="toggleDrawer" aria-label="Menú">
+          <i class="bi bi-list text-2xl"></i>
+        </button>
+        <div class="flex-1 flex items-center gap-3">
+          <h2 class="text-sm font-semibold text-gray-700" x-text="modulo === 'dashboard' ? 'Dashboard' : modulo.charAt(0).toUpperCase() + modulo.slice(1)"></h2>
+          <template x-if="!offline">
+            <span class="inline-flex items-center gap-1.5 text-xs font-medium" style="color:#10B981">
+              <span class="w-2 h-2 rounded-full inline-block" style="background:#10B981;animation:pulse-dot 2s ease-in-out infinite"></span> En vivo
+            </span>
+          </template>
+          <template x-if="offline">
+            <span class="inline-flex items-center gap-1.5 text-xs font-medium" style="color:#F59E0B">
+              <span class="w-2 h-2 rounded-full inline-block" style="background:#F59E0B"></span> Sin conexión
+            </span>
+          </template>
+        </div>
+        <button class="text-gray-400 hover:text-gray-600 text-lg" @click="syncData" x-show="!offline && pendingSync > 0" aria-label="Sincronizar">
+          <i class="bi bi-arrow-repeat" :class="{'animate-spin': syncing}"></i>
+        </button>
+      </header>
+
+      <main class="flex-1 overflow-y-auto p-6">
+        <div x-html="contenido"></div>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="modal-confirmar" class="modal">
+    <div class="modal-box" style="border-radius:16px;padding:24px;max-width:400px">
+      <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"><i class="bi bi-x-lg"></i></button></form>
+      <div class="text-center">
+        <div id="confirm-icon-wrap" class="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3" style="background:rgba(239,68,68,0.1)">
+          <i id="confirm-icon" class="bi bi-exclamation-triangle-fill" style="font-size:20px;color:#EF4444"></i>
+        </div>
+        <h3 class="font-semibold text-lg" id="confirm-titulo" style="color:#1F2937">Confirmar</h3>
+        <p class="text-sm mt-1" id="confirm-mensaje" style="color:#6B7280"></p>
+      </div>
+      <div class="flex gap-3 justify-center mt-6">
+        <button class="btn-ds btn-ds-ghost" onclick="document.getElementById('modal-confirmar').close()">Cancelar</button>
+        <button class="btn-ds" id="btn-confirmar-accion" onclick="window.__confirmCallback()" style="background:#EF4444;color:#fff">Eliminar</button>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>cerrar</button></form>
+  </dialog>
+
+  <script src="assets/js/libs/dexie.js"></script>
+  <script src="assets/js/libs/crypto-js.js"></script>
+  <script src="assets/js/libs/pako.js"></script>
+  <script src="assets/js/libs/flexsearch.js"></script>
+  <script src="assets/js/libs/apexcharts.js"></script>
+  <script src="project.config.js"></script>
+  <script src="core/db.js"></script>
+  <script src="core/app.js"></script>
+  <script src="core/ui.js"></script>
+  <script src="core/ia.js"></script>
+  <script src="core/command-palette.js"></script>
+  <script src="assets/js/libs/alpine.js"></script>
+  <script src="modules/dashboard.js"></script>
+  <script src="modules/clientes.js"></script>
+  <script src="modules/citas.js"></script>
+  <script src="modules/servicios.js"></script>
+  <script src="modules/reportes.js"></script>
+  <script src="modules/configuracion.js"></script>
+  <script src="modules/notificaciones.js"></script>
+  <script src="modules/ia-jutia.js"></script>
+  <script src="admin/index.js"></script>
+  <script>
+    document.addEventListener('alpine:init', () => {
+      Alpine.store('loading', { phase: 'idle', visible: false });
+    });
+    document.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => { if (typeof appRouter !== 'undefined') appRouter.init(); }, 50);
+      if (typeof window.commandPalette !== 'undefined') window.commandPalette.init();
+    });
+  </script>
+</body>
+</html>

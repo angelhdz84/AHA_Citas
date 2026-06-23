@@ -1,0 +1,211 @@
+# Especificación Técnica: AHA Citas
+
+## 🎯 Descripción
+Agenda de Citas offline para negocios de servicios (spas, clínicas, barberías, consultorios). App 100% offline-first que permite registrar clientes, agendar citas, gestionar servicios y profesionales, generar reportes y exportar datos. Incluye búsqueda inteligente con IA Jutia Lite.
+
+## ✅ Criterios de Aceptación (Gherkin)
+
+```
+Feature: Gestión de Citas
+  Scenario: Agendar nueva cita
+    Given un cliente registrado y un servicio disponible
+    When selecciono fecha y hora disponible
+    Then la cita se guarda en IndexedDB
+    And aparece en la agenda del día
+
+Feature: Búsqueda de Clientes
+  Given hay clientes registrados en la base local
+  When escribo en el campo de búsqueda
+  Then IA Jutia encuentra coincidencias por nombre/teléfono/email
+
+Feature: Reporte Diario
+  Given hay citas completadas en el día
+  When entro al módulo de reportes
+  Then veo total de citas, ingresos y desglose por servicio
+```
+
+## 🧱 Arquitectura y Módulos
+
+### Enfoque: SPA modular con Alpine.js
+- Hash-based routing via Alpine stores
+- Módulos independientes como objetos globales `mod_*`
+- Comunicación via Alpine stores + CustomEvents
+
+### Módulos
+| Módulo | Archivo | Dependencias |
+|--------|---------|--------------|
+| Dashboard | `modules/dashboard.js` | db, stats |
+| Clientes | `modules/clientes.js` | db, ia-jutia |
+| Agenda Citas | `modules/citas.js` | db |
+| Servicios | `modules/servicios.js` | db |
+| Reportes | `modules/reportes.js` | db, apexcharts |
+| Configuración | `modules/configuracion.js` | db (settings) |
+| Notificaciones | `modules/notificaciones.js` | db |
+| IA Jutia | `modules/ia-jutia.js` | flexsearch, db |
+
+## 📐 Modelo de Datos Detallado
+
+### Tablas (Dexie schema)
+
+| Tabla | Campos | Cifrado | Índices |
+|-------|--------|---------|---------|
+| clientes | id, nombre, telefono, email, direccion, notas, totalVisitas, totalGastado, creadoEn | telefono, email, direccion | nombre, telefono, email |
+| citas | id, clienteId, clienteNombre, servicioId, servicioNombre, profesionalId, profesionalNombre, fecha, hora, duracion, monto, estado, notas, creadoEn | — | clienteId, fecha, estado |
+| servicios | id, nombre, descripcion, categoria, duracion, precio, activo | — | nombre, categoria |
+| profesionales | id, nombre, especialidad, telefono, activo | telefono | nombre |
+| configuracion | id, clave, valor | — | clave |
+| notificaciones | id, tipo, titulo, mensaje, leida, creadoEn | — | tipo, leida |
+| historial | id, clienteId, tipo, descripcion, creadoEn | — | clienteId |
+
+### Relaciones
+- `citas.clienteId` → `clientes.id`
+- `citas.servicioId` → `servicios.id`
+- `historial.clienteId` → `clientes.id`
+
+## 🔐 Seguridad y Datos
+- Cifrado AES de campos sensibles (teléfono, email, dirección)
+- Todo almacenado localmente en IndexedDB
+- Sin transmisión de datos a servidores externos
+- Export opcional como JSON/CSV plano (sin cifrar en exportación)
+
+## 🎨 UI/UX y Animaciones
+- Tono visual: Vibrante/Salud (#0ea5e9 primary, #14b8a6 secondary, #f97316 accent)
+- Fondo verde muy claro (#f0fdf4) y superficies blancas
+- Esquinas redondeadas (rounded-2xl), sombras suaves
+- Skeleton loading en todos los módulos
+- Animate.css para transiciones suaves entre módulos
+- Toast notifications para feedback de acciones
+- Badges de estado para citas (pendiente/completada/cancelada)
+
+## 🧭 User Journeys
+
+### Journey 1: Agendar cita
+1. Usuario abre la app → ve Dashboard
+2. Click "Nueva Cita" → se abre modal
+3. Selecciona cliente (búsqueda con IA), servicio, profesional
+4. Elige fecha y hora disponible
+5. Confirma → cita guardada → toast éxito → redirige a agenda
+
+### Journey 2: Reporte diario
+1. Usuario navega a Reportes
+2. Ve resumen: total citas, completadas, ingresos
+3. Revisa gráficos por estado y por servicio
+4. Exporta a PDF o CSV si necesita
+
+## ✅ Testing Criteria
+
+### Unitarios
+- CRUD operaciones en Dexie para cada tabla
+- Cifrado/descifrado de campos sensibles
+- Búsqueda FlexSearch retorna resultados correctos
+
+### E2E (Playwright)
+- Flujo completo: registrar cliente → crear cita → marcar completada
+- Navegación entre todos los módulos
+- Exportación de datos
+
+## 📚 Librerías Adicionales
+- FlexSearch.js → `assets/js/libs/flexsearch.js` (IA Jutia Lite)
+
+## 🧠 IA Jutia
+- Perfil: Lite
+- Motor: FlexSearch (búsqueda full-text client-side)
+- Indexa clientes (nombre, teléfono, email)
+- Estadísticas: totales, citas hoy, ingresos, ocupación
+- Predicción: promedio de citas/día con nivel de confianza
+
+## ⚙️ Configuración (project.config.js)
+
+```js
+modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'configuracion', 'notificaciones', 'ia-jutia']
+```
+
+## 🐛 Bugs Conocidos y Correcciones
+
+### Bug 1: appShell is not defined
+- **Causa**: `Alpine.data('appShell', ...)` se registraba en `alpine:init` pero Alpine.js iniciaba antes de que `core/app.js` se cargara.
+- **Solución**: Definir `window.appShell = () => ({...})` como función global y cargar `core/app.js` ANTES de `alpine.js`.
+
+### Bug 2: modules stuck on skeleton
+- **Causa**: `const mod_dashboard = {...}` NO crea propiedad en `window`. Alpine buscaba `window['mod_dashboard']` y recibía `undefined`.
+- **Solución**: Usar `window.mod_dashboard = {...}` en todos los módulos.
+
+### Bug 3: FlexSearch.Document is not a constructor
+- **Causa**: FlexSearch v0.6.30 no tiene `FlexSearch.Document`. API distinta a v0.7+.
+- **Solución**: Usar `new FlexSearch({doc: {id: 'id', field: [...]}})`.
+
+### Bug 4: Bootstrap Icons font 404
+- **Causa**: bootstrap-icons.css referenciaba `./fonts/` pero los fonts están en `assets/fonts/`, no en `assets/css/fonts/`.
+- **Solución**: Cambiar a `../fonts/` en el CSS.
+
+### Bug 5: Modales transparentes (sin Tailwind utilities)
+- **Causa**: DaisyUI v4 full.css NO incluye Tailwind utilities (flex, grid, p-4, etc.). La página se veía sin estilo.
+- **Solución**: Usar DaisyUI v3 (compatible con Tailwind v2) + tailwind.min.css v2.2.19. Agregar estilos inline para `.modal { z-index: 100; }`.
+
+### Bug 6: Botones sin función (reportes, configuración)
+- **Causa**: Faltaban onclick handlers en botones de reportes (PDF/CSV) y referencia incorrecta sin `window.` en configuración.
+- **Solución**: Agregar `window.mod_reportes.exportarPDF/CSV()` y `window.mod_configuracion.*`.
+
+### Bug 7: Arbitrary values no soportados
+- **Causa**: Clases como `bg-[hsl(...)]` y `min-w-[4rem]` requieren JIT de Tailwind, no soportado en CSS pre-compilado.
+- **Solución**: Usar `bg-base-200`, `w-16` u otras clases estándar de DaisyUI/Tailwind.
+
+### Bug 8: Modales CRUD faltantes
+- **Causa**: Modales (modal-cliente, modal-cita, modal-servicio) no existían en el DOM. Faltaban funciones: guardar(), completar(), cancelar(), eliminar(), buscar(), marcarLeida().
+- **Solución**: Cada módulo incluye su propio `<dialog>` DaisyUI con formulario dentro del render(), y todas las funciones CRUD implementadas.
+
+### Bug 9: Alpine directives en x-html no funcionan
+- **Causa**: `x-text`, `x-model`, `@click` en HTML inyectado via `x-html` no pueden acceder a variables locales del render().
+- **Solución**: Usar `onclick`/`oninput`/`onchange` estándar en lugar de Alpine directives en el contenido de módulos.
+
+### Bug 10: reportes.js coma faltante
+- **Causa**: Faltaba una coma tras el cierre de `render()` en reportes.js causando error de sintaxis.
+- **Solución**: Añadir la coma faltante.
+
+### Bug 11: clientes.js null guard en nuevoCliente()
+- **Causa**: `document.querySelectorAll('#cliente-nombre, ...')` retornaba null cuando el DOM del modal no estaba renderizado.
+- **Solución**: Añadir optional chaining (`?.`) en todas las referencias al DOM del modal.
+
+### Bug 12: Dashboard quick actions sin vínculo
+- **Causa**: Botones de acciones rápidas en Dashboard no navegaban al módulo correspondiente ni abrían el modal.
+- **Solución**: Crear flag global `window.accionPendiente` + hook `postRender()` en cada módulo receptor.
+
+### Bug 13: Dashboard y Reportes sin gráficos ApexCharts
+- **Causa**: No existía mecanismo para inicializar ApexCharts tras el render del HTML.
+- **Solución**: Implementar hook `postRender()` llamado desde `app.cargarModulo()` tras render + $nextTick.
+
+### Bug 14: IA Jutia sin búsqueda
+- **Causa**: FlexSearch v0.6 devuelve documentos completos en `search()`, no `[{field, result: [ids]}]` como en v0.7+.
+- **Solución**: `buscar()` retorna array de documentos directamente.
+
+### Bug 15: Temas DaisyUI no funcionaban
+- **Causa**: Reglas CSS en `:root` sobrescribían las variables del tema DaisyUI.
+- **Solución**: Cambiar selectores a `[data-theme="light"]` para que no compitan con otros temas.
+
+### Bug 16: ApexCharts NaN errors
+- **Causa**: Chart container sin dimensiones visibles al renderizar (display:none o detached node).
+- **Solución**: Envolver creación de charts en `setTimeout(100)` + verificar `el.isConnected` antes de renderizar.
+
+### Bug 17: Sidebar footer solapaba navegación
+- **Causa**: Footer con `position: absolute` se superponía al último item del nav.
+- **Solución**: Layout `flex-col` con nav `flex-1 overflow-y-auto pb-16` y footer `shrink-0`.
+
+## 📦 Pre-requisitos y Checklist
+- [x] Navegador moderno (Chrome/Edge/Firefox)
+- [x] curl disponible (Win10+ incluye)
+- [x] Estructura de directorios creada
+- [x] `project.config.js` configurado
+- [x] Archivos core generados
+- [x] Módulos generados
+- [x] Librerías descargadas (10/10)
+- [x] Bugs conocidos corregidos (17 bugs)
+- [x] Dashboard: stats, citas hoy, acciones rápidas, chart ApexCharts
+- [x] Clientes: CRUD completo, búsqueda, detalle con historial
+- [x] Citas: calendario semanal, modal con selects, completar/cancelar
+- [x] Servicios: agrupado por categoría, CRUD completo
+- [x] Reportes: 3 stats, 2 charts ApexCharts, CSV (BOM UTF-8), PDF
+- [x] Configuración: formulario, 4 temas, export/clear datos
+- [x] Notificaciones: lista, marcar leída/todas
+- [x] IA Jutia: FlexSearch búsqueda, estadísticas, predicción
+- [x] Seed data: 5 clientes, 6 servicios, 3 profesionales, 5 citas, 4 notis
+- [ ] Abrir `index.html` en navegador
