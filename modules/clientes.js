@@ -18,23 +18,23 @@ window.mod_clientes = {
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" id="lista-clientes">
-          ${clientes.length === 0 ? '<div class="col-span-full text-center py-12"><div style="width:64px;height:64px;border-radius:50%;background:rgba(26,107,76,0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 12px"><i class="bi bi-person-plus" style="font-size:28px;color:#1a6b4c"></i></div><p style="color:#6B7280;font-size:14px;font-weight:500">Tu primer cliente est\u00e1 esperando</p><p style="color:#9CA3AF;font-size:12px;margin-top:4px">Agrega tu primer cliente para comenzar</p><button class="btn-ds btn-ds-primary mt-4" onclick="window.mod_clientes.nuevoCliente()"><i class="bi bi-plus-lg"></i> Agregar Cliente</button></div>' :
+          ${clientes.length === 0 ? '<div class="col-span-full text-center py-12"><div style="width:64px;height:64px;border-radius:50%;background:rgba(26,107,76,0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 12px"><i class="bi bi-person-plus" style="font-size:28px;color:#1a6b4c"></i></div><p style="color:#4B5563;font-size:14px;font-weight:500">Tu primer cliente est\u00e1 esperando</p><p style="color:#9CA3AF;font-size:12px;margin-top:4px">Agrega tu primer cliente para comenzar</p><button class="btn-ds btn-ds-primary mt-4" onclick="window.mod_clientes.nuevoCliente()"><i class="bi bi-plus-lg"></i> Agregar Cliente</button></div>' :
             clientes.map((c, i) => `
               <div class="card-ds p-4 stagger-item" style="animation-delay:${i*70}ms">
                 <div class="flex items-center gap-3 mb-3">
                   ${avatarHtml(c.nombre, c.avatar, 44)}
                   <div class="flex-1 min-w-0">
                     <p class="text-sm font-semibold truncate" style="color:#1F2937">${c.nombre || 'Sin nombre'}</p>
-                    <p class="text-xs" style="color:#6B7280">${c.telefono || 'Sin teléfono'}</p>
+                    <p class="text-xs" style="color:#4B5563">${c.telefono || 'Sin teléfono'}</p>
                   </div>
                 </div>
                 <div class="flex gap-3 text-xs mb-3">
-                  <span style="color:#6B7280"><i class="bi bi-calendar" style="margin-right:4px"></i>${c.creadoEn ? formatearFecha(c.creadoEn) : '—'}</span>
-                  <span style="color:#6B7280"><i class="bi bi-clock" style="margin-right:4px"></i>${c.totalVisitas || 0} visitas</span>
+                  <span style="color:#4B5563"><i class="bi bi-calendar" style="margin-right:4px"></i>${c.creadoEn ? formatearFecha(c.creadoEn) : '—'}</span>
+                  <span style="color:#4B5563"><i class="bi bi-clock" style="margin-right:4px"></i>${c.totalVisitas || 0} visitas</span>
                 </div>
                 <div class="flex gap-2 pt-3" style="border-top:1px solid #F3F4F6">
                   <button class="flex-1 text-xs font-medium py-1.5 rounded-md transition-colors" style="color:#1a6b4c;background:rgba(26,107,76,0.08)" onclick="window.mod_clientes.verDetalle(${c.id})"><i class="bi bi-eye"></i> Ver</button>
-                  <button class="flex-1 text-xs font-medium py-1.5 rounded-md transition-colors" style="color:#6B7280;background:#F3F4F6" onclick="window.mod_clientes.editar(${c.id})"><i class="bi bi-pencil"></i></button>
+                  <button class="flex-1 text-xs font-medium py-1.5 rounded-md transition-colors" style="color:#4B5563;background:#F3F4F6" onclick="window.mod_clientes.editar(${c.id})"><i class="bi bi-pencil"></i></button>
                   <button class="flex-1 text-xs font-medium py-1.5 rounded-md transition-colors" style="color:#EF4444;background:rgba(239,68,68,0.08)" onclick="window.mod_clientes.eliminar(${c.id})"><i class="bi bi-trash"></i></button>
                 </div>
               </div>
@@ -44,7 +44,7 @@ window.mod_clientes = {
 
       <dialog id="modal-cliente" class="modal">
         <div class="modal-box" style="border-radius:16px;padding:24px">
-          <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"><i class="bi bi-x-lg"></i></button></form>
+          <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></form>
           <h3 class="text-lg font-semibold mb-1" id="modal-cliente-titulo" style="color:#1F2937"><i class="bi bi-person-plus" style="color:#1a6b4c;margin-right:8px"></i> Nuevo Cliente</h3>
           <p class="text-xs mb-5" style="color:#9CA3AF">Ingresa los datos del cliente</p>
           <div class="flex items-center gap-4 mb-5">
@@ -97,7 +97,7 @@ window.mod_clientes = {
 
       <dialog id="modal-cliente-detalle" class="modal">
         <div class="modal-box max-w-lg" style="border-radius:16px">
-          <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"><i class="bi bi-x-lg"></i></button></form>
+          <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></form>
           <div id="detalle-contenido"></div>
         </div>
         <form method="dialog" class="modal-backdrop"><button>cerrar</button></form>
@@ -268,7 +268,7 @@ window.mod_clientes = {
               ${isLast ? '' : '<div style="position:absolute;left:-11px;top:24px;width:2px;height:calc(100% - 8px);background:#E5E7EB"></div>'}
               <div style="background:#F9FAFB;border-radius:8px;padding:10px 14px;border:1px solid #F3F4F6">
                 <p class="text-sm font-medium" style="color:#1F2937">${cita.servicioNombre || '—'}</p>
-                <p class="text-xs" style="color:#6B7280">${cita.fecha || ''}${cita.hora ? ' · ' + cita.hora : ''}</p>
+                <p class="text-xs" style="color:#4B5563">${cita.fecha || ''}${cita.hora ? ' · ' + cita.hora : ''}</p>
                 <span class="text-xs font-medium px-2 py-0.5 rounded-full" style="background:${e.bg};color:${e.color}">${cita.estado || 'pendiente'}</span>
               </div>
             </div>`;

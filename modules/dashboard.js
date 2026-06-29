@@ -44,7 +44,7 @@ window.mod_dashboard = {
                 <div class="flex items-center justify-between p-3 rounded-lg stagger-item" style="background:#F9FAFB;animation-delay:${i*70}ms">
                   <div class="flex items-center gap-3">
                     ${avatarHtml(c.clienteNombre, c.clienteAvatar, 36)}
-                    <div><p class="text-sm font-medium" style="color:#1F2937">${c.clienteNombre || 'Sin nombre'}</p><p class="text-xs" style="color:#6B7280">${c.hora} — ${c.servicioNombre || ''}</p></div>
+                    <div><p class="text-sm font-medium" style="color:#1F2937">${c.clienteNombre || 'Sin nombre'}</p><p class="text-xs" style="color:#4B5563">${c.hora} — ${c.servicioNombre || ''}</p></div>
                   </div>
                   <span class="text-xs font-medium px-2.5 py-1 rounded-full ${c.estado === 'completada' ? 'bg-success/10 text-success' : c.estado === 'cancelada' ? 'bg-error/10 text-error' : 'bg-warning/10 text-warning'}">${c.estado || 'pendiente'}</span>
                 </div>
@@ -84,7 +84,7 @@ window.mod_dashboard = {
               <i class="bi bi-clock" style="color:#1a6b4c"></i> Próximas Citas
             </h3>
             <div id="proximas-citas-list">
-              <p class="text-sm" style="color:#6B7280">Próximas citas aparecerán aquí</p>
+              <p class="text-sm" style="color:#4B5563">Próximas citas aparecerán aquí</p>
             </div>
           </div>
         </div>
@@ -154,7 +154,7 @@ window.mod_dashboard = {
             ${avatarHtml(c.clienteNombre, c.clienteAvatar, 30)}
             <div class="flex-1 min-w-0">
               <p class="text-sm font-medium truncate" style="color:#1F2937">${c.clienteNombre || '—'}</p>
-              <p class="text-xs" style="color:#6B7280">${c.fecha ? formatearFecha(c.fecha) : '—'} · ${(c.hora || '').slice(0, 5)}</p>
+              <p class="text-xs" style="color:#4B5563">${c.fecha ? formatearFecha(c.fecha) : '—'} · ${(c.hora || '').slice(0, 5)}</p>
             </div>
           </div>
         `).join('');

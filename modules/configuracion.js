@@ -21,10 +21,10 @@ window.mod_configuracion = {
           <div>
             <h3 class="text-sm font-semibold mb-4" style="color:#374151"><i class="bi bi-building" style="color:#1a6b4c;margin-right:6px"></i> Datos del Negocio</h3>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div><label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-building" style="margin-right:6px;color:#1a6b4c"></i> Nombre del Negocio</label><input type="text" id="cfg-nombre" class="input-ds w-full" value="${cfg.nombre}"></div>
-              <div><label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-telephone" style="margin-right:6px;color:#1a6b4c"></i> Tel\u00e9fono</label><input type="text" id="cfg-telefono" class="input-ds w-full" value="${cfg.telefono}"></div>
-              <div><label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-geo-alt" style="margin-right:6px;color:#1a6b4c"></i> Direcci\u00f3n</label><input type="text" id="cfg-direccion" class="input-ds w-full" value="${cfg.direccion}"></div>
-              <div><label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-envelope" style="margin-right:6px;color:#1a6b4c"></i> Email</label><input type="email" id="cfg-email" class="input-ds w-full" value="${cfg.email}"></div>
+              <div><label for="cfg-nombre" class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-building" style="margin-right:6px;color:#1a6b4c"></i> Nombre del Negocio</label><input type="text" id="cfg-nombre" class="input-ds w-full" value="${cfg.nombre}"></div>
+              <div><label for="cfg-telefono" class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-telephone" style="margin-right:6px;color:#1a6b4c"></i> Tel\u00e9fono</label><input type="text" id="cfg-telefono" class="input-ds w-full" value="${cfg.telefono}"></div>
+              <div><label for="cfg-direccion" class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-geo-alt" style="margin-right:6px;color:#1a6b4c"></i> Direcci\u00f3n</label><input type="text" id="cfg-direccion" class="input-ds w-full" value="${cfg.direccion}"></div>
+              <div><label for="cfg-email" class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-envelope" style="margin-right:6px;color:#1a6b4c"></i> Email</label><input type="email" id="cfg-email" class="input-ds w-full" value="${cfg.email}"></div>
             </div>
           </div>
 
@@ -33,10 +33,10 @@ window.mod_configuracion = {
           <div>
             <h3 class="text-sm font-semibold mb-4" style="color:#374151"><i class="bi bi-clock" style="color:#1a6b4c;margin-right:6px"></i> Horarios</h3>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div><label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-sunrise" style="margin-right:6px;color:#1a6b4c"></i> Hora Apertura</label><input type="time" id="cfg-apertura" class="input-ds w-full" value="${cfg.apertura}"></div>
-              <div><label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-sunset" style="margin-right:6px;color:#1a6b4c"></i> Hora Cierre</label><input type="time" id="cfg-cierre" class="input-ds w-full" value="${cfg.cierre}"></div>
-              <div><label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-hourglass" style="margin-right:6px;color:#1a6b4c"></i> Duraci\u00f3n Cita (min)</label><input type="number" id="cfg-duracion" class="input-ds w-full" value="${cfg.duracion}"></div>
-              <div><label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-arrows-expand" style="margin-right:6px;color:#1a6b4c"></i> Intervalo (min)</label><input type="number" id="cfg-intervalo" class="input-ds w-full" value="${cfg.intervalo}"></div>
+              <div><label for="cfg-apertura" class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-sunrise" style="margin-right:6px;color:#1a6b4c"></i> Hora Apertura</label><input type="time" id="cfg-apertura" class="input-ds w-full" value="${cfg.apertura}"></div>
+              <div><label for="cfg-cierre" class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-sunset" style="margin-right:6px;color:#1a6b4c"></i> Hora Cierre</label><input type="time" id="cfg-cierre" class="input-ds w-full" value="${cfg.cierre}"></div>
+              <div><label for="cfg-duracion" class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-hourglass" style="margin-right:6px;color:#1a6b4c"></i> Duraci\u00f3n Cita (min)</label><input type="number" id="cfg-duracion" class="input-ds w-full" value="${cfg.duracion}"></div>
+              <div><label for="cfg-intervalo" class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-arrows-expand" style="margin-right:6px;color:#1a6b4c"></i> Intervalo (min)</label><input type="number" id="cfg-intervalo" class="input-ds w-full" value="${cfg.intervalo}"></div>
             </div>
           </div>
 
@@ -59,6 +59,7 @@ window.mod_configuracion = {
             <div class="flex flex-wrap gap-2">
               <button class="btn-ds btn-ds-ghost" onclick="window.mod_configuracion.exportarDatos()"><i class="bi bi-download" style="margin-right:4px"></i> Exportar Datos</button>
               <button class="btn-ds btn-ds-danger" onclick="window.mod_configuracion.confirmarLimpiar()"><i class="bi bi-trash" style="margin-right:4px"></i> Limpiar Datos</button>
+              <button class="btn-ds btn-ds-ghost" id="btn-recargar-demo" onclick="window.mod_configuracion.recargarDemo()"><i class="bi bi-arrow-repeat" style="margin-right:4px"></i> Recargar Datos Demo</button>
             </div>
           </div>
         </div>
@@ -85,6 +86,25 @@ window.mod_configuracion = {
       }
       mostrarToast('bi-floppy', 'Configuraci\u00f3n guardada', '', 'alert-success');
     } finally { cargarBtn('btn-guardar-cfg', false); }
+  },
+
+  async recargarDemo() {
+    cargarBtn('btn-recargar-demo', true);
+    try {
+      for (const t of ['citas', 'clientes', 'servicios', 'profesionales', 'notificaciones', 'historial']) {
+        try { await db[t].clear(); } catch {}
+      }
+      await db.configuracion.put({ clave: 'seed_done', valor: 'false' });
+      mostrarToast('bi-arrow-repeat', 'Cargando datos demo...', '', 'alert-info');
+      if (typeof appRouter !== 'undefined' && appRouter.seedDemoData) {
+        await appRouter.seedDemoData();
+        await window.iaJutia?.init();
+        await window.iaJutia?.indexarClientes();
+        mostrarToast('bi-check-circle', 'Datos demo recargados', '32 citas, 10 clientes, 10 servicios, 3 profesionales', 'alert-success');
+      }
+      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'configuracion' }));
+    } catch { mostrarToast('bi-exclamation-triangle', 'Error al recargar datos', '', 'alert-error'); }
+    finally { cargarBtn('btn-recargar-demo', false); }
   },
 
   cambiarTema(tema) {

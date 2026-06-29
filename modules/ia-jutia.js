@@ -22,11 +22,11 @@ window.mod_ia_jutia = {
           <div class="card-ds p-5">
             <h3 class="text-sm font-semibold mb-4" style="color:#374151"><i class="bi bi-graph-up" style="color:#8B5CF6;margin-right:6px"></i> Estadísticas</h3>
             <div class="space-y-3">
-              <div class="flex justify-between"><span style="color:#6B7280;font-size:13px">Total Clientes</span><span style="font-weight:600;color:#1F2937;font-size:14px">${stats.totalClientes}</span></div>
-              <div class="flex justify-between"><span style="color:#6B7280;font-size:13px">Total Citas</span><span style="font-weight:600;color:#1F2937;font-size:14px">${stats.totalCitas}</span></div>
-              <div class="flex justify-between"><span style="color:#6B7280;font-size:13px">Citas Hoy</span><span style="font-weight:600;color:#1F2937;font-size:14px">${stats.citasHoy}</span></div>
-              <div class="flex justify-between"><span style="color:#6B7280;font-size:13px">Ingresos Hoy</span><span style="font-weight:600;color:#10B981;font-size:14px">${formatearMoneda(stats.ingresosHoy)}</span></div>
-              <div class="flex justify-between"><span style="color:#6B7280;font-size:13px">Servicios</span><span style="font-weight:600;color:#1F2937;font-size:14px">${stats.totalServicios}</span></div>
+              <div class="flex justify-between"><span style="color:#4B5563;font-size:13px">Total Clientes</span><span style="font-weight:600;color:#1F2937;font-size:14px">${stats.totalClientes}</span></div>
+              <div class="flex justify-between"><span style="color:#4B5563;font-size:13px">Total Citas</span><span style="font-weight:600;color:#1F2937;font-size:14px">${stats.totalCitas}</span></div>
+              <div class="flex justify-between"><span style="color:#4B5563;font-size:13px">Citas Hoy</span><span style="font-weight:600;color:#1F2937;font-size:14px">${stats.citasHoy}</span></div>
+              <div class="flex justify-between"><span style="color:#4B5563;font-size:13px">Ingresos Hoy</span><span style="font-weight:600;color:#10B981;font-size:14px">${formatearMoneda(stats.ingresosHoy)}</span></div>
+              <div class="flex justify-between"><span style="color:#4B5563;font-size:13px">Servicios</span><span style="font-weight:600;color:#1F2937;font-size:14px">${stats.totalServicios}</span></div>
             </div>
           </div>
 
@@ -34,15 +34,15 @@ window.mod_ia_jutia = {
             <h3 class="text-sm font-semibold mb-4" style="color:#374151"><i class="bi bi-bar-chart" style="color:#8B5CF6;margin-right:6px"></i> Predicciones</h3>
             <div id="predicciones">
               <div class="flex justify-between items-center mb-3">
-                <span style="color:#6B7280;font-size:13px">Ocupación promedio</span>
+                <span style="color:#4B5563;font-size:13px">Ocupación promedio</span>
                 <span class="font-semibold" style="color:#1F2937;font-size:14px" id="ocupacion-promedio">—</span>
               </div>
               <div style="width:100%;background:#E5E7EB;border-radius:9999px;height:10px">
                 <div style="background:#1a6b4c;height:10px;border-radius:9999px;transition:all 0.5s" id="barra-ocupacion" style="width:0%"></div>
               </div>
               <div class="flex justify-between items-center mt-3">
-                <span style="color:#6B7280;font-size:13px">Confianza</span>
-                <span class="text-xs font-medium px-2.5 py-1 rounded-full" style="background:#F3F4F6;color:#6B7280" id="confianza-prediccion">—</span>
+                <span style="color:#4B5563;font-size:13px">Confianza</span>
+                <span class="text-xs font-medium px-2.5 py-1 rounded-full" style="background:#F3F4F6;color:#4B5563" id="confianza-prediccion">—</span>
               </div>
             </div>
           </div>
@@ -75,7 +75,7 @@ window.mod_ia_jutia = {
       </div>`;
       return;
     }
-    container.innerHTML = `<p class="text-xs font-medium mb-2" style="color:#6B7280">${resultados.length} resultado${resultados.length > 1 ? 's' : ''}</p>` + resultados.map((r, i) => `
+    container.innerHTML = `<p class="text-xs font-medium mb-2" style="color:#4B5563">${resultados.length} resultado${resultados.length > 1 ? 's' : ''}</p>` + resultados.map((r, i) => `
       <div class="flex items-center gap-3 p-3 bg-base-200 rounded-xl stagger-item cursor-pointer hover:bg-base-300 transition-colors" style="animation-delay:${i*50}ms" onclick="window.mod_ia_jutia.irACliente(${r.id})">
         ${avatarHtml(r.nombre, r.avatar, 32)}
         <div class="flex-1 min-w-0"><p class="font-medium text-sm truncate">${r.nombre || ''}</p><p class="text-xs text-gray-500 truncate">${r.telefono || ''}${r.email ? ' · ' + r.email : ''}</p></div>

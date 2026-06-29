@@ -26,7 +26,7 @@
         </div>
         <div class="card-ds p-4">
           <div class="flex items-center gap-3 flex-wrap">
-            <span class="text-xs font-medium" style="color:#6B7280"><i class="bi bi-funnel" style="margin-right:4px"></i>Filtrar:</span>
+            <span class="text-xs font-medium" style="color:#4B5563"><i class="bi bi-funnel" style="margin-right:4px"></i>Filtrar:</span>
             <input type="date" class="input-ds" style="height:36px;font-size:12px;padding:0 10px" value="${this.filtroDesde}" onchange="window.mod_reportes.filtroDesde=this.value;window.dispatchEvent(new CustomEvent('modulo-refresh',{detail:'reportes'}))">
             <span class="text-xs" style="color:#9CA3AF">a</span>
             <input type="date" class="input-ds" style="height:36px;font-size:12px;padding:0 10px" value="${this.filtroHasta}" onchange="window.mod_reportes.filtroHasta=this.value;window.dispatchEvent(new CustomEvent('modulo-refresh',{detail:'reportes'}))">
@@ -56,11 +56,11 @@
             <table style="width:100%;border-collapse:collapse;font-size:13px">
               <thead>
                 <tr style="border-bottom:1px solid #E5E7EB">
-                  <th style="padding:8px 12px;text-align:left;font-weight:500;color:#6B7280;font-size:11px;text-transform:uppercase;letter-spacing:0.5px">Cliente</th>
-                  <th style="padding:8px 12px;text-align:left;font-weight:500;color:#6B7280;font-size:11px;text-transform:uppercase;letter-spacing:0.5px">Servicio</th>
-                  <th style="padding:8px 12px;text-align:left;font-weight:500;color:#6B7280;font-size:11px;text-transform:uppercase;letter-spacing:0.5px">Fecha</th>
-                  <th style="padding:8px 12px;text-align:left;font-weight:500;color:#6B7280;font-size:11px;text-transform:uppercase;letter-spacing:0.5px">Monto</th>
-                  <th style="padding:8px 12px;text-align:left;font-weight:500;color:#6B7280;font-size:11px;text-transform:uppercase;letter-spacing:0.5px">Estado</th>
+                  <th style="padding:8px 12px;text-align:left;font-weight:500;color:#4B5563;font-size:11px;text-transform:uppercase;letter-spacing:0.5px">Cliente</th>
+                  <th style="padding:8px 12px;text-align:left;font-weight:500;color:#4B5563;font-size:11px;text-transform:uppercase;letter-spacing:0.5px">Servicio</th>
+                  <th style="padding:8px 12px;text-align:left;font-weight:500;color:#4B5563;font-size:11px;text-transform:uppercase;letter-spacing:0.5px">Fecha</th>
+                  <th style="padding:8px 12px;text-align:left;font-weight:500;color:#4B5563;font-size:11px;text-transform:uppercase;letter-spacing:0.5px">Monto</th>
+                  <th style="padding:8px 12px;text-align:left;font-weight:500;color:#4B5563;font-size:11px;text-transform:uppercase;letter-spacing:0.5px">Estado</th>
                 </tr>
               </thead>
               <tbody>
@@ -73,7 +73,7 @@
                       </div>
                     </td>
                     <td style="padding:10px 12px;color:#374151">${c.servicioNombre || '—'}</td>
-                    <td style="padding:10px 12px;color:#6B7280">${c.fecha || '—'}</td>
+                    <td style="padding:10px 12px;color:#4B5563">${c.fecha || '—'}</td>
                     <td style="padding:10px 12px;font-weight:500">${c.monto ? formatearMoneda(c.monto) : '—'}</td>
                     <td style="padding:10px 12px"><span class="text-xs font-medium px-2 py-0.5 rounded-full ${c.estado === 'completada' ? 'bg-success/10 text-success' : c.estado === 'cancelada' ? 'bg-error/10 text-error' : 'bg-warning/10 text-warning'}">${c.estado || 'pendiente'}</span></td>
                   </tr>

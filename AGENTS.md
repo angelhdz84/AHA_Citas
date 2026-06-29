@@ -40,6 +40,10 @@
 8. **Calendario citas**: `seleccionarDia()` actualiza solo `#lista-citas` (no re-renderiza todo el módulo). `generarCalendario()` se cachea por semana/mes.
 8. **Sidebar footer**: Layout `flex-col` con nav `flex-1 overflow-y-auto pb-16` y footer `shrink-0`. Footer `absolute` solapaba último nav.
 9. **Bootstrap Icons font path**: CSS referenciaba `./fonts/` pero los fonts están en `../fonts/`.
+10. **Modal close buttons**: Siempre añadir `aria-label="Cerrar"` a `<button class="btn btn-sm btn-circle btn-ghost">` en modales para accesibilidad.
+11. **Color contrast**: Texto secundario usa `#4B5563` (no `#6B7280` — fallaba WCAG AA 4.5:1). Placeholder/captions usan `#6B7280`. Iconos decorativos pueden usar `#9CA3AF`.
+12. **Labels de formularios**: Usar `<label for="inputId">` con `for` apuntando al `<input>` — etiqueta envolvente (implicita) no funciona siempre en auditores de accesibilidad.
+13. **Viewport meta**: NO usar `user-scalable=no` — rompe WCAG (zoom deshabilitado).
 
 ## Design System
 - **Paleta**: primary #1a6b4c (Forest Clinic), sidebar #1E293B, content bg #F5F7FA, card bg #FFFFFF

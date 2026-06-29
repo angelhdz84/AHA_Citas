@@ -17,7 +17,7 @@ window.mod_profesionales = {
           <div style="width:64px;height:64px;border-radius:12px;background:rgba(139,92,246,0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
             <i class="bi bi-person-badge" style="font-size:28px;color:#8B5CF6"></i>
           </div>
-          <p style="color:#6B7280;font-size:14px;font-weight:500">Sin profesionales registrados</p>
+          <p style="color:#4B5563;font-size:14px;font-weight:500">Sin profesionales registrados</p>
           <p style="color:#9CA3AF;font-size:12px;margin-top:4px">Agrega profesionales para asignarlos a citas</p>
           <button class="btn-ds btn-ds-primary mt-4" onclick="window.mod_profesionales.nuevo()"><i class="bi bi-plus-lg"></i> Agregar Profesional</button>
         </div>` : `
@@ -28,7 +28,7 @@ window.mod_profesionales = {
                 ${avatarHtml(p.nombre, p.avatar, 48)}
                 <div class="flex-1 min-w-0">
                   <p class="text-sm font-semibold truncate" style="color:#1F2937">${p.nombre || 'Sin nombre'}</p>
-                  <p class="text-xs" style="color:#6B7280">${p.especialidad || 'Sin especialidad'}</p>
+                  <p class="text-xs" style="color:#4B5563">${p.especialidad || 'Sin especialidad'}</p>
                 </div>
                 <span class="text-xs font-medium px-2 py-0.5 rounded-full ${p.activo ? 'bg-success/10 text-success' : 'bg-gray-100 text-gray-400'}">${p.activo ? 'Activo' : 'Inactivo'}</span>
               </div>
@@ -43,7 +43,7 @@ window.mod_profesionales = {
 
       <dialog id="modal-profesional" class="modal">
         <div class="modal-box" style="border-radius:16px;padding:24px">
-          <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"><i class="bi bi-x-lg"></i></button></form>
+          <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></form>
           <h3 class="text-lg font-semibold mb-1" id="modal-profesional-titulo" style="color:#1F2937"><i class="bi bi-person-badge" style="color:#8B5CF6;margin-right:8px"></i> Nuevo Profesional</h3>
           <p class="text-xs mb-5" style="color:#9CA3AF">Ingresa los datos del profesional</p>
           <div class="flex items-center gap-4 mb-5">

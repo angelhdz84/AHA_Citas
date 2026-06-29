@@ -2,7 +2,7 @@
 <html lang="es" data-theme="light">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AHA Citas</title>
   <meta name="description" content="Agenda de Citas offline para negocios de servicios">
   <link rel="stylesheet" href="assets/css/inter.css">
@@ -60,7 +60,7 @@
     .btn-ds-primary:hover { background:#155c40; }
     .btn-ds-secondary { background:#8B5CF6; color:#fff; }
     .btn-ds-secondary:hover { background:#7C3AED; }
-    .btn-ds-ghost { background:#F3F4F6; color:#6B7280; }
+    .btn-ds-ghost { background:#F3F4F6; color:#4B5563; }
     .btn-ds-ghost:hover { background:#E5E7EB; }
     .btn-ds-danger { background:rgba(239,68,68,0.1); color:#EF4444; }
     .btn-ds-danger:hover { background:rgba(239,68,68,0.2); }
@@ -88,8 +88,8 @@
     .module-enter { animation: fadeIn 0.25s ease-out; }
     /* === KPI === */
     .kpi-value { font-size: 24px; font-weight: 700; color: #1F2937; line-height: 1.2; }
-    .kpi-label { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; color: #6B7280; }
-    .text-small { font-size: 11px; font-weight: 500; letter-spacing: 0.3px; color: #6B7280; }
+    .kpi-label { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; color: #4B5563; }
+    .text-small { font-size: 11px; font-weight: 500; letter-spacing: 0.3px; color: #4B5563; }
     /* === SIDEBAR === */
     .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 8px; color: #CBD5E1; transition: background-color 0.2s ease, color 0.2s ease; font-size: 14px; font-weight: 500; text-decoration: none; position: relative; background: none; border: none; cursor: pointer; width: 100%; text-align: left; font-family: inherit; }
     .nav-item:hover { background-color: rgba(255,255,255,0.08); color: #fff; }
@@ -99,7 +99,7 @@
     .sidebar-header { padding: 20px 20px 16px; border-bottom: 1px solid rgba(255,255,255,0.06); display: flex; align-items: center; gap: 10px; }
     .sidebar-header .logo-text { font-size: 18px; font-weight: 700; color: #fff; }
     .sidebar-header .logo-icon { color: #1a6b4c; font-size: 22px; }
-    .sidebar-footer { padding: 16px 20px; border-top: 1px solid rgba(255,255,255,0.06); color: rgba(255,255,255,0.3); font-size: 11px; text-align: center; }
+    .sidebar-footer { padding: 16px 20px; border-top: 1px solid rgba(255,255,255,0.06); color: rgba(255,255,255,0.5); font-size: 11px; text-align: center; }
     /* === SIDEBAR BADGES === */
     .nav-badge { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); min-width: 20px; height: 20px; border-radius: 10px; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; padding: 0 6px; }
     .nav-badge-green { background: #10B981; color: #fff; }
@@ -112,7 +112,7 @@
     @media (max-width:1023px) { .fab { display:flex; } }
     /* === BOTTOM NAV (mobile) === */
     .bottom-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 50; background: #fff; border-top: 1px solid #E5E7EB; padding: 6px 0 env(safe-area-inset-bottom, 8px); }
-    .bottom-nav-item { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; font-weight: 500; color: #9CA3AF; text-decoration: none; padding: 4px 8px; border-radius: 8px; transition: all 0.15s; background: none; border: none; cursor: pointer; font-family: inherit; }
+    .bottom-nav-item { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; font-weight: 500; color: #6B7280; text-decoration: none; padding: 4px 8px; border-radius: 8px; transition: all 0.15s; background: none; border: none; cursor: pointer; font-family: inherit; }
     .bottom-nav-item.active { color: #1a6b4c; }
     .bottom-nav-item i { font-size: 20px; }
     @media (max-width: 1023px) { .bottom-nav { display: flex; justify-content: space-around; } }
@@ -134,7 +134,7 @@
     .empty-state-icon { width: 80px; height: 80px; border-radius: 20px; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; }
     .empty-state-icon i { font-size: 36px; }
     .empty-state-title { font-size: 16px; font-weight: 600; color: #374151; margin-bottom: 4px; }
-    .empty-state-desc { font-size: 13px; color: #9CA3AF; margin-bottom: 16px; }
+    .empty-state-desc { font-size: 13px; color: #6B7280; margin-bottom: 16px; }
   </style>
 </head>
 <body class="bg-base-100 text-base-content min-h-screen">
@@ -237,7 +237,7 @@
   </div>
 
   <!-- FAB (mobile) — inside #app for Alpine scope -->
-  <button class="fab" x-show="['citas','clientes','servicios','profesionales'].includes(modulo)" @click="
+  <button class="fab" aria-label="Agregar nuevo" x-show="['citas','clientes','servicios','profesionales'].includes(modulo)" @click="
     if(modulo==='citas') window.mod_citas?.nuevaCita();
     else if(modulo==='clientes') window.mod_clientes?.nuevoCliente();
     else if(modulo==='servicios') window.mod_servicios?.nuevo();
@@ -247,7 +247,7 @@
   <!-- CONFIRM MODAL -->
   <dialog id="modal-confirmar" class="modal">
     <div class="modal-box" style="border-radius:16px;padding:24px;max-width:400px">
-      <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"><i class="bi bi-x-lg"></i></button></form>
+      <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></form>
       <div class="text-center">
         <div id="confirm-icon-wrap" class="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3" style="background:rgba(239,68,68,0.1)">
           <i id="confirm-icon" class="bi bi-exclamation-triangle-fill" style="font-size:20px;color:#EF4444"></i>

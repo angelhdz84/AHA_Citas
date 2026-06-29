@@ -38,12 +38,12 @@ window.mod_servicios = {
                 <div class="card-ds p-4 flex items-center justify-between stagger-item" style="animation-delay:${i*70}ms">
                   <div>
                     <p class="text-sm font-semibold" style="color:#1F2937">${s.nombre}</p>
-                    <p class="text-xs" style="color:#6B7280">${s.duracion} min</p>
+                    <p class="text-xs" style="color:#4B5563">${s.duracion} min</p>
                   </div>
                   <div class="text-right">
                     <p class="text-sm font-bold" style="color:#10B981">${formatearMoneda(s.precio)}</p>
                     <div class="flex gap-1 mt-1">
-                      <button class="text-xs px-2 py-1 rounded transition-colors" style="color:#6B7280;background:#F3F4F6" onclick="window.mod_servicios.editar(${s.id})"><i class="bi bi-pencil"></i></button>
+                      <button class="text-xs px-2 py-1 rounded transition-colors" style="color:#4B5563;background:#F3F4F6" onclick="window.mod_servicios.editar(${s.id})"><i class="bi bi-pencil"></i></button>
                       <button class="text-xs px-2 py-1 rounded transition-colors" style="color:#EF4444;background:rgba(239,68,68,0.08)" onclick="window.mod_servicios.eliminar(${s.id})"><i class="bi bi-trash"></i></button>
                     </div>
                   </div>
@@ -55,14 +55,14 @@ window.mod_servicios = {
   <div style="width:64px;height:64px;border-radius:12px;background:rgba(26,107,76,0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
     <i class="bi bi-tags" style="font-size:28px;color:#1a6b4c"></i>
   </div>
-  <p style="color:#6B7280;font-size:14px;font-weight:500">Define lo que ofreces</p>
+  <p style="color:#4B5563;font-size:14px;font-weight:500">Define lo que ofreces</p>
   <p style="color:#9CA3AF;font-size:12px;margin-top:4px">Agrega servicios como "Corte de Cabello" o "Manicure"</p>
 </div>`}
       </div>
 
       <dialog id="modal-servicio" class="modal">
         <div class="modal-box" style="border-radius:16px;padding:24px">
-          <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"><i class="bi bi-x-lg"></i></button></form>
+          <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></form>
           <h3 class="text-lg font-semibold mb-1" id="modal-servicio-titulo" style="color:#1F2937"><i class="bi bi-tags" style="color:#1a6b4c;margin-right:8px"></i> Nuevo Servicio</h3>
           <p class="text-xs mb-5" style="color:#9CA3AF">Define un servicio que ofreces</p>
           <div id="form-servicio-errores" class="space-y-4">

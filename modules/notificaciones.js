@@ -25,7 +25,7 @@ window.mod_notificaciones = {
                 </div>
                 <div class="flex-1">
                   <p class="text-sm" style="font-weight:${n.leida ? '400' : '600'};color:#1F2937">${n.titulo || ''}</p>
-                  <p class="text-xs" style="color:#6B7280;margin-top:2px">${n.mensaje || ''}</p>
+                  <p class="text-xs" style="color:#4B5563;margin-top:2px">${n.mensaje || ''}</p>
                   <p class="text-xs" style="color:#9CA3AF;margin-top:4px">${n.creadoEn ? formatearFecha(n.creadoEn) : ''}</p>
                 </div>
                 ${!n.leida ? '<button class="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors" style="color:#1a6b4c;background:rgba(26,107,76,0.08)" onclick="window.mod_notificaciones.marcarLeida(' + n.id + ')"><i class="bi bi-check" style="font-size:14px"></i></button>' : ''}

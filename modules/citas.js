@@ -15,18 +15,18 @@ window.mod_citas = {
 
         <div class="card-ds p-4">
           <div class="flex items-center justify-between mb-4">
-            <button class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors" style="color:#6B7280;background:#F3F4F6" onclick="window.mod_citas.cambiarPeriodo(-1)"><i class="bi bi-chevron-left"></i></button>
+            <button class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors" style="color:#4B5563;background:#F3F4F6" onclick="window.mod_citas.cambiarPeriodo(-1)"><i class="bi bi-chevron-left"></i></button>
             <div class="flex items-center gap-3">
               <h3 class="text-sm font-semibold" style="color:#1F2937" id="calendario-titulo">${this._tituloPeriodo()}</h3>
               <div class="flex rounded-lg overflow-hidden" style="border:1px solid #E5E7EB">
-                <button id="cal-toggle-semana" class="px-2.5 py-1 text-xs font-medium transition-colors ${this.vista === 'semana' ? 'text-white' : ''}" style="${this.vista === 'semana' ? 'background:#1a6b4c' : 'color:#6B7280;background:#F9FAFB'}" onclick="window.mod_citas.cambiarVista('semana')">Sem</button>
-                <button id="cal-toggle-mes" class="px-2.5 py-1 text-xs font-medium transition-colors ${this.vista === 'mes' ? 'text-white' : ''}" style="${this.vista === 'mes' ? 'background:#1a6b4c' : 'color:#6B7280;background:#F9FAFB'}" onclick="window.mod_citas.cambiarVista('mes')">Mes</button>
+                <button id="cal-toggle-semana" class="px-2.5 py-1 text-xs font-medium transition-colors ${this.vista === 'semana' ? 'text-white' : ''}" style="${this.vista === 'semana' ? 'background:#1a6b4c' : 'color:#4B5563;background:#F9FAFB'}" onclick="window.mod_citas.cambiarVista('semana')">Sem</button>
+                <button id="cal-toggle-mes" class="px-2.5 py-1 text-xs font-medium transition-colors ${this.vista === 'mes' ? 'text-white' : ''}" style="${this.vista === 'mes' ? 'background:#1a6b4c' : 'color:#4B5563;background:#F9FAFB'}" onclick="window.mod_citas.cambiarVista('mes')">Mes</button>
               </div>
             </div>
-            <button class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors" style="color:#6B7280;background:#F3F4F6" onclick="window.mod_citas.cambiarPeriodo(1)"><i class="bi bi-chevron-right"></i></button>
+            <button class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors" style="color:#4B5563;background:#F3F4F6" onclick="window.mod_citas.cambiarPeriodo(1)"><i class="bi bi-chevron-right"></i></button>
           </div>
           <div class="grid grid-cols-7 gap-1 text-center text-xs mb-2">
-            ${diasSemana().map((d) => `<div class="font-medium py-1" style="color:#6B7280">${d.slice(0, 3)}</div>`).join('')}
+            ${diasSemana().map((d) => `<div class="font-medium py-1" style="color:#4B5563">${d.slice(0, 3)}</div>`).join('')}
           </div>
           <div class="grid grid-cols-7 gap-1 mb-4" id="calendario-dias">
             ${await this._generarCalendario()}
@@ -40,7 +40,7 @@ window.mod_citas = {
 
       <dialog id="modal-cita" class="modal">
         <div class="modal-box" style="border-radius:16px;padding:24px">
-          <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"><i class="bi bi-x-lg"></i></button></form>
+          <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></form>
           <h3 class="text-lg font-semibold mb-1" style="color:#1F2937"><i class="bi bi-calendar-plus" style="color:#1a6b4c;margin-right:8px"></i> Nueva Cita</h3>
           <p class="text-xs mb-5" style="color:#9CA3AF">Programa una nueva cita</p>
           <div id="form-cita-errores" class="space-y-4">
@@ -167,7 +167,7 @@ window.mod_citas = {
   _renderLista(citas) {
     if (citas.length === 0) return `<div class="text-center py-12">
   <i class="bi bi-calendar-plus" style="font-size:36px;color:#D1D5DB;display:block;margin-bottom:8px"></i>
-  <p style="color:#6B7280;font-size:14px;font-weight:500">Sin citas para este d\u00eda</p>
+  <p style="color:#4B5563;font-size:14px;font-weight:500">Sin citas para este d\u00eda</p>
   <p style="color:#9CA3AF;font-size:12px;margin-top:4px">\u00bfUn hueco en la agenda?</p>
   <button class="btn-ds btn-ds-primary mt-4" onclick="window.mod_citas.nuevaCita()">
     <i class="bi bi-plus-lg"></i> Agendar ahora
@@ -182,7 +182,7 @@ window.mod_citas = {
                   ${avatarHtml(c.clienteNombre, c.clienteAvatar, 36)}
                   <div class="min-w-0">
                     <p class="text-sm font-semibold truncate" style="color:#1F2937">${c.clienteNombre || 'Cliente'}</p>
-                    <p class="text-xs truncate" style="color:#6B7280">${c.servicioNombre || ''}${c.profesionalNombre ? ' · ' + c.profesionalNombre : ''}</p>
+                    <p class="text-xs truncate" style="color:#4B5563">${c.servicioNombre || ''}${c.profesionalNombre ? ' · ' + c.profesionalNombre : ''}</p>
                   </div>
                 </div>
                 <div class="flex items-center gap-2">
@@ -220,8 +220,8 @@ window.mod_citas = {
     const sem = document.getElementById('cal-toggle-semana');
     const mes = document.getElementById('cal-toggle-mes');
     const isSem = this.vista === 'semana';
-    if (sem) { sem.style.cssText = isSem ? 'background:#1a6b4c;color:white' : 'color:#6B7280;background:#F9FAFB'; }
-    if (mes) { mes.style.cssText = isSem ? 'color:#6B7280;background:#F9FAFB' : 'background:#1a6b4c;color:white'; }
+    if (sem) { sem.style.cssText = isSem ? 'background:#1a6b4c;color:white' : 'color:#4B5563;background:#F9FAFB'; }
+    if (mes) { mes.style.cssText = isSem ? 'color:#4B5563;background:#F9FAFB' : 'background:#1a6b4c;color:white'; }
   },
 
   async cambiarPeriodo(dir) {
