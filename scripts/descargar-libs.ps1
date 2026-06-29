@@ -14,7 +14,7 @@ $libs = @(
   @{ Name = "dexie.js"; Path = "$jsDir\dexie.js"; Url = "https://cdn.jsdelivr.net/npm/dexie@4.0.8/dist/dexie.min.js" }
   @{ Name = "crypto-js.js"; Path = "$jsDir\crypto-js.js"; Url = "https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js" }
   @{ Name = "pako.js"; Path = "$jsDir\pako.js"; Url = "https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js" }
-  @{ Name = "apexcharts.js"; Path = "$jsDir\apexcharts.js"; Url = "https://cdn.jsdelivr.net/npm/apexcharts@3.49.1/dist/apexcharts.min.js" }
+  @{ Name = "chart.js"; Path = "$jsDir\chart.js"; Url = "https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" }
   @{ Name = "flexsearch.js"; Path = "$jsDir\flexsearch.js"; Url = "https://cdn.jsdelivr.net/npm/flexsearch/dist/flexsearch.min.js" }
 )
 

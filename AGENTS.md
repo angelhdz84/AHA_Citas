@@ -7,99 +7,75 @@
 - Almacenamiento: Dexie 4.0 (IndexedDB)
 - Cifrado: CryptoJS AES (campos: telefono, email, direccion)
 - IA Jutia: Lite (FlexSearch v0.6.x)
-- Gráficos: ApexCharts
-- Design System: Modern SaaS (sidebar oscura #1E293B, fondo #F5F7FA, cards #FFFFFF con sombra sutil)
+- Gráficos: Chart.js v4 (UMD, vendored en assets/js/libs/chart.js)
+- Command Palette: Ctrl+K (core/command-palette.js)
 
 ## Convenciones
 - Módulos como `window.mod_*` (NO `const mod_*` — Alpine requiere `window.mod_*` para lookup en `window[modName]`)
-- Scripts cargan en orden: libs → project.config.js → core/* → alpine.js → modules/* → admin/index.js
+- Scripts cargan en orden estricto: libs (Dexie→CryptoJS→Pako→FlexSearch→Chart.js) → project.config.js → core/* (db→app→ui→ia→command-palette) → alpine.js → modules/* → admin/index.js
 - `core/app.js` define la shell de Alpine y se carga SIEMPRE antes que alpine.js
-- Funciones helper globales en `core/ui.js`: mostrarToast(), formatearFecha(), formatearMoneda(), hoy(), etc.
+- Funciones helper globales en `core/ui.js`: mostrarToast(), mostrarModal(), cerrarModal(), formatearFecha(), formatearMoneda(), hoy(), **avatarHtml()**
 - BD vía `dbLocal` helper en `core/db.js` (solo-lectura directo de Dexie)
+- Template para nuevos módulos: `modules/_template/module.js`
 
 ## Estructura
-- `index.html` — entry point
-- `core/` — db.js, app.js, ui.js, ia.js
+- `index.html` — entry point (script order here is authoritative)
+- `core/` — db.js, app.js, ui.js, ia.js, command-palette.js
 - `modules/` — un archivo por módulo, exportan `render()` async que retorna HTML
-- `specs/aha-citas.md` — especificación técnica
+- `admin/index.js` — seed data + app init (appRouter.init())
+- `project.config.js` — white-label config (tema, cifrado, tablas DB)
 - `assets/` — CSS, JS libs, fonts descargados localmente
+- `assets/avatars/` — Fotos de avatar de clientes (7 seed demo: maria, juan, ana, carlos, laura, pedro, roberto)
+- `scripts/` — descargar-libs.ps1/.bat (download all deps to assets/)
 
-## Bugs Conocidos (corregidos)
-1. **appShell is not defined**: `Alpine.data('appShell', ...)` no funcionaba porque alpine.js iniciaba antes de core/app.js. Solución: `window.appShell = () => ({...})` y cargar core/app.js ANTES que alpine.js
-2. **window.mod_* undefined**: `const mod_dashboard = {...}` no crea propiedad en `window`. Solución: usar `window.mod_dashboard = {...}`
-3. **FlexSearch v0.6 API**: FlexSearch.Document no existe en v0.6. Solución: usar `new FlexSearch({doc: {id, field: [...]}})`
-4. **Bootstrap Icons font path**: CSS referenciaba `./fonts/` pero los fonts están en `../fonts/`. Solución: corregido en bootstrap-icons.css
-5. **Modales transparentes**: DaisyUI v4 full.css NO incluye Tailwind utilities. Solución: usar DaisyUI v3 (compatible con Tailwind v2) + tailwind.min.css v2.2.19
-6. **Botones sin funcionalidad**: Faltaban onclick handlers en botones de reportes y configuración. Solución: agregar `window.mod_*` a todos los onclick
-7. **Arbitrary values no soportados**: Clases como `bg-[hsl(...)]` y `min-w-[4rem]` no funcionan en CSS pre-compilado. Solución: usar clases DaisyUI/Tailwind estándar (`bg-base-200`, `w-16`)
-8. **Modales y funciones CRUD faltantes**: Modales (modal-cliente, modal-cita, modal-servicio) no existían. Faltaban funciones: guardar(), completar(), cancelar(), eliminar(), buscar(), marcarLeida(). Solución: crear modales DaisyUI `<dialog>` dentro del render() de cada módulo e implementar todas las funciones CRUD
-9. **Alpine directives en x-html**: `x-text`, `x-model`, `@click` en contenido inyectado via `x-html` no pueden acceder a variables locales del render(). Solución: usar `onclick`/`oninput`/`onchange` estándar en lugar de Alpine directives en módulos
-10. **reportes.js coma faltante**: Falta coma tras cierre de `render()`. Solución: añadir coma
-11. **clientes.js null guard en nuevoCliente()**: TypeError por acceder a DOM no renderizado. Solución: añadir `?.` null guard en `document.querySelectorAll`
-12. **Dashboard quick actions sin vínculo**: Botones no navegaban ni abrían modal. Solución: `window.accionPendiente` flag global + `postRender()` hook en cada módulo
-13. **Dashboard y Reportes sin gráficos ApexCharts**: postRender() no existía. Solución: implementar `postRender()` con charts vía setTimeout(100)
-14. **IA Jutia sin búsqueda**: FlexSearch v0.6 devuelve documentos completos en `search()`, no `{field, result}`. Solución: `buscar()` retorna array de documentos directamente
-15. **Temas DaisyUI no funcionaban**: `:root` sobrescribía variables del tema. Solución: cambiar a `[data-theme="light"]` scoped
-16. **ApexCharts NaN errors**: Chart container sin dimensiones al renderizar. Solución: `setTimeout(100)` + `el.isConnected` guard
-17. **Sidebar footer solapaba último nav**: Footer `absolute` no dejaba ver último link. Solución: layout `flex-col` con nav `flex-1 overflow-y-auto pb-16` y footer `shrink-0`
+## Bugs Clave (prevenciones)
+1. **Alpine.data() no funciona**: Usar `window.appShell = () => ({...})`, NO `Alpine.data('appShell', ...)`. Alpine inicia antes que core/app.js.
+2. **window.mod_* undefined**: Siempre `window.mod_dashboard = {...}`, nunca `const mod_dashboard`. Alpine template lookup usa `window[modName].render`.
+2. **Alpine init corre antes que modules**: Alpine procesa el DOM al cargar alpine.js (antes que modules/*.js). `cargarModulo()` usa rAF poll loop esperando `window[modName].render` si no está disponible aún.
+3. **FlexSearch v0.6 API**: `new FlexSearch({doc: {id, field}})`, NO `new FlexSearch.Document({})`. `index.search()` retorna **documentos completos**, no `[{field, result}]`.
+4. **DaisyUI v3, NO v4/v5**: v4+ full.css NO incluye Tailwind utilities. Usar DaisyUI v3 (compatible con Tailwind v2.2.19 pre-compilado).
+5. **Arbitrary values**: Clases `bg-[hsl(...)]` y `min-w-[4rem]` NO funcionan en CSS pre-compilado. Usar clases DaisyUI/Tailwind estándar.
+6. **Alpine directives en x-html**: `x-text`, `x-model`, `@click` en contenido inyectado via `x-html` no funcionan. Usar `onclick`/`oninput`/`onchange` estándar.
+7. **Chart.js v4 containers**: Chart.js maneja dimensiones via `ResizeObserver`. Envolver en `maintainAspectRatio: false` + container con `style="height:260px"`. Destruir instancia anterior antes de recrear (`this._chart.destroy()`). Usar `<canvas>` explícito en el template — NO dejar que Chart.js lo cree internamente.
+8. **Calendario citas**: `seleccionarDia()` actualiza solo `#lista-citas` (no re-renderiza todo el módulo). `generarCalendario()` se cachea por semana/mes.
+8. **Sidebar footer**: Layout `flex-col` con nav `flex-1 overflow-y-auto pb-16` y footer `shrink-0`. Footer `absolute` solapaba último nav.
+9. **Bootstrap Icons font path**: CSS referenciaba `./fonts/` pero los fonts están en `../fonts/`.
 
-## Design System (Modern SaaS — Jun 2026)
-- **Paleta**: primary #3B82F6, secondary #8B5CF6, accent #3B82F6, sidebar #1E293B, content bg #F5F7FA, card bg #FFFFFF
-- **Tipografía**: Inter font (400/500/600/700), headings `text-lg font-semibold #1F2937`, KPI value 24px semibold
-- **Clases utilitarias custom**: `.card-ds` (bg white, shadow sutil, rounded-xl), `.kpi-value`/`.kpi-label`, `.nav-item`, `.sidebar`
+## Design System
+- **Paleta**: primary #1a6b4c (Forest Clinic), sidebar #1E293B, content bg #F5F7FA, card bg #FFFFFF
 - **Sidebar**: ancho fijo 260px, #1E293B, nav items con hover/active states vía rgba
-- **Layout app shell**: sidebar + header (border-bottom, Online/Offline dot) + content scroll con padding 24px
-- **Dashboard 3-row**: (1) 4 KPI cards con íconos, (2) grid 5-col: citas hoy + chart 7 días, (3) grid 2-col: acciones rápidas + próximas
-- **Cards (todos los módulos)**: `.card-ds p-5` con sombra `0 1px 3px rgba(0,0,0,0.05)`, border-radius 12px
-- **Botones acción en cards**: inline styles con background a 10% opacidad + hover translateY(-2px)
-- **Tablas**: inline `<table>` styles con uppercase headers 11px, #6B7280, letter-spacing 0.5px; rows con border-bottom #F3F4F6
-- **Design docs**: `docs/DESIGN.md` contiene tokens completos (colores, tipografía, spacing, componentes, layout, animación, tema DaisyUI)
+- **Layout**: sidebar + header (border-bottom, Online/Offline dot) + content scroll con padding 24px
+- **Cards**: `.card-ds` (bg white, shadow `0 6px 16px rgba(0,0,0,0.06)`, rounded-xl, hover translateY(-2px))
+- **Inputs**: `.input-ds` (height 44px, border-radius 24px, focus ring 3px rgba(primary))
+- **Buttons**: `.btn-ds` (height 40px, border-radius 9999px), `-primary` (bg #1a6b4c), `-ghost`, `-danger`
+- **Dashboard 3-row**: (1) 4 KPI cards, (2) grid 5-col: citas hoy + chart 7 días, (3) grid 2-col: acciones rápidas + próximas
+- **Modals**: DaisyUI v3 `<dialog class="modal">` + `<div class="modal-box">` + `<form method="dialog" class="modal-backdrop">`
+- **Temas**: 4 disponibles (light/dark/emerald/autumn) vía `[data-theme]` en `<html>`
+- **Design docs**: `docs/DESIGN.md` contiene tokens completos
 
 ## Key Decisions
-- DaisyUI v3 over v4/v5 because v3 full.css includes Tailwind utility classes. v4+ requires Tailwind CLI/JIT.
-- `window.mod_nombre = {...}` instead of `const mod_nombre` because Alpine template lookup uses `window[modName].render`, and `const` does not create a window property.
-- `core/app.js` loads BEFORE `alpine.js` and defines `window.appShell` as a plain function so Alpine finds it when processing the DOM.
-- `onclick` handlers use `window.prefix` consistently because functions declared inside `window.obj = {...}` require fully qualified reference from inline event handlers.
-- FlexSearch v0.6 (auto-resolved from latest tag) uses `new FlexSearch({doc: {id, field}})`, not `new FlexSearch.Document({})`.
-- No import/export or type="module" anywhere — all scripts are plain global-scope.
-- Dashboard quick actions: `window.accionPendiente` global flag + module `postRender()` hook.
-- `postRender()` hook in `app.cargarModulo()` — called after render + `$nextTick()` — enables deferred init (charts, modals, IA Jutia).
-- Module name normalization: `mod_` + `mod.replace(/-/g, '_')` so `ia-jutia` resolves to `window.mod_ia_jutia`.
-
-## Critical Context
-- FlexSearch v0.6: `index.search(query)` returns **full documents** directly, not `[{field, result: [ids]}]`.
-- DaisyUI v3 modals use `<dialog class="modal">` + `<div class="modal-box">` + `<form method="dialog" class="modal-backdrop">`.
-- Seed data triggers only on first run (flag `seed_done` in config table) via `admin/index.js`.
-- ApexCharts requires DOM element with visible dimensions; `setTimeout(100)` + `el.isConnected` guard ensures.
-- postRender charts are wrapped in `setTimeout(100)` and check `el.isConnected` to avoid NaN errors on detached elements.
-- Bootstrap Icons font path fix: `./fonts/` → `../fonts/` in `assets/css/bootstrap-icons.css`.
-- Cifrado AES applied via `guardarConCifrado()` helper — seed demo data uses raw `bulkAdd` (demo data is fake).
-- `.skeleton-pulse` CSS had `animation: shimmer 1.5s initial` typo → fixed to `infinite`.
-
-## Audit Status (Jun 2026)
-- All 8 modules load without errors in Chrome DevTools
-- Dashboard: 4 stat cards, citas hoy list, quick actions (4 btns), ApexCharts bar chart renders
-- Clientes: CRUD modal opens, search filter works, detail modal shows historial, edit/delete
-- Citas: Calendar grid with day selection, nueva cita modal with 3 populated selects, completar/cancelar
-- Servicios: Grouped by category, modal new/edit, save with validation
-- Reportes: 3 stat cards, ApexCharts pie + bar charts render, CSV export (BOM UTF-8), PDF via window.print()
-- Configuración: Form save, 4 DaisyUI themes, export JSON backup, clear data with confirmation
-- Notificaciones: List with filter, mark single/all read
-- IA Jutia: FlexSearch search returns client results, stats display, occupation prediction with confidence
-- Only error: favicon.ico 404 (cosmetic)
-- NaN ApexCharts warnings eliminated by isConnected guard
+- No import/export ni type="module" — todo scope global plain scripts
+- `onclick` handlers usan `window.prefix` (ej: `window.mod_clientes.guardar()`) porque funciones dentro de `window.obj = {...}` requieren referencia calificada desde inline event handlers
+- Module name normalization: `mod_` + `mod.replace(/-/g, '_')` — `ia-jutia` → `window.mod_ia_jutia`
+- Dashboard quick actions: `window.accionPendiente` global flag + module `postRender()` hook
+- `postRender()` en `app.cargarModulo()` — llamado después de render + `$nextTick()` — para init diferido (charts, modals, IA Jutia)
+- Seed data solo en primera ejecución (flag `seed_done` en tabla configuración)
+- Cifrado AES via `guardarConCifrado()` — seed demo data usa raw `bulkAdd` (datos fake)
+- Avatares: campo `avatar` en clientes (base64 data URL o ruta relativa), `clienteAvatar` denormalizado en citas para rendering en dashboard/listas
+- Seed data: stats de cliente (totalVisitas, totalGastado) calculados programáticamente tras insertar citas — agrega completadas por clienteId y actualiza via `db.clientes.update()`
+- Module wait polling: `cargarModulo()` usa `requestAnimationFrame` loop si `window[modName].render` no existe aún (Alpine init corre antes que modules carguen)
+- Chart.js sobre ApexCharts: ~206KB vs ~320KB, sin errores NaN, ResizeObserver nativo. `<canvas>` explícito en templates previene "can't acquire context"
 
 ## Relevant Files
-- `index.html` — Entry point
-- `core/app.js` — Alpine shell, routing, postRender hook
-- `core/db.js` — Dexie schema + cifrado helpers
+- `index.html` — Entry point (script order is authoritative)
+- `core/app.js` — Alpine shell, routing, postRender hook, generarSkeleton()
+- `core/db.js` — Dexie schema, dbLocal helper, cifrado helpers
 - `core/ia.js` — IA Jutia wrapper (FlexSearch v0.6)
-- `core/ui.js` — Global helpers
-- `admin/index.js` — Seed data + app init
-- `modules/*.js` — 8 modules (dashboard, clientes, citas, servicios, reportes, configuracion, notificaciones, ia-jutia)
-- `project.config.js` — White-label config
-- `assets/` — 10 local libs (Tailwind v2.2.19, DaisyUI v3.9.4, Alpine v3.14, Dexie 4.0, etc.)
-- `assets/fonts/inter/` — Inter font files (Inter-Regular, Medium, SemiBold, Bold .ttf)
-- `assets/css/inter.css` — @font-face declarations with font-display:swap
-- `docs/DESIGN.md` — Design system tokens (colors, typography, spacing, components, layout)
-- `docs/DashBoard.md` — Reference design (dark sidebar, grid 12 cols, 3-row layout)
+- `core/ui.js` — Global helpers (toast, modal, formatear*, **avatarHtml**)
+- `core/command-palette.js` — Ctrl+K command palette
+- `admin/index.js` — Seed data + appRouter.init()
+- `modules/_template/module.js` — Template para crear nuevos módulos
+- `modules/*.js` — 9 módulos (dashboard, clientes, citas, servicios, profesionales, reportes, configuracion, notificaciones, ia-jutia)
+- `project.config.js` — Config: tema, cifrado, tablas DB, módulos activos
+- `scripts/descargar-libs.ps1` — Descarga todas las libs a assets/
+- `docs/DESIGN.md` — Design system tokens completos

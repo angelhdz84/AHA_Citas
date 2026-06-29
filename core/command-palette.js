@@ -7,6 +7,7 @@ window.commandPalette = {
     { id: 'citas', nombre: 'Agenda', icono: 'bi-calendar-event-fill' },
     { id: 'clientes', nombre: 'Clientes', icono: 'bi-people-fill' },
     { id: 'servicios', nombre: 'Servicios', icono: 'bi-tags-fill' },
+    { id: 'profesionales', nombre: 'Profesionales', icono: 'bi-person-badge-fill' },
     { id: 'reportes', nombre: 'Reportes', icono: 'bi-bar-chart-fill' },
     { id: 'notificaciones', nombre: 'Notificaciones', icono: 'bi-bell-fill' },
     { id: 'ia-jutia', nombre: 'IA Jutía', icono: 'bi-robot' },

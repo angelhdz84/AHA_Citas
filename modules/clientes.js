@@ -22,7 +22,7 @@ window.mod_clientes = {
             clientes.map((c, i) => `
               <div class="card-ds p-4 stagger-item" style="animation-delay:${i*70}ms">
                 <div class="flex items-center gap-3 mb-3">
-                  <div class="w-11 h-11 rounded-full flex items-center justify-center text-base font-bold" style="background:rgba(26,107,76,0.12);color:#1a6b4c">${(c.nombre || '?')[0]}</div>
+                  ${avatarHtml(c.nombre, c.avatar, 44)}
                   <div class="flex-1 min-w-0">
                     <p class="text-sm font-semibold truncate" style="color:#1F2937">${c.nombre || 'Sin nombre'}</p>
                     <p class="text-xs" style="color:#6B7280">${c.telefono || 'Sin teléfono'}</p>
@@ -47,6 +47,19 @@ window.mod_clientes = {
           <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"><i class="bi bi-x-lg"></i></button></form>
           <h3 class="text-lg font-semibold mb-1" id="modal-cliente-titulo" style="color:#1F2937"><i class="bi bi-person-plus" style="color:#1a6b4c;margin-right:8px"></i> Nuevo Cliente</h3>
           <p class="text-xs mb-5" style="color:#9CA3AF">Ingresa los datos del cliente</p>
+          <div class="flex items-center gap-4 mb-5">
+            <label for="cliente-avatar" class="avatar-upload-label" style="width:72px;height:72px;background:#F3F4F6" title="Subir foto">
+              <div id="avatar-preview" class="flex flex-col items-center justify-center">
+                <i class="bi bi-camera" style="font-size:20px;color:#9CA3AF"></i>
+                <span style="font-size:9px;color:#9CA3AF;margin-top:2px">Foto</span>
+              </div>
+            </label>
+            <input type="file" id="cliente-avatar" accept="image/*" style="display:none" onchange="window.mod_clientes.previewAvatar(this)">
+            <div>
+              <p class="text-sm font-medium" style="color:#374151">Foto del cliente</p>
+              <p class="text-xs" style="color:#9CA3AF">Opcional. JPG, PNG.</p>
+            </div>
+          </div>
           <div id="form-cliente-errores" class="space-y-4">
             <div>
               <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-person" style="margin-right:6px;color:#1a6b4c"></i> Nombre <span style="color:#EF4444">*</span></label>
@@ -96,19 +109,44 @@ window.mod_clientes = {
       window.accionPendiente = null;
       this.nuevoCliente();
     }
+    if (window.accionVerCliente) {
+      const id = window.accionVerCliente;
+      window.accionVerCliente = null;
+      setTimeout(() => this.verDetalle(id), 150);
+    }
   },
 
   nuevoCliente() {
     this.editandoId = null;
+    this._avatarData = null;
     const titulo = document.getElementById('modal-cliente-titulo');
     if (titulo) titulo.innerHTML = '<i class="bi bi-person-plus" style="color:#1a6b4c;margin-right:8px"></i> Nuevo Cliente';
     document.querySelectorAll('#cliente-nombre, #cliente-telefono, #cliente-email, #cliente-direccion, #cliente-notas').forEach(e => { if (e) e.value = ''; });
+    const preview = document.getElementById('avatar-preview');
+    if (preview) preview.innerHTML = '<i class="bi bi-camera" style="font-size:20px;color:#9CA3AF"></i><span style="font-size:9px;color:#9CA3AF;margin-top:2px">Foto</span>';
+    const avatarLabel = document.querySelector('.avatar-upload-label');
+    if (avatarLabel) { avatarLabel.style.background = '#F3F4F6'; }
     limpiarErrores('form-cliente-errores');
     document.getElementById('modal-cliente')?.showModal();
   },
 
+  previewAvatar(input) {
+    const file = input.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      this._avatarData = e.target.result;
+      const preview = document.getElementById('avatar-preview');
+      if (preview) {
+        preview.innerHTML = `<img src="${e.target.result}" style="width:72px;height:72px;border-radius:50%;object-fit:cover">`;
+      }
+    };
+    reader.readAsDataURL(file);
+  },
+
   async editar(id) {
     this.editandoId = id;
+    this._avatarData = null;
     const c = await dbLocal.get('clientes', id);
     if (!c) return;
     document.getElementById('modal-cliente-titulo').innerHTML = '<i class="bi bi-pencil text-secondary"></i> Editar Cliente';
@@ -117,6 +155,15 @@ window.mod_clientes = {
     document.getElementById('cliente-email').value = c.email || '';
     document.getElementById('cliente-direccion').value = c.direccion || '';
     document.getElementById('cliente-notas').value = c.notas || '';
+    const preview = document.getElementById('avatar-preview');
+    if (preview) {
+      if (c.avatar) {
+        preview.innerHTML = `<img src="${c.avatar}" style="width:72px;height:72px;border-radius:50%;object-fit:cover">`;
+        this._avatarData = c.avatar;
+      } else {
+        preview.innerHTML = '<i class="bi bi-camera" style="font-size:20px;color:#9CA3AF"></i><span style="font-size:9px;color:#9CA3AF;margin-top:2px">Foto</span>';
+      }
+    }
     document.getElementById('modal-cliente')?.showModal();
   },
 
@@ -134,7 +181,8 @@ window.mod_clientes = {
       telefono: document.getElementById('cliente-telefono')?.value?.trim() || '',
       email: email || '',
       direccion: document.getElementById('cliente-direccion')?.value?.trim() || '',
-      notas: document.getElementById('cliente-notas')?.value?.trim() || ''
+      notas: document.getElementById('cliente-notas')?.value?.trim() || '',
+      avatar: this._avatarData || ''
     };
     try {
       if (this.editandoId) {
@@ -172,10 +220,11 @@ window.mod_clientes = {
     const q = query.toLowerCase();
     const filtrados = todos.filter(c => (c.nombre || '').toLowerCase().includes(q) || (c.telefono || '').toLowerCase().includes(q));
     container.innerHTML = filtrados.map(c => `
-      <div class="bg-white rounded-2xl shadow-lg p-4 flex items-center justify-between">
-        <div>
-          <p class="font-semibold">${c.nombre || 'Sin nombre'}</p>
-          <p class="text-xs text-gray-500">${c.telefono || ''}</p>
+      <div class="bg-white rounded-2xl shadow-lg p-4 flex items-center gap-3">
+        ${avatarHtml(c.nombre, c.avatar, 36)}
+        <div class="flex-1 min-w-0">
+          <p class="font-semibold truncate">${c.nombre || 'Sin nombre'}</p>
+          <p class="text-xs text-gray-500 truncate">${c.telefono || ''}</p>
         </div>
         <button class="btn btn-ghost btn-xs" onclick="window.mod_clientes.verDetalle(${c.id})"><i class="bi bi-eye"></i></button>
       </div>
@@ -192,7 +241,7 @@ window.mod_clientes = {
     if (!container) return;
     container.innerHTML = `
       <div class="text-center mb-6">
-        <div class="w-16 h-16 rounded-full bg-secondary/20 flex items-center justify-center text-secondary font-bold text-2xl mx-auto mb-2">${(c.nombre || '?')[0]}</div>
+        <div class="mx-auto mb-2">${avatarHtml(c.nombre, c.avatar, 64)}</div>
         <h3 class="font-bold text-lg">${c.nombre || 'Sin nombre'}</h3>
         <p class="text-sm text-gray-500">${c.telefono || ''}${c.email ? ' · ' + c.email : ''}</p>
       </div>

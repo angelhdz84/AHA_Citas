@@ -53,22 +53,40 @@ window.mod_ia_jutia = {
   async buscar(query) {
     if (!query || query.length < 2) {
       const c = document.getElementById('resultados-busqueda');
-      if (c) c.innerHTML = '';
+      if (c) c.innerHTML = `<div class="empty-state" style="padding:24px">
+        <div class="empty-state-icon" style="background:rgba(139,92,246,0.12);width:56px;height:56px">
+          <i class="bi bi-search" style="color:#8B5CF6;font-size:24px"></i>
+        </div>
+        <p class="empty-state-title" style="font-size:14px">Escribe al menos 2 caracteres</p>
+        <p class="empty-state-desc" style="font-size:12px">Busca por nombre, teléfono o email</p>
+      </div>`;
       return;
     }
     const resultados = window.iaJutia.buscar(query);
     const container = document.getElementById('resultados-busqueda');
     if (!container) return;
     if (resultados.length === 0) {
-      container.innerHTML = '<p class="text-gray-400 text-sm text-center py-4">Sin resultados</p>';
+      container.innerHTML = `<div class="empty-state" style="padding:24px">
+        <div class="empty-state-icon" style="background:rgba(139,92,246,0.12);width:56px;height:56px">
+          <i class="bi bi-person-x" style="color:#8B5CF6;font-size:24px"></i>
+        </div>
+        <p class="empty-state-title" style="font-size:14px">Sin resultados</p>
+        <p class="empty-state-desc" style="font-size:12px">No se encontró "${query}"</p>
+      </div>`;
       return;
     }
-    container.innerHTML = resultados.map((r, i) => `
-      <div class="flex items-center gap-3 p-3 bg-base-200 rounded-xl stagger-item" style="animation-delay:${i*50}ms">
-        <div class="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-sm">${(r.nombre || '?')[0]}</div>
-        <div><p class="font-medium text-sm">${r.nombre || ''}</p><p class="text-xs text-gray-500">${r.telefono || ''}${r.email ? ' · ' + r.email : ''}</p></div>
+    container.innerHTML = `<p class="text-xs font-medium mb-2" style="color:#6B7280">${resultados.length} resultado${resultados.length > 1 ? 's' : ''}</p>` + resultados.map((r, i) => `
+      <div class="flex items-center gap-3 p-3 bg-base-200 rounded-xl stagger-item cursor-pointer hover:bg-base-300 transition-colors" style="animation-delay:${i*50}ms" onclick="window.mod_ia_jutia.irACliente(${r.id})">
+        ${avatarHtml(r.nombre, r.avatar, 32)}
+        <div class="flex-1 min-w-0"><p class="font-medium text-sm truncate">${r.nombre || ''}</p><p class="text-xs text-gray-500 truncate">${r.telefono || ''}${r.email ? ' · ' + r.email : ''}</p></div>
+        <i class="bi bi-chevron-right" style="color:#9CA3AF;font-size:12px"></i>
       </div>
     `).join('');
+  },
+
+  irACliente(id) {
+    window.accionVerCliente = id;
+    navegarA('clientes');
   },
 
   async postRender() {

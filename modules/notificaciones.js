@@ -11,7 +11,13 @@ window.mod_notificaciones = {
         </div>
 
         <div class="space-y-3">
-          ${notis.length === 0 ? '<div class="text-center py-12" style="color:#9CA3AF"><i class="bi bi-bell-slash text-5xl block mb-4"></i>No hay notificaciones</div>' :
+          ${notis.length === 0 ? `<div class="empty-state">
+            <div class="empty-state-icon" style="background:rgba(245,158,11,0.12)">
+              <i class="bi bi-bell-slash" style="color:#F59E0B"></i>
+            </div>
+            <p class="empty-state-title">Todo tranquilo</p>
+            <p class="empty-state-desc">No hay notificaciones nuevas.<br>Las alertas de citas y pagos aparecerán aquí.</p>
+          </div>` :
             notis.sort((a, b) => (b.creadoEn || '').localeCompare(a.creadoEn || '')).map((n, i) => `
               <div class="card-ds p-4 flex items-start gap-3 stagger-item" style="animation-delay:${i*50}ms;${!n.leida ? 'border-left:3px solid #1a6b4c' : ''}">
                 <div class="flex items-center justify-center w-9 h-9 rounded-full flex-shrink-0" style="${n.tipo === 'cita' ? 'background:rgba(26,107,76,0.12);color:#1a6b4c' : n.tipo === 'pago' ? 'background:rgba(16,185,129,0.12);color:#10B981' : 'background:rgba(245,158,11,0.12);color:#F59E0B'}">

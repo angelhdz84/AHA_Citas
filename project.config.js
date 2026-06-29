@@ -10,6 +10,7 @@ const PROJECT_CONFIG = {
     'clientes',
     'citas',
     'servicios',
+    'profesionales',
     'reportes',
     'configuracion',
     'notificaciones',

@@ -12,66 +12,28 @@
   <link rel="stylesheet" href="assets/css/animate.min.css">
   <style>
     [data-theme="light"] {
-      --p: 156 62% 37%;
-      --pf: 156 62% 30%;
-      --s: 152 50% 36%;
-      --sf: 152 50% 28%;
-      --a: 156 62% 37%;
-      --af: 156 62% 30%;
-      --n: 160 25% 14%;
-      --nc: 150 20% 72%;
-      --b1: 150 20% 97%;
-      --b2: 0 0% 100%;
-      --b3: 150 10% 92%;
-      --bc: 160 25% 14%;
-      --in: 156 62% 37%;
-      --su: 152 76% 40%;
-      --wa: 38 92% 50%;
-      --er: 0 72% 51%;
+      --p: 156 62% 37%; --pf: 156 62% 30%; --s: 152 50% 36%; --sf: 152 50% 28%;
+      --a: 156 62% 37%; --af: 156 62% 30%; --n: 160 25% 14%; --nc: 150 20% 72%;
+      --b1: 150 20% 97%; --b2: 0 0% 100%; --b3: 150 10% 92%; --bc: 160 25% 14%;
+      --in: 156 62% 37%; --su: 152 76% 40%; --wa: 38 92% 50%; --er: 0 72% 51%;
     }
     [data-theme="dark"] {
-      --p: 156 62% 50%;
-      --pf: 156 62% 42%;
-      --s: 152 50% 48%;
-      --sf: 152 50% 40%;
-      --a: 156 62% 50%;
-      --af: 156 62% 42%;
-      --n: 160 25% 14%;
-      --nc: 150 20% 72%;
-      --b1: 160 20% 8%;
-      --b2: 160 20% 12%;
-      --b3: 160 15% 18%;
-      --bc: 150 20% 85%;
+      --p: 156 62% 50%; --pf: 156 62% 42%; --s: 152 50% 48%; --sf: 152 50% 40%;
+      --a: 156 62% 50%; --af: 156 62% 42%; --n: 160 25% 14%; --nc: 150 20% 72%;
+      --b1: 160 20% 8%; --b2: 160 20% 12%; --b3: 160 15% 18%; --bc: 150 20% 85%;
     }
     [data-theme="emerald"] {
-      --p: 152 76% 40%;
-      --pf: 152 76% 32%;
-      --s: 173 80% 40%;
-      --sf: 173 80% 32%;
-      --a: 38 92% 50%;
-      --af: 38 92% 42%;
-      --n: 160 25% 14%;
-      --nc: 150 20% 72%;
-      --b1: 152 76% 97%;
-      --b2: 0 0% 100%;
-      --b3: 152 30% 92%;
-      --bc: 160 25% 14%;
+      --p: 152 76% 40%; --pf: 152 76% 32%; --s: 173 80% 40%; --sf: 173 80% 32%;
+      --a: 38 92% 50%; --af: 38 92% 42%; --n: 160 25% 14%; --nc: 150 20% 72%;
+      --b1: 152 76% 97%; --b2: 0 0% 100%; --b3: 152 30% 92%; --bc: 160 25% 14%;
     }
     [data-theme="autumn"] {
-      --p: 14 80% 50%;
-      --pf: 14 80% 42%;
-      --s: 33 90% 60%;
-      --sf: 33 90% 52%;
-      --a: 14 80% 50%;
-      --af: 14 80% 42%;
-      --n: 160 25% 14%;
-      --nc: 150 20% 72%;
-      --b1: 36 50% 95%;
-      --b2: 0 0% 100%;
-      --b3: 36 30% 90%;
-      --bc: 160 25% 14%;
+      --p: 14 80% 50%; --pf: 14 80% 42%; --s: 33 90% 60%; --sf: 33 90% 52%;
+      --a: 14 80% 50%; --af: 14 80% 42%; --n: 160 25% 14%; --nc: 150 20% 72%;
+      --b1: 36 50% 95%; --b2: 0 0% 100%; --b3: 36 30% 90%; --bc: 160 25% 14%;
     }
     html { font-family: 'Inter', system-ui, sans-serif; }
+    /* === SKELETONS === */
     .sk-el { background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 0.5rem; }
     .sk-heading { height: 1.5rem; width: 60%; margin-bottom: 1rem; }
     .sk-card { height: 8rem; width: 100%; margin-bottom: 0.75rem; }
@@ -80,35 +42,56 @@
     .sk-badge { height: 1.5rem; width: 4rem; border-radius: 9999px; }
     .sk-avatar { height: 2.5rem; width: 2.5rem; border-radius: 9999px; }
     @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    /* === MODAL === */
     .modal { z-index: 100; }
+    /* === CARDS === */
     .card-ds { background: #fff; border-radius: 16px; box-shadow: 0 6px 16px rgba(0,0,0,0.06); transition: transform 0.2s ease, box-shadow 0.2s ease; }
     .card-ds:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(0,0,0,0.08); }
+    /* === INPUTS === */
     .input-ds { height:44px; border-radius:24px; padding:0 16px; border:1px solid #E7EBF2; background:#fff; font-size:14px; color:#1F2937; outline:none; transition:all 0.2s ease; }
     .input-ds:focus { border-color:#1a6b4c; box-shadow:0 0 0 3px rgba(26,107,76,0.15); }
     .input-ds::placeholder { color:#9CA3AF; }
     textarea.input-ds { height:auto; padding:12px 16px; border-radius:16px; resize:vertical; min-height:80px; }
     select.input-ds { appearance:auto; }
+    /* === BUTTONS (unified system) === */
     .btn-ds { height:40px; border-radius:9999px; padding:0 24px; font-size:14px; font-weight:500; border:none; cursor:pointer; transition:all 0.2s ease; display:inline-flex; align-items:center; gap:6px; }
     .btn-ds:active { transform:scale(0.97); }
     .btn-ds-primary { background:#1a6b4c; color:#fff; }
     .btn-ds-primary:hover { background:#155c40; }
+    .btn-ds-secondary { background:#8B5CF6; color:#fff; }
+    .btn-ds-secondary:hover { background:#7C3AED; }
     .btn-ds-ghost { background:#F3F4F6; color:#6B7280; }
     .btn-ds-ghost:hover { background:#E5E7EB; }
     .btn-ds-danger { background:rgba(239,68,68,0.1); color:#EF4444; }
     .btn-ds-danger:hover { background:rgba(239,68,68,0.2); }
-    .field-error { color:#EF4444; font-size:12px; margin-top:4px; display:none; }
-    .input-error { border-color:#EF4444 !important; }
+    .btn-ds-success { background:rgba(16,185,129,0.1); color:#10B981; }
+    .btn-ds-success:hover { background:rgba(16,185,129,0.2); }
+    .btn-ds-sm { height:32px; padding:0 16px; font-size:12px; border-radius:9999px; }
     .btn-spring { transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease, box-shadow 0.2s ease; }
     .btn-spring:hover { transform: scale(1.03); }
     .btn-spring:active { transform: scale(0.97); }
+    /* === FORM ERRORS === */
+    .field-error { color:#EF4444; font-size:12px; margin-top:4px; display:none; }
+    .input-error { border-color:#EF4444 !important; }
+    /* === AVATARS === */
+    .avatar-img { border-radius: 50%; object-fit: cover; display: block; flex-shrink: 0; }
+    .avatar-placeholder { border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; background: rgba(26,107,76,0.12); color: #1a6b4c; flex-shrink: 0; }
+    .avatar-upload-label { cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: 50%; transition: all 0.2s ease; }
+    .avatar-upload-label:hover { background: rgba(26,107,76,0.08); }
+    /* === ANIMATIONS === */
     .stagger-item { animation: fadeInUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
     @keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     @keyframes pulse-dot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.8); } }
     @keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .module-enter { animation: fadeIn 0.25s ease-out; }
+    /* === KPI === */
     .kpi-value { font-size: 24px; font-weight: 700; color: #1F2937; line-height: 1.2; }
     .kpi-label { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; color: #6B7280; }
     .text-small { font-size: 11px; font-weight: 500; letter-spacing: 0.3px; color: #6B7280; }
-    .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 8px; color: #CBD5E1; transition: background-color 0.2s ease, color 0.2s ease; font-size: 14px; font-weight: 500; text-decoration: none; }
+    /* === SIDEBAR === */
+    .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 8px; color: #CBD5E1; transition: background-color 0.2s ease, color 0.2s ease; font-size: 14px; font-weight: 500; text-decoration: none; position: relative; background: none; border: none; cursor: pointer; width: 100%; text-align: left; font-family: inherit; }
     .nav-item:hover { background-color: rgba(255,255,255,0.08); color: #fff; }
     .nav-item.active { background-color: rgba(26,107,76,0.18); color: #fff; border-left: 3px solid #1a6b4c; border-radius: 0 8px 8px 0; }
     .nav-item i { font-size: 18px; width: 20px; text-align: center; }
@@ -117,10 +100,46 @@
     .sidebar-header .logo-text { font-size: 18px; font-weight: 700; color: #fff; }
     .sidebar-header .logo-icon { color: #1a6b4c; font-size: 22px; }
     .sidebar-footer { padding: 16px 20px; border-top: 1px solid rgba(255,255,255,0.06); color: rgba(255,255,255,0.3); font-size: 11px; text-align: center; }
+    /* === SIDEBAR BADGES === */
+    .nav-badge { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); min-width: 20px; height: 20px; border-radius: 10px; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; padding: 0 6px; }
+    .nav-badge-green { background: #10B981; color: #fff; }
+    .nav-badge-amber { background: #F59E0B; color: #fff; }
+    /* === CALENDAR DOTS === */
+    .cal-dot { pointer-events: none; }
+    <!-- === FAB (mobile only) === */
+    .fab { display:none; position:fixed; bottom:76px; right:16px; z-index:40; width:52px; height:52px; border-radius:16px; background:#1a6b4c; color:#fff; border:none; cursor:pointer; box-shadow:0 4px 16px rgba(26,107,76,0.35); font-size:22px; align-items:center; justify-content:center; transition:transform 0.2s; }
+    .fab:active { transform:scale(0.92); }
+    @media (max-width:1023px) { .fab { display:flex; } }
+    /* === BOTTOM NAV (mobile) === */
+    .bottom-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 50; background: #fff; border-top: 1px solid #E5E7EB; padding: 6px 0 env(safe-area-inset-bottom, 8px); }
+    .bottom-nav-item { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; font-weight: 500; color: #9CA3AF; text-decoration: none; padding: 4px 8px; border-radius: 8px; transition: all 0.15s; background: none; border: none; cursor: pointer; font-family: inherit; }
+    .bottom-nav-item.active { color: #1a6b4c; }
+    .bottom-nav-item i { font-size: 20px; }
+    @media (max-width: 1023px) { .bottom-nav { display: flex; justify-content: space-around; } }
+    /* === MODULE COLORS === */
+    .mod-color-dashboard { color: #1a6b4c; }
+    .mod-color-citas { color: #0ea5e9; }
+    .mod-color-clientes { color: #8B5CF6; }
+    .mod-color-servicios { color: #F59E0B; }
+    .mod-color-profesionales { color: #8B5CF6; }
+    .mod-color-reportes { color: #1a6b4c; }
+    .mod-color-notificaciones { color: #F59E0B; }
+    .mod-color-ia-jutia { color: #8B5CF6; }
+    .mod-color-configuracion { color: #6B7280; }
+    /* === TOAST UNDO === */
+    .toast-undo-btn { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); color: #fff; padding: 2px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600; cursor: pointer; margin-left: 8px; white-space: nowrap; }
+    .toast-undo-btn:hover { background: rgba(255,255,255,0.3); }
+    /* === EMPTY STATES === */
+    .empty-state { text-align: center; padding: 48px 24px; }
+    .empty-state-icon { width: 80px; height: 80px; border-radius: 20px; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; }
+    .empty-state-icon i { font-size: 36px; }
+    .empty-state-title { font-size: 16px; font-weight: 600; color: #374151; margin-bottom: 4px; }
+    .empty-state-desc { font-size: 13px; color: #9CA3AF; margin-bottom: 16px; }
   </style>
 </head>
 <body class="bg-base-100 text-base-content min-h-screen">
   <div id="app" x-data="appShell()" x-init="init()" class="min-h-screen flex">
+    <!-- SIDEBAR -->
     <aside class="fixed inset-y-0 left-0 z-40 sidebar transform -translate-x-full transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:z-auto" :class="{'translate-x-0': drawerOpen}">
       <div class="sidebar-header">
         <i class="bi bi-calendar-check logo-icon"></i>
@@ -130,43 +149,51 @@
         </button>
       </div>
       <nav class="flex-1 overflow-y-auto p-3 space-y-1">
-        <a href="#dashboard" class="nav-item" :class="modulo === 'dashboard' ? 'active' : ''" @click.prevent="navegar('dashboard')">
+        <button type="button" class="nav-item" :class="modulo === 'dashboard' ? 'active' : ''" @click="navegar('dashboard')">
           <i class="bi bi-grid-fill"></i> Dashboard
-        </a>
-        <a href="#citas" class="nav-item" :class="modulo === 'citas' ? 'active' : ''" @click.prevent="navegar('citas')">
+        </button>
+        <button type="button" class="nav-item" :class="modulo === 'citas' ? 'active' : ''" @click="navegar('citas')">
           <i class="bi bi-calendar-event-fill"></i> Agenda
-        </a>
-        <a href="#clientes" class="nav-item" :class="modulo === 'clientes' ? 'active' : ''" @click.prevent="navegar('clientes')">
+          <span class="nav-badge nav-badge-green" x-show="badgeCitasHoy > 0" x-text="badgeCitasHoy" x-cloak></span>
+        </button>
+        <button type="button" class="nav-item" :class="modulo === 'clientes' ? 'active' : ''" @click="navegar('clientes')">
           <i class="bi bi-people-fill"></i> Clientes
-        </a>
-        <a href="#servicios" class="nav-item" :class="modulo === 'servicios' ? 'active' : ''" @click.prevent="navegar('servicios')">
+        </button>
+        <button type="button" class="nav-item" :class="modulo === 'servicios' ? 'active' : ''" @click="navegar('servicios')">
           <i class="bi bi-tags-fill"></i> Servicios
-        </a>
-        <a href="#reportes" class="nav-item" :class="modulo === 'reportes' ? 'active' : ''" @click.prevent="navegar('reportes')">
+        </button>
+        <button type="button" class="nav-item" :class="modulo === 'profesionales' ? 'active' : ''" @click="navegar('profesionales')">
+          <i class="bi bi-person-badge-fill"></i> Profesionales
+        </button>
+        <button type="button" class="nav-item" :class="modulo === 'reportes' ? 'active' : ''" @click="navegar('reportes')">
           <i class="bi bi-bar-chart-fill"></i> Reportes
-        </a>
-        <a href="#notificaciones" class="nav-item" :class="modulo === 'notificaciones' ? 'active' : ''" @click.prevent="navegar('notificaciones')">
+        </button>
+        <button type="button" class="nav-item" :class="modulo === 'notificaciones' ? 'active' : ''" @click="navegar('notificaciones')">
           <i class="bi bi-bell-fill"></i> Notificaciones
-        </a>
-        <a href="#ia-jutia" class="nav-item" :class="modulo === 'ia-jutia' ? 'active' : ''" @click.prevent="navegar('ia-jutia')">
+          <span class="nav-badge nav-badge-amber" x-show="badgeNoLeidas > 0" x-text="badgeNoLeidas" x-cloak></span>
+        </button>
+        <button type="button" class="nav-item" :class="modulo === 'ia-jutia' ? 'active' : ''" @click="navegar('ia-jutia')">
           <i class="bi bi-robot"></i> IA Jutia
-        </a>
-        <a href="#configuracion" class="nav-item" :class="modulo === 'configuracion' ? 'active' : ''" @click.prevent="navegar('configuracion')">
+        </button>
+        <button type="button" class="nav-item" :class="modulo === 'configuracion' ? 'active' : ''" @click="navegar('configuracion')">
           <i class="bi bi-gear-fill"></i> Configuración
-        </a>
+        </button>
       </nav>
       <div class="sidebar-footer">AHA Citas v1.0.0</div>
     </aside>
 
+    <!-- MOBILE OVERLAY -->
     <div class="fixed inset-0 bg-black/50 z-30 lg:hidden" x-show="drawerOpen" @click="toggleDrawer" x-transition:enter="opacity-0 transition-opacity duration-200" x-transition:leave="opacity-0 transition-opacity duration-200"></div>
 
-    <div class="flex-1 flex flex-col min-w-0">
+    <!-- MAIN CONTENT -->
+    <div class="flex-1 flex flex-col min-w-0 pb-16 lg:pb-0">
+      <!-- HEADER -->
       <header class="bg-white border-b border-gray-100 px-6 py-3 flex items-center gap-4 shrink-0 lg:pl-6" style="padding-left:16px">
         <button class="text-gray-500 hover:text-gray-700 lg:hidden" @click="toggleDrawer" aria-label="Menú">
           <i class="bi bi-list text-2xl"></i>
         </button>
         <div class="flex-1 flex items-center gap-3">
-          <h2 class="text-sm font-semibold text-gray-700" x-text="modulo === 'dashboard' ? 'Dashboard' : modulo.charAt(0).toUpperCase() + modulo.slice(1)"></h2>
+          <h2 class="text-sm font-semibold text-gray-700" x-text="moduloLabels[modulo] || modulo"></h2>
           <template x-if="!offline">
             <span class="inline-flex items-center gap-1.5 text-xs font-medium" style="color:#10B981">
               <span class="w-2 h-2 rounded-full inline-block" style="background:#10B981;animation:pulse-dot 2s ease-in-out infinite"></span> En vivo
@@ -183,12 +210,41 @@
         </button>
       </header>
 
+      <!-- MODULE CONTENT with transition -->
       <main class="flex-1 overflow-y-auto p-6">
-        <div x-html="contenido"></div>
+        <div x-html="contenido" class="module-enter"></div>
       </main>
+
+      <!-- BOTTOM NAV (mobile) — inside #app for Alpine scope -->
+      <div class="bottom-nav">
+        <button type="button" class="bottom-nav-item" :class="modulo === 'dashboard' ? 'active' : ''" @click="navegar('dashboard')">
+          <i class="bi bi-grid-fill"></i> Inicio
+        </button>
+        <button type="button" class="bottom-nav-item" :class="modulo === 'citas' ? 'active' : ''" @click="navegar('citas')">
+          <i class="bi bi-calendar-event-fill"></i> Agenda
+        </button>
+        <button type="button" class="bottom-nav-item" :class="modulo === 'clientes' ? 'active' : ''" @click="navegar('clientes')">
+          <i class="bi bi-people-fill"></i> Clientes
+        </button>
+        <button type="button" class="bottom-nav-item" :class="modulo === 'reportes' ? 'active' : ''" @click="navegar('reportes')">
+          <i class="bi bi-bar-chart-fill"></i> Reportes
+        </button>
+        <button type="button" class="bottom-nav-item" :class="modulo === 'configuracion' ? 'active' : ''" @click="navegar('configuracion')">
+          <i class="bi bi-gear-fill"></i> Config
+        </button>
+      </div>
     </div>
   </div>
 
+  <!-- FAB (mobile) — inside #app for Alpine scope -->
+  <button class="fab" x-show="['citas','clientes','servicios','profesionales'].includes(modulo)" @click="
+    if(modulo==='citas') window.mod_citas?.nuevaCita();
+    else if(modulo==='clientes') window.mod_clientes?.nuevoCliente();
+    else if(modulo==='servicios') window.mod_servicios?.nuevo();
+    else if(modulo==='profesionales') window.mod_profesionales?.nuevo();
+  "><i class="bi bi-plus-lg"></i></button>
+
+  <!-- CONFIRM MODAL -->
   <dialog id="modal-confirmar" class="modal">
     <div class="modal-box" style="border-radius:16px;padding:24px;max-width:400px">
       <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"><i class="bi bi-x-lg"></i></button></form>
@@ -211,7 +267,7 @@
   <script src="assets/js/libs/crypto-js.js"></script>
   <script src="assets/js/libs/pako.js"></script>
   <script src="assets/js/libs/flexsearch.js"></script>
-  <script src="assets/js/libs/apexcharts.js"></script>
+  <script src="assets/js/libs/chart.js"></script>
   <script src="project.config.js"></script>
   <script src="core/db.js"></script>
   <script src="core/app.js"></script>
@@ -223,6 +279,7 @@
   <script src="modules/clientes.js"></script>
   <script src="modules/citas.js"></script>
   <script src="modules/servicios.js"></script>
+  <script src="modules/profesionales.js"></script>
   <script src="modules/reportes.js"></script>
   <script src="modules/configuracion.js"></script>
   <script src="modules/notificaciones.js"></script>

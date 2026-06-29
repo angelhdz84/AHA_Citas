@@ -21,11 +21,16 @@ window.appRouter = {
     if (seeded) return;
 
     const clientes = [
-      { nombre: 'María García', telefono: '555-0101', email: 'maria@email.com', direccion: 'Av. Principal 123', notas: 'Cliente frecuente', totalVisitas: 0, totalGastado: 0, creadoEn: new Date().toISOString() },
-      { nombre: 'Juan López', telefono: '555-0102', email: 'juan@email.com', direccion: 'Calle Secundaria 456', notas: '', totalVisitas: 0, totalGastado: 0, creadoEn: new Date().toISOString() },
-      { nombre: 'Ana Martínez', telefono: '555-0103', email: 'ana@email.com', direccion: 'Blvd. Central 789', notas: 'Alérgica a ciertos tintes', totalVisitas: 0, totalGastado: 0, creadoEn: new Date().toISOString() },
-      { nombre: 'Carlos Rodríguez', telefono: '555-0104', email: 'carlos@email.com', direccion: 'Plaza Mayor 234', notas: '', totalVisitas: 0, totalGastado: 0, creadoEn: new Date().toISOString() },
-      { nombre: 'Laura Sánchez', telefono: '555-0105', email: 'laura@email.com', direccion: 'Jardines del Valle 567', notas: 'Prefiere horario matutino', totalVisitas: 0, totalGastado: 0, creadoEn: new Date().toISOString() }
+      { nombre: 'María García', telefono: '555-0101', email: 'maria@email.com', direccion: 'Av. Principal 123', notas: 'Cliente frecuente · prefiere los cortes clásicos', avatar: 'assets/avatars/maria.jpg', totalVisitas: 0, totalGastado: 0, creadoEn: new Date().toISOString() },
+      { nombre: 'Juan López', telefono: '555-0102', email: 'juan@email.com', direccion: 'Calle Secundaria 456', notas: 'Suele venir cada 3 semanas para corte y barba', avatar: 'assets/avatars/juan.jpg', totalVisitas: 0, totalGastado: 0, creadoEn: new Date().toISOString() },
+      { nombre: 'Ana Martínez', telefono: '555-0103', email: 'ana@email.com', direccion: 'Blvd. Central 789', notas: 'Alérgica a ciertos tintes · traer productos hipoalergénicos', avatar: 'assets/avatars/ana.jpg', totalVisitas: 0, totalGastado: 0, creadoEn: new Date().toISOString() },
+      { nombre: 'Carlos Rodríguez', telefono: '555-0104', email: 'carlos@email.com', direccion: 'Plaza Mayor 234', notas: '', avatar: 'assets/avatars/carlos.jpg', totalVisitas: 0, totalGastado: 0, creadoEn: new Date().toISOString() },
+      { nombre: 'Laura Sánchez', telefono: '555-0105', email: 'laura@email.com', direccion: 'Jardines del Valle 567', notas: 'Prefiere horario matutino · cliente referida', avatar: 'assets/avatars/laura.jpg', totalVisitas: 0, totalGastado: 0, creadoEn: new Date().toISOString() },
+      { nombre: 'Pedro Hernández', telefono: '555-0106', email: 'pedro@email.com', direccion: 'Calle Real 890', notas: 'Cliente nuevo · llegó por recomendación', avatar: 'assets/avatars/pedro.jpg', totalVisitas: 0, totalGastado: 0, creadoEn: new Date().toISOString() },
+      { nombre: 'Sofía Torres', telefono: '555-0107', email: 'sofia@email.com', direccion: 'Privada Robles 123', notas: '', avatar: '', totalVisitas: 0, totalGastado: 0, creadoEn: new Date().toISOString() },
+      { nombre: 'Miguel Ángel Ruiz', telefono: '555-0108', email: 'miguel@email.com', direccion: 'Av. Reforma 456', notas: 'Cliente corporativo · factura', avatar: '', totalVisitas: 0, totalGastado: 0, creadoEn: new Date().toISOString() },
+      { nombre: 'Diana Flores', telefono: '555-0109', email: 'diana@email.com', direccion: 'Callejón del Beso 789', notas: '', avatar: '', totalVisitas: 0, totalGastado: 0, creadoEn: new Date().toISOString() },
+      { nombre: 'Roberto Castillo', telefono: '555-0110', email: 'roberto@email.com', direccion: 'Paseo de la Loma 234', notas: 'Cliente desde la apertura', avatar: 'assets/avatars/roberto.jpg', totalVisitas: 0, totalGastado: 0, creadoEn: new Date().toISOString() }
     ];
 
     const servicios = [
@@ -34,13 +39,17 @@ window.appRouter = {
       { nombre: 'Tinte Completo', descripcion: 'Coloración completa con productos profesionales', categoria: 'Tinte', duracion: 90, precio: 800, activo: true },
       { nombre: 'Manicure', descripcion: 'Manicure clásico con esmaltado', categoria: 'Uñas', duracion: 45, precio: 350, activo: true },
       { nombre: 'Pedicure', descripcion: 'Pedicure completo con tratamiento', categoria: 'Uñas', duracion: 45, precio: 400, activo: true },
-      { nombre: 'Facial Básico', descripcion: 'Limpieza facial profunda', categoria: 'Facial', duracion: 60, precio: 500, activo: true }
+      { nombre: 'Facial Básico', descripcion: 'Limpieza facial profunda con mascarilla', categoria: 'Facial', duracion: 60, precio: 500, activo: true },
+      { nombre: 'Corte Infantil', descripcion: 'Corte para niños hasta 12 años', categoria: 'Corte', duracion: 20, precio: 180, activo: true },
+      { nombre: 'Depilación Cejas', descripcion: 'Diseño y depilación profesional de cejas', categoria: 'Depilación', duracion: 15, precio: 150, activo: true },
+      { nombre: 'Masaje Capilar', descripcion: 'Masaje revitalizante con aceites esenciales', categoria: 'Tratamiento', duracion: 30, precio: 350, activo: true },
+      { nombre: 'Uñas Acrílicas', descripcion: 'Uñas esculpidas con gel y decoración', categoria: 'Uñas', duracion: 90, precio: 650, activo: true }
     ];
 
     const profesionales = [
-      { nombre: 'Ana Pérez', especialidad: 'Estilista', activo: true },
-      { nombre: 'Carlos Gómez', especialidad: 'Barbero', activo: true },
-      { nombre: 'Laura Díaz', especialidad: 'Manicurista', activo: true }
+      { nombre: 'Ana Pérez', especialidad: 'Estilista', avatar: 'assets/avatars/ana-perez.jpg', activo: true },
+      { nombre: 'Carlos Gómez', especialidad: 'Barbero', avatar: 'assets/avatars/carlos-gomez.jpg', activo: true },
+      { nombre: 'Laura Díaz', especialidad: 'Manicurista', avatar: 'assets/avatars/laura-diaz.jpg', activo: true }
     ];
 
     const idsClientes = await db.clientes.bulkAdd(clientes, { allKeys: true });
@@ -50,24 +59,78 @@ window.appRouter = {
     const d = (offset) => { const dd = new Date(); dd.setDate(dd.getDate()+offset); return dd.toISOString().split('T')[0]; };
 
     const citas = [
-      { clienteId: idsClientes[2], clienteNombre: 'Ana Martínez', servicioId: idsServicios[2], servicioNombre: 'Tinte Completo', profesionalId: idsProfesionales[0], profesionalNombre: 'Ana Pérez', fecha: d(-1), hora: '14:00', duracion: 90, monto: 800, estado: 'completada', creadoEn: new Date().toISOString() },
-      { clienteId: idsClientes[3], clienteNombre: 'Carlos Rodríguez', servicioId: idsServicios[0], servicioNombre: 'Corte de Cabello', profesionalId: idsProfesionales[1], profesionalNombre: 'Carlos Gómez', fecha: d(-1), hora: '16:00', duracion: 30, monto: 250, estado: 'completada', creadoEn: new Date().toISOString() },
-      { clienteId: idsClientes[0], clienteNombre: 'María García', servicioId: idsServicios[0], servicioNombre: 'Corte de Cabello', profesionalId: idsProfesionales[0], profesionalNombre: 'Ana Pérez', fecha: hoy(), hora: '10:00', duracion: 30, monto: 250, estado: 'pendiente', creadoEn: new Date().toISOString() },
-      { clienteId: idsClientes[1], clienteNombre: 'Juan López', servicioId: idsServicios[1], servicioNombre: 'Corte y Barba', profesionalId: idsProfesionales[1], profesionalNombre: 'Carlos Gómez', fecha: hoy(), hora: '11:30', duracion: 45, monto: 350, estado: 'pendiente', creadoEn: new Date().toISOString() },
-      { clienteId: idsClientes[4], clienteNombre: 'Laura Sánchez', servicioId: idsServicios[3], servicioNombre: 'Manicure', profesionalId: idsProfesionales[2], profesionalNombre: 'Laura Díaz', fecha: d(1), hora: '16:00', duracion: 45, monto: 350, estado: 'pendiente', creadoEn: new Date().toISOString() },
-      { clienteId: idsClientes[0], clienteNombre: 'María García', servicioId: idsServicios[4], servicioNombre: 'Pedicure', profesionalId: idsProfesionales[2], profesionalNombre: 'Laura Díaz', fecha: d(2), hora: '09:00', duracion: 45, monto: 400, estado: 'pendiente', creadoEn: new Date().toISOString() },
-      { clienteId: idsClientes[2], clienteNombre: 'Ana Martínez', servicioId: idsServicios[5], servicioNombre: 'Facial Básico', profesionalId: idsProfesionales[0], profesionalNombre: 'Ana Pérez', fecha: d(3), hora: '15:00', duracion: 60, monto: 500, estado: 'pendiente', creadoEn: new Date().toISOString() },
-      { clienteId: idsClientes[1], clienteNombre: 'Juan López', servicioId: idsServicios[1], servicioNombre: 'Corte y Barba', profesionalId: idsProfesionales[1], profesionalNombre: 'Carlos Gómez', fecha: d(4), hora: '12:00', duracion: 45, monto: 350, estado: 'pendiente', creadoEn: new Date().toISOString() }
+      // ── d-7 ──
+      { clienteId: idsClientes[0], clienteNombre: 'María García', clienteAvatar: 'assets/avatars/maria.jpg', servicioId: idsServicios[0], servicioNombre: 'Corte de Cabello', profesionalId: idsProfesionales[0], profesionalNombre: 'Ana Pérez', fecha: d(-7), hora: '10:00', duracion: 30, monto: 250, estado: 'completada', creadoEn: new Date().toISOString() },
+      { clienteId: idsClientes[6], clienteNombre: 'Sofía Torres', clienteAvatar: '', servicioId: idsServicios[3], servicioNombre: 'Manicure', profesionalId: idsProfesionales[2], profesionalNombre: 'Laura Díaz', fecha: d(-7), hora: '11:30', duracion: 45, monto: 350, estado: 'completada', creadoEn: new Date().toISOString() },
+      // ── d-6 ──
+      { clienteId: idsClientes[3], clienteNombre: 'Carlos Rodríguez', clienteAvatar: 'assets/avatars/carlos.jpg', servicioId: idsServicios[1], servicioNombre: 'Corte y Barba', profesionalId: idsProfesionales[1], profesionalNombre: 'Carlos Gómez', fecha: d(-6), hora: '09:00', duracion: 45, monto: 350, estado: 'completada', creadoEn: new Date().toISOString() },
+      { clienteId: idsClientes[5], clienteNombre: 'Pedro Hernández', clienteAvatar: 'assets/avatars/pedro.jpg', servicioId: idsServicios[2], servicioNombre: 'Tinte Completo', profesionalId: idsProfesionales[0], profesionalNombre: 'Ana Pérez', fecha: d(-6), hora: '14:00', duracion: 90, monto: 800, estado: 'completada', creadoEn: new Date().toISOString() },
+      { clienteId: idsClientes[1], clienteNombre: 'Juan López', clienteAvatar: 'assets/avatars/juan.jpg', servicioId: idsServicios[0], servicioNombre: 'Corte de Cabello', profesionalId: idsProfesionales[1], profesionalNombre: 'Carlos Gómez', fecha: d(-6), hora: '16:00', duracion: 30, monto: 250, estado: 'cancelada', creadoEn: new Date().toISOString() },
+      // ── d-5 ──
+      { clienteId: idsClientes[2], clienteNombre: 'Ana Martínez', clienteAvatar: 'assets/avatars/ana.jpg', servicioId: idsServicios[5], servicioNombre: 'Facial Básico', profesionalId: idsProfesionales[0], profesionalNombre: 'Ana Pérez', fecha: d(-5), hora: '10:00', duracion: 60, monto: 500, estado: 'completada', creadoEn: new Date().toISOString() },
+      { clienteId: idsClientes[8], clienteNombre: 'Diana Flores', clienteAvatar: '', servicioId: idsServicios[9], servicioNombre: 'Uñas Acrílicas', profesionalId: idsProfesionales[2], profesionalNombre: 'Laura Díaz', fecha: d(-5), hora: '15:00', duracion: 90, monto: 650, estado: 'completada', creadoEn: new Date().toISOString() },
+      // ── d-4 ──
+      { clienteId: idsClientes[4], clienteNombre: 'Laura Sánchez', clienteAvatar: 'assets/avatars/laura.jpg', servicioId: idsServicios[3], servicioNombre: 'Manicure', profesionalId: idsProfesionales[2], profesionalNombre: 'Laura Díaz', fecha: d(-4), hora: '09:30', duracion: 45, monto: 350, estado: 'completada', creadoEn: new Date().toISOString() },
+      { clienteId: idsClientes[9], clienteNombre: 'Roberto Castillo', clienteAvatar: 'assets/avatars/roberto.jpg', servicioId: idsServicios[0], servicioNombre: 'Corte de Cabello', profesionalId: idsProfesionales[1], profesionalNombre: 'Carlos Gómez', fecha: d(-4), hora: '11:00', duracion: 30, monto: 250, estado: 'completada', creadoEn: new Date().toISOString() },
+      // ── d-3 ──
+      { clienteId: idsClientes[7], clienteNombre: 'Miguel Ángel Ruiz', clienteAvatar: '', servicioId: idsServicios[1], servicioNombre: 'Corte y Barba', profesionalId: idsProfesionales[1], profesionalNombre: 'Carlos Gómez', fecha: d(-3), hora: '12:00', duracion: 45, monto: 350, estado: 'completada', creadoEn: new Date().toISOString() },
+      { clienteId: idsClientes[0], clienteNombre: 'María García', clienteAvatar: 'assets/avatars/maria.jpg', servicioId: idsServicios[4], servicioNombre: 'Pedicure', profesionalId: idsProfesionales[2], profesionalNombre: 'Laura Díaz', fecha: d(-3), hora: '14:30', duracion: 45, monto: 400, estado: 'completada', creadoEn: new Date().toISOString() },
+      { clienteId: idsClientes[6], clienteNombre: 'Sofía Torres', clienteAvatar: '', servicioId: idsServicios[7], servicioNombre: 'Depilación Cejas', profesionalId: idsProfesionales[0], profesionalNombre: 'Ana Pérez', fecha: d(-3), hora: '16:00', duracion: 15, monto: 150, estado: 'cancelada', creadoEn: new Date().toISOString() },
+      // ── d-2 ──
+      { clienteId: idsClientes[5], clienteNombre: 'Pedro Hernández', clienteAvatar: 'assets/avatars/pedro.jpg', servicioId: idsServicios[0], servicioNombre: 'Corte de Cabello', profesionalId: idsProfesionales[1], profesionalNombre: 'Carlos Gómez', fecha: d(-2), hora: '10:00', duracion: 30, monto: 250, estado: 'completada', creadoEn: new Date().toISOString() },
+      { clienteId: idsClientes[9], clienteNombre: 'Roberto Castillo', clienteAvatar: 'assets/avatars/roberto.jpg', servicioId: idsServicios[1], servicioNombre: 'Corte y Barba', profesionalId: idsProfesionales[1], profesionalNombre: 'Carlos Gómez', fecha: d(-2), hora: '11:30', duracion: 45, monto: 350, estado: 'completada', creadoEn: new Date().toISOString() },
+      // ── d-1 ──
+      { clienteId: idsClientes[2], clienteNombre: 'Ana Martínez', clienteAvatar: 'assets/avatars/ana.jpg', servicioId: idsServicios[2], servicioNombre: 'Tinte Completo', profesionalId: idsProfesionales[0], profesionalNombre: 'Ana Pérez', fecha: d(-1), hora: '14:00', duracion: 90, monto: 800, estado: 'completada', creadoEn: new Date().toISOString() },
+      { clienteId: idsClientes[3], clienteNombre: 'Carlos Rodríguez', clienteAvatar: 'assets/avatars/carlos.jpg', servicioId: idsServicios[0], servicioNombre: 'Corte de Cabello', profesionalId: idsProfesionales[1], profesionalNombre: 'Carlos Gómez', fecha: d(-1), hora: '16:00', duracion: 30, monto: 250, estado: 'completada', creadoEn: new Date().toISOString() },
+      { clienteId: idsClientes[4], clienteNombre: 'Laura Sánchez', clienteAvatar: 'assets/avatars/laura.jpg', servicioId: idsServicios[5], servicioNombre: 'Facial Básico', profesionalId: idsProfesionales[0], profesionalNombre: 'Ana Pérez', fecha: d(-1), hora: '10:00', duracion: 60, monto: 500, estado: 'completada', creadoEn: new Date().toISOString() },
+      { clienteId: idsClientes[1], clienteNombre: 'Juan López', clienteAvatar: 'assets/avatars/juan.jpg', servicioId: idsServicios[6], servicioNombre: 'Corte Infantil', profesionalId: idsProfesionales[0], profesionalNombre: 'Ana Pérez', fecha: d(-1), hora: '17:00', duracion: 20, monto: 180, estado: 'completada', creadoEn: new Date().toISOString() },
+      // ── d+0 HOY ──
+      { clienteId: idsClientes[2], clienteNombre: 'Ana Martínez', clienteAvatar: 'assets/avatars/ana.jpg', servicioId: idsServicios[0], servicioNombre: 'Corte de Cabello', profesionalId: idsProfesionales[0], profesionalNombre: 'Ana Pérez', fecha: d(0), hora: '09:00', duracion: 30, monto: 250, estado: 'completada', creadoEn: new Date().toISOString() },
+      { clienteId: idsClientes[0], clienteNombre: 'María García', clienteAvatar: 'assets/avatars/maria.jpg', servicioId: idsServicios[0], servicioNombre: 'Corte de Cabello', profesionalId: idsProfesionales[0], profesionalNombre: 'Ana Pérez', fecha: d(0), hora: '10:00', duracion: 30, monto: 250, estado: 'pendiente', creadoEn: new Date().toISOString() },
+      { clienteId: idsClientes[1], clienteNombre: 'Juan López', clienteAvatar: 'assets/avatars/juan.jpg', servicioId: idsServicios[1], servicioNombre: 'Corte y Barba', profesionalId: idsProfesionales[1], profesionalNombre: 'Carlos Gómez', fecha: d(0), hora: '11:30', duracion: 45, monto: 350, estado: 'pendiente', creadoEn: new Date().toISOString() },
+      { clienteId: idsClientes[6], clienteNombre: 'Sofía Torres', clienteAvatar: '', servicioId: idsServicios[3], servicioNombre: 'Manicure', profesionalId: idsProfesionales[2], profesionalNombre: 'Laura Díaz', fecha: d(0), hora: '13:00', duracion: 45, monto: 350, estado: 'pendiente', creadoEn: new Date().toISOString() },
+      { clienteId: idsClientes[5], clienteNombre: 'Pedro Hernández', clienteAvatar: 'assets/avatars/pedro.jpg', servicioId: idsServicios[8], servicioNombre: 'Masaje Capilar', profesionalId: idsProfesionales[0], profesionalNombre: 'Ana Pérez', fecha: d(0), hora: '14:30', duracion: 30, monto: 350, estado: 'pendiente', creadoEn: new Date().toISOString() },
+      // ── d+1 ──
+      { clienteId: idsClientes[4], clienteNombre: 'Laura Sánchez', clienteAvatar: 'assets/avatars/laura.jpg', servicioId: idsServicios[3], servicioNombre: 'Manicure', profesionalId: idsProfesionales[2], profesionalNombre: 'Laura Díaz', fecha: d(1), hora: '16:00', duracion: 45, monto: 350, estado: 'pendiente', creadoEn: new Date().toISOString() },
+      { clienteId: idsClientes[9], clienteNombre: 'Roberto Castillo', clienteAvatar: 'assets/avatars/roberto.jpg', servicioId: idsServicios[0], servicioNombre: 'Corte de Cabello', profesionalId: idsProfesionales[1], profesionalNombre: 'Carlos Gómez', fecha: d(1), hora: '10:00', duracion: 30, monto: 250, estado: 'pendiente', creadoEn: new Date().toISOString() },
+      // ── d+2 ──
+      { clienteId: idsClientes[0], clienteNombre: 'María García', clienteAvatar: 'assets/avatars/maria.jpg', servicioId: idsServicios[4], servicioNombre: 'Pedicure', profesionalId: idsProfesionales[2], profesionalNombre: 'Laura Díaz', fecha: d(2), hora: '09:00', duracion: 45, monto: 400, estado: 'pendiente', creadoEn: new Date().toISOString() },
+      { clienteId: idsClientes[7], clienteNombre: 'Miguel Ángel Ruiz', clienteAvatar: '', servicioId: idsServicios[1], servicioNombre: 'Corte y Barba', profesionalId: idsProfesionales[1], profesionalNombre: 'Carlos Gómez', fecha: d(2), hora: '11:00', duracion: 45, monto: 350, estado: 'pendiente', creadoEn: new Date().toISOString() },
+      // ── d+3 ──
+      { clienteId: idsClientes[2], clienteNombre: 'Ana Martínez', clienteAvatar: 'assets/avatars/ana.jpg', servicioId: idsServicios[5], servicioNombre: 'Facial Básico', profesionalId: idsProfesionales[0], profesionalNombre: 'Ana Pérez', fecha: d(3), hora: '15:00', duracion: 60, monto: 500, estado: 'pendiente', creadoEn: new Date().toISOString() },
+      { clienteId: idsClientes[8], clienteNombre: 'Diana Flores', clienteAvatar: '', servicioId: idsServicios[9], servicioNombre: 'Uñas Acrílicas', profesionalId: idsProfesionales[2], profesionalNombre: 'Laura Díaz', fecha: d(3), hora: '10:00', duracion: 90, monto: 650, estado: 'pendiente', creadoEn: new Date().toISOString() },
+      // ── d+4 ──
+      { clienteId: idsClientes[1], clienteNombre: 'Juan López', clienteAvatar: 'assets/avatars/juan.jpg', servicioId: idsServicios[1], servicioNombre: 'Corte y Barba', profesionalId: idsProfesionales[1], profesionalNombre: 'Carlos Gómez', fecha: d(4), hora: '12:00', duracion: 45, monto: 350, estado: 'pendiente', creadoEn: new Date().toISOString() },
+      { clienteId: idsClientes[6], clienteNombre: 'Sofía Torres', clienteAvatar: '', servicioId: idsServicios[2], servicioNombre: 'Tinte Completo', profesionalId: idsProfesionales[0], profesionalNombre: 'Ana Pérez', fecha: d(4), hora: '09:00', duracion: 90, monto: 800, estado: 'pendiente', creadoEn: new Date().toISOString() },
+      // ── d+6 ──
+      { clienteId: idsClientes[5], clienteNombre: 'Pedro Hernández', clienteAvatar: 'assets/avatars/pedro.jpg', servicioId: idsServicios[0], servicioNombre: 'Corte de Cabello', profesionalId: idsProfesionales[1], profesionalNombre: 'Carlos Gómez', fecha: d(6), hora: '14:00', duracion: 30, monto: 250, estado: 'pendiente', creadoEn: new Date().toISOString() }
     ];
     await db.citas.bulkAdd(citas);
 
+    const completadas = citas.filter(c => c.estado === 'completada');
+    const stats = {};
+    completadas.forEach(c => {
+      if (!stats[c.clienteId]) stats[c.clienteId] = { visitas: 0, gastado: 0 };
+      stats[c.clienteId].visitas++;
+      stats[c.clienteId].gastado += c.monto || 0;
+    });
+    for (const [id, s] of Object.entries(stats)) {
+      await db.clientes.update(Number(id), { totalVisitas: s.visitas, totalGastado: s.gastado });
+    }
+
     const notificaciones = [
-      { tipo: 'sistema', titulo: 'Demo', mensaje: 'Datos demo cargados. Explora la app.', leida: false, creadoEn: new Date().toISOString() },
-      { tipo: 'cita', titulo: 'Cita recordatorio', mensaje: 'María García - Corte de Cabello a las 10:00', leida: false, creadoEn: new Date().toISOString() },
-      { tipo: 'cita', titulo: 'Cita recordatorio', mensaje: 'Juan López - Corte y Barba a las 11:30', leida: false, creadoEn: new Date().toISOString() },
-      { tipo: 'pago', titulo: 'Ingreso registrado', mensaje: 'Tinte Completo - Ana Martínez - completada', leida: false, creadoEn: new Date().toISOString() },
-      { tipo: 'cita', titulo: 'Cita recordatorio', mensaje: 'María García - Pedicure el ' + d(2), leida: false, creadoEn: new Date().toISOString() },
-      { tipo: 'cita', titulo: 'Cita próxima', mensaje: 'Ana Martínez - Facial Básico el ' + d(3), leida: false, creadoEn: new Date().toISOString() }
+      { tipo: 'sistema', titulo: 'Bienvenido a AHA Citas', mensaje: 'Datos demo cargados con 30+ citas de ejemplo. Explora todas las funciones.', leida: true, creadoEn: new Date(Date.now() - 86400000).toISOString() },
+      { tipo: 'pago', titulo: 'Ingreso registrado', mensaje: 'Tinte Completo - Ana Martínez - $800 completado', leida: true, creadoEn: new Date(Date.now() - 86400000).toISOString() },
+      { tipo: 'pago', titulo: 'Ingreso registrado', mensaje: 'Facial Básico - Laura Sánchez - $500 completado', leida: true, creadoEn: new Date(Date.now() - 86400000).toISOString() },
+      { tipo: 'cita', titulo: 'Recordatorio automático', mensaje: 'María García - Corte de Cabello a las 10:00 hoy', leida: true, creadoEn: new Date().toISOString() },
+      { tipo: 'cita', titulo: 'Recordatorio automático', mensaje: 'Juan López - Corte y Barba a las 11:30 hoy', leida: false, creadoEn: new Date().toISOString() },
+      { tipo: 'cita', titulo: 'Recordatorio automático', mensaje: 'Sofía Torres - Manicure a las 13:00 hoy', leida: false, creadoEn: new Date().toISOString() },
+      { tipo: 'cita', titulo: 'Recordatorio', mensaje: 'Pedro Hernández - Masaje Capilar a las 14:30 hoy', leida: false, creadoEn: new Date().toISOString() },
+      { tipo: 'pago', titulo: 'Resumen semanal', mensaje: 'Esta semana: 12 servicios completados, $4,650 en ingresos', leida: false, creadoEn: new Date().toISOString() },
+      { tipo: 'sistema', titulo: 'Meta de clientes', mensaje: '¡Felicidades! Alcanzaste 10 clientes registrados esta semana.', leida: false, creadoEn: new Date().toISOString() },
+      { tipo: 'cita', titulo: 'Cita próxima', mensaje: 'Laura Sánchez - Manicure mañana a las 16:00', leida: false, creadoEn: new Date().toISOString() },
+      { tipo: 'cita', titulo: 'Cita próxima', mensaje: 'Ana Martínez - Facial Básico en 3 días', leida: false, creadoEn: new Date().toISOString() },
+      { tipo: 'sistema', titulo: 'Consejo del día', mensaje: 'Recuerda confirmar las citas del día siguiente antes de cerrar.', leida: false, creadoEn: new Date().toISOString() }
     ];
     await db.notificaciones.bulkAdd(notificaciones);
 

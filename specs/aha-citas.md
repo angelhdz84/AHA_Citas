@@ -38,10 +38,11 @@ Feature: Reporte Diario
 | Clientes | `modules/clientes.js` | db, ia-jutia |
 | Agenda Citas | `modules/citas.js` | db |
 | Servicios | `modules/servicios.js` | db |
-| Reportes | `modules/reportes.js` | db, apexcharts |
+| Reportes | `modules/reportes.js` | db, chart.js |
 | Configuración | `modules/configuracion.js` | db (settings) |
 | Notificaciones | `modules/notificaciones.js` | db |
 | IA Jutia | `modules/ia-jutia.js` | flexsearch, db |
+| Profesionales | `modules/profesionales.js` | db |
 
 ## 📐 Modelo de Datos Detallado
 
@@ -49,8 +50,8 @@ Feature: Reporte Diario
 
 | Tabla | Campos | Cifrado | Índices |
 |-------|--------|---------|---------|
-| clientes | id, nombre, telefono, email, direccion, notas, totalVisitas, totalGastado, creadoEn | telefono, email, direccion | nombre, telefono, email |
-| citas | id, clienteId, clienteNombre, servicioId, servicioNombre, profesionalId, profesionalNombre, fecha, hora, duracion, monto, estado, notas, creadoEn | — | clienteId, fecha, estado |
+| clientes | id, nombre, telefono, email, direccion, notas, **avatar**, totalVisitas, totalGastado, creadoEn | telefono, email, direccion | nombre, telefono, email |
+| citas | id, clienteId, clienteNombre, **clienteAvatar**, servicioId, servicioNombre, profesionalId, profesionalNombre, fecha, hora, duracion, monto, estado, notas, creadoEn | — | clienteId, fecha, estado |
 | servicios | id, nombre, descripcion, categoria, duracion, precio, activo | — | nombre, categoria |
 | profesionales | id, nombre, especialidad, telefono, activo | telefono | nombre |
 | configuracion | id, clave, valor | — | clave |
@@ -76,6 +77,7 @@ Feature: Reporte Diario
 - Animate.css para transiciones suaves entre módulos
 - Toast notifications para feedback de acciones
 - Badges de estado para citas (pendiente/completada/cancelada)
+- **Avatares de clientes**: Upload de foto en formulario, guardada como base64 en IndexedDB. Fallback a initial del nombre. Helper `avatarHtml()` en `core/ui.js`. Seed data con 5 fotos pre-cargadas en `assets/avatars/`. Avatares visibles en: tarjetas clientes, detalle cliente, búsqueda, citas, dashboard, IA Jutia.
 
 ## 🧭 User Journeys
 
@@ -182,13 +184,21 @@ modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'con
 - **Causa**: Reglas CSS en `:root` sobrescribían las variables del tema DaisyUI.
 - **Solución**: Cambiar selectores a `[data-theme="light"]` para que no compitan con otros temas.
 
-### Bug 16: ApexCharts NaN errors
-- **Causa**: Chart container sin dimensiones visibles al renderizar (display:none o detached node).
-- **Solución**: Envolver creación de charts en `setTimeout(100)` + verificar `el.isConnected` antes de renderizar.
+### Bug 16: ApexCharts → Chart.js & NaN errors
+- **Causa**: ApexChasts (~320KB) fallaba con NaN cuando containers no tenían dimensiones visibles. Chart.js (~206KB) es más pequeño pero necesita `<canvas>` explícito.
+- **Solución**: Migrar a Chart.js v4 UMD. Usar `<canvas>` explícito en template. Pasar canvas a `new Chart(canvas, {...})`. Doble rAF delay en postRender. Verificar `el.isConnected && el.offsetWidth > 0` antes de renderizar.
 
 ### Bug 17: Sidebar footer solapaba navegación
 - **Causa**: Footer con `position: absolute` se superponía al último item del nav.
 - **Solución**: Layout `flex-col` con nav `flex-1 overflow-y-auto pb-16` y footer `shrink-0`.
+
+### Bug 18: Dashboard congelado en skeleton al cargar
+- **Causa**: Alpine `init()` ejecuta `cargarModulo('dashboard')` cuando alpine.js carga (antes que modules/*.js). `window.mod_dashboard` es `undefined`, el render se omite, el skeleton queda permanentemente.
+- **Solución**: `cargarModulo()` espera con `requestAnimationFrame` poll loop hasta que `window[modName].render` esté disponible.
+
+### Bug 19: "Unsafe attempt to load URL" warning en file://
+- **Causa**: Chrome trata `file://` URLs como "unique origins". Cualquier intento de acceso cross-origin (Dexie, fuentes, etc.) genera advertencia en consola.
+- **Solución**: Es inocuo para apps offline. Ignorar.
 
 ## 📦 Pre-requisitos y Checklist
 - [x] Navegador moderno (Chrome/Edge/Firefox)
@@ -198,14 +208,17 @@ modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'con
 - [x] Archivos core generados
 - [x] Módulos generados
 - [x] Librerías descargadas (10/10)
-- [x] Bugs conocidos corregidos (17 bugs)
-- [x] Dashboard: stats, citas hoy, acciones rápidas, chart ApexCharts
+- [x] Bugs conocidos corregidos (19 bugs)
+- [x] Dashboard: stats, citas hoy, acciones rápidas, chart Chart.js, próximas citas dinámicas
 - [x] Clientes: CRUD completo, búsqueda, detalle con historial
-- [x] Citas: calendario semanal, modal con selects, completar/cancelar
+- [x] Citas: calendario semanal/mensual con toggle, modal con selects, completar/cancelar, dots por día
 - [x] Servicios: agrupado por categoría, CRUD completo
-- [x] Reportes: 3 stats, 2 charts ApexCharts, CSV (BOM UTF-8), PDF
+- [x] Profesionales: CRUD completo
+- [x] Reportes: 3 stats, 2 charts (Chart.js doughnut + bar), CSV (BOM UTF-8), PDF
 - [x] Configuración: formulario, 4 temas, export/clear datos
 - [x] Notificaciones: lista, marcar leída/todas
 - [x] IA Jutia: FlexSearch búsqueda, estadísticas, predicción
-- [x] Seed data: 5 clientes, 6 servicios, 3 profesionales, 5 citas, 4 notis
-- [ ] Abrir `index.html` en navegador
+- [x] Seed data: 10 clientes (7 con avatares), 10 servicios, 3 profesionales, 32 citas (14 días), 12 notis, stats calculados
+- [x] Avatares: upload en formulario, fotos en assets/avatars/, helper avatarHtml(), rendering en 6 ubicaciones
+- [x] Skeleton loading en todos los módulos (8 templates)
+- [x] Abrir `index.html` en navegador

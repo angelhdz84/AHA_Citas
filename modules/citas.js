@@ -1,5 +1,6 @@
 window.mod_citas = {
   diaSeleccionado: hoy(),
+  vista: 'semana',
 
   async render() {
     const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado);
@@ -14,48 +15,26 @@ window.mod_citas = {
 
         <div class="card-ds p-4">
           <div class="flex items-center justify-between mb-4">
-            <button class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors" style="color:#6B7280;background:#F3F4F6" onclick="window.mod_citas.cambiarSemana(-1)"><i class="bi bi-chevron-left"></i></button>
-            <h3 class="text-sm font-semibold" style="color:#1F2937">${formatearFecha(this.diaSeleccionado)}</h3>
-            <button class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors" style="color:#6B7280;background:#F3F4F6" onclick="window.mod_citas.cambiarSemana(1)"><i class="bi bi-chevron-right"></i></button>
+            <button class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors" style="color:#6B7280;background:#F3F4F6" onclick="window.mod_citas.cambiarPeriodo(-1)"><i class="bi bi-chevron-left"></i></button>
+            <div class="flex items-center gap-3">
+              <h3 class="text-sm font-semibold" style="color:#1F2937" id="calendario-titulo">${this._tituloPeriodo()}</h3>
+              <div class="flex rounded-lg overflow-hidden" style="border:1px solid #E5E7EB">
+                <button id="cal-toggle-semana" class="px-2.5 py-1 text-xs font-medium transition-colors ${this.vista === 'semana' ? 'text-white' : ''}" style="${this.vista === 'semana' ? 'background:#1a6b4c' : 'color:#6B7280;background:#F9FAFB'}" onclick="window.mod_citas.cambiarVista('semana')">Sem</button>
+                <button id="cal-toggle-mes" class="px-2.5 py-1 text-xs font-medium transition-colors ${this.vista === 'mes' ? 'text-white' : ''}" style="${this.vista === 'mes' ? 'background:#1a6b4c' : 'color:#6B7280;background:#F9FAFB'}" onclick="window.mod_citas.cambiarVista('mes')">Mes</button>
+              </div>
+            </div>
+            <button class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors" style="color:#6B7280;background:#F3F4F6" onclick="window.mod_citas.cambiarPeriodo(1)"><i class="bi bi-chevron-right"></i></button>
           </div>
           <div class="grid grid-cols-7 gap-1 text-center text-xs mb-2">
             ${diasSemana().map((d) => `<div class="font-medium py-1" style="color:#6B7280">${d.slice(0, 3)}</div>`).join('')}
           </div>
           <div class="grid grid-cols-7 gap-1 mb-4" id="calendario-dias">
-            ${this.generarDiasSemana()}
+            ${await this._generarCalendario()}
           </div>
         </div>
 
         <div class="space-y-3" id="lista-citas">
-          ${citas.length === 0 ? `<div class="text-center py-12">
-  <i class="bi bi-calendar-plus" style="font-size:36px;color:#D1D5DB;display:block;margin-bottom:8px"></i>
-  <p style="color:#6B7280;font-size:14px;font-weight:500">Sin citas para este d\u00eda</p>
-  <p style="color:#9CA3AF;font-size:12px;margin-top:4px">\u00bfUn hueco en la agenda?</p>
-  <button class="btn-ds btn-ds-primary mt-4" onclick="window.mod_citas.nuevaCita()">
-    <i class="bi bi-plus-lg"></i> Agendar ahora
-  </button>
-</div>` :
-            citas.sort((a, b) => (a.hora || '').localeCompare(b.hora || '')).map((c, i) => `
-              <div class="card-ds p-4 flex items-center gap-4 stagger-item" style="animation-delay:${i*70}ms">
-                <div class="text-center" style="min-width:56px">
-                  <div class="text-base font-bold" style="color:#1a6b4c">${(c.hora || '').slice(0, 5)}</div>
-                </div>
-                <div class="flex-1">
-                  <p class="text-sm font-semibold" style="color:#1F2937">${c.clienteNombre || 'Cliente'}</p>
-                  <p class="text-xs" style="color:#6B7280">${c.servicioNombre || ''}${c.profesionalNombre ? ' · ' + c.profesionalNombre : ''}</p>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-medium px-2.5 py-1 rounded-full ${c.estado === 'completada' ? 'bg-success/10 text-success' : c.estado === 'cancelada' ? 'bg-error/10 text-error' : 'bg-warning/10 text-warning'}">${c.estado || 'pendiente'}</span>
-                  <div style="position:relative" class="dropdown dropdown-end">
-                    <button class="w-7 h-7 rounded-lg flex items-center justify-center transition-colors" style="color:#9CA3AF;background:#F9FAFB" onclick="this.nextElementSibling.classList.toggle('hidden')"><i class="bi bi-three-dots-vertical" style="font-size:14px"></i></button>
-                    <ul class="absolute right-0 top-full mt-1 bg-white rounded-lg shadow-lg z-10 py-1 hidden" style="min-width:120px;box-shadow:0 4px 12px rgba(0,0,0,0.1)">
-                      <li><a class="block px-3 py-2 text-sm hover:bg-gray-50" style="color:#059669" onclick="window.mod_citas.completar(${c.id});this.closest('ul').classList.add('hidden')"><i class="bi bi-check-circle"></i> Completar</a></li>
-                      <li><a class="block px-3 py-2 text-sm hover:bg-gray-50" style="color:#DC2626" onclick="window.mod_citas.cancelar(${c.id});this.closest('ul').classList.add('hidden')"><i class="bi bi-x-circle"></i> Cancelar</a></li>
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            `).join('')}
+          ${this._renderLista(citas)}
         </div>
       </div>
 
@@ -108,32 +87,157 @@ window.mod_citas = {
       </dialog>`;
   },
 
-  generarDiasSemana() {
-    const inicio = new Date(this.diaSeleccionado);
+  _tituloPeriodo() {
+    if (this.vista === 'mes') {
+      const d = new Date(this.diaSeleccionado + 'T00:00:00');
+      return d.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
+    }
+    const inicio = new Date(this.diaSeleccionado + 'T00:00:00');
+    inicio.setDate(inicio.getDate() - inicio.getDay());
+    const fin = new Date(inicio);
+    fin.setDate(fin.getDate() + 6);
+    const opts = { day: 'numeric', month: 'short' };
+    return `${inicio.toLocaleDateString('es-MX', opts)} – ${fin.toLocaleDateString('es-MX', opts)}`;
+  },
+
+  async _cargarDots() {
+    const todasCitas = await dbLocal.getAll('citas');
+    const dots = {};
+    todasCitas.forEach(c => {
+      if (c.fecha) {
+        if (!dots[c.fecha]) dots[c.fecha] = { total: 0, completadas: 0, canceladas: 0 };
+        dots[c.fecha].total++;
+        if (c.estado === 'completada') dots[c.fecha].completadas++;
+        if (c.estado === 'cancelada') dots[c.fecha].canceladas++;
+      }
+    });
+    return dots;
+  },
+
+  async _generarCalendario() {
+    const dots = await this._cargarDots();
+    if (this.vista === 'mes') return this._generarMes(dots);
+    return this._generarSemana(dots);
+  },
+
+  _generarSemana(dots) {
+    const inicio = new Date(this.diaSeleccionado + 'T00:00:00');
     inicio.setDate(inicio.getDate() - inicio.getDay());
     let html = '';
     for (let i = 0; i < 7; i++) {
       const d = new Date(inicio);
       d.setDate(inicio.getDate() + i);
-      const esHoy = d.toISOString().split('T')[0] === hoy();
-      const esSel = d.toISOString().split('T')[0] === this.diaSeleccionado;
-      html += `<button class="p-2 rounded-xl text-center stagger-item ${esSel ? 'bg-primary text-white' : esHoy ? 'bg-primary/10' : 'hover:bg-base-200'}" style="animation-delay:${i*100}ms" onclick="window.mod_citas.seleccionarDia('${d.toISOString().split('T')[0]}')">
-        <div class="text-xs font-bold">${d.getDate()}</div>
+      const fechaStr = d.toISOString().split('T')[0];
+      const esHoy = fechaStr === hoy();
+      const esSel = fechaStr === this.diaSeleccionado;
+      const dot = dots[fechaStr];
+      const dotColor = dot ? (dot.canceladas > 0 ? '#EF4444' : dot.total >= 3 ? '#1a6b4c' : '#10B981') : null;
+      html += `<button class="p-2 rounded-xl text-center relative transition-all duration-150 ${esSel ? 'text-white shadow-md' : esHoy ? '' : 'hover:bg-base-200'}" style="${esSel ? 'background:#1a6b4c' : esHoy ? 'background:rgba(26,107,76,0.1)' : ''}" onclick="window.mod_citas.seleccionarDia('${fechaStr}')">
+        <div class="text-xs font-bold ${esSel ? 'text-white' : esHoy ? 'text-primary' : ''}" style="${!esSel && !esHoy ? 'color:#374151' : ''}">${d.getDate()}</div>
+        ${dotColor ? `<span class="cal-dot absolute bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full" style="background:${dotColor}"></span>` : ''}
       </button>`;
     }
     return html;
   },
 
-  seleccionarDia(dia) {
+  _generarMes(dots) {
+    const actual = new Date(this.diaSeleccionado + 'T00:00:00');
+    const primerDia = new Date(actual.getFullYear(), actual.getMonth(), 1);
+    const ultimoDia = new Date(actual.getFullYear(), actual.getMonth() + 1, 0);
+    const startOffset = primerDia.getDay();
+    let html = '';
+    const totalCeldas = Math.ceil((startOffset + ultimoDia.getDate()) / 7) * 7;
+    for (let i = 0; i < totalCeldas; i++) {
+      const d = new Date(primerDia);
+      d.setDate(primerDia.getDate() + i - startOffset);
+      const fechaStr = d.toISOString().split('T')[0];
+      const esMesActual = d.getMonth() === actual.getMonth();
+      const esHoy = fechaStr === hoy();
+      const esSel = fechaStr === this.diaSeleccionado;
+      const dot = dots[fechaStr];
+      const dotColor = dot ? (dot.canceladas > 0 ? '#EF4444' : dot.total >= 3 ? '#1a6b4c' : '#10B981') : null;
+      html += `<button class="p-1.5 rounded-lg text-center relative transition-all duration-150 ${esSel ? 'text-white shadow-md' : esHoy ? '' : 'hover:bg-base-200'}" style="${esSel ? 'background:#1a6b4c' : esHoy ? 'background:rgba(26,107,76,0.1)' : ''}${!esMesActual ? 'opacity:0.35' : ''}" onclick="window.mod_citas.seleccionarDia('${fechaStr}')">
+        <div class="text-xs font-bold ${esSel ? 'text-white' : esHoy ? 'text-primary' : ''}" style="${!esSel && !esHoy ? 'color:#374151' : ''}">${d.getDate()}</div>
+        ${dotColor ? `<span class="cal-dot absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full" style="background:${dotColor}"></span>` : ''}
+      </button>`;
+    }
+    return html;
+  },
+
+  _renderLista(citas) {
+    if (citas.length === 0) return `<div class="text-center py-12">
+  <i class="bi bi-calendar-plus" style="font-size:36px;color:#D1D5DB;display:block;margin-bottom:8px"></i>
+  <p style="color:#6B7280;font-size:14px;font-weight:500">Sin citas para este d\u00eda</p>
+  <p style="color:#9CA3AF;font-size:12px;margin-top:4px">\u00bfUn hueco en la agenda?</p>
+  <button class="btn-ds btn-ds-primary mt-4" onclick="window.mod_citas.nuevaCita()">
+    <i class="bi bi-plus-lg"></i> Agendar ahora
+  </button>
+</div>`;
+    return citas.sort((a, b) => (a.hora || '').localeCompare(b.hora || '')).map((c, i) => `
+              <div class="card-ds p-4 flex items-center gap-4 stagger-item" style="animation-delay:${i*70}ms">
+                <div class="text-center" style="min-width:56px">
+                  <div class="text-base font-bold" style="color:#1a6b4c">${(c.hora || '').slice(0, 5)}</div>
+                </div>
+                <div class="flex items-center gap-3 flex-1 min-w-0">
+                  ${avatarHtml(c.clienteNombre, c.clienteAvatar, 36)}
+                  <div class="min-w-0">
+                    <p class="text-sm font-semibold truncate" style="color:#1F2937">${c.clienteNombre || 'Cliente'}</p>
+                    <p class="text-xs truncate" style="color:#6B7280">${c.servicioNombre || ''}${c.profesionalNombre ? ' · ' + c.profesionalNombre : ''}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-medium px-2.5 py-1 rounded-full ${c.estado === 'completada' ? 'bg-success/10 text-success' : c.estado === 'cancelada' ? 'bg-error/10 text-error' : 'bg-warning/10 text-warning'}">${c.estado || 'pendiente'}</span>
+                  <div style="position:relative" class="dropdown dropdown-end">
+                    <button class="w-7 h-7 rounded-lg flex items-center justify-center transition-colors" style="color:#9CA3AF;background:#F9FAFB" onclick="this.nextElementSibling.classList.toggle('hidden')"><i class="bi bi-three-dots-vertical" style="font-size:14px"></i></button>
+                    <ul class="absolute right-0 top-full mt-1 bg-white rounded-lg shadow-lg z-10 py-1 hidden" style="min-width:120px;box-shadow:0 4px 12px rgba(0,0,0,0.1)">
+                      <li><a class="block px-3 py-2 text-sm hover:bg-gray-50" style="color:#059669" onclick="window.mod_citas.completar(${c.id});this.closest('ul').classList.add('hidden')"><i class="bi bi-check-circle"></i> Completar</a></li>
+                      <li><a class="block px-3 py-2 text-sm hover:bg-gray-50" style="color:#DC2626" onclick="window.mod_citas.cancelar(${c.id});this.closest('ul').classList.add('hidden')"><i class="bi bi-x-circle"></i> Cancelar</a></li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            `).join('');
+  },
+
+  async seleccionarDia(dia) {
     this.diaSeleccionado = dia;
+    const citas = await dbLocal.where('citas', 'fecha', dia);
+    const lista = document.getElementById('lista-citas');
+    if (lista) { lista.innerHTML = this._renderLista(citas); return; }
     window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
   },
 
-  cambiarSemana(dir) {
-    const d = new Date(this.diaSeleccionado);
-    d.setDate(d.getDate() + dir * 7);
+  async cambiarVista(v) {
+    this.vista = v;
+    const cal = document.getElementById('calendario-dias');
+    const titulo = document.getElementById('calendario-titulo');
+    if (cal) { cal.innerHTML = await this._generarCalendario(); }
+    if (titulo) { titulo.textContent = this._tituloPeriodo(); }
+    this._actualizarToggleVista();
+  },
+
+  _actualizarToggleVista() {
+    const sem = document.getElementById('cal-toggle-semana');
+    const mes = document.getElementById('cal-toggle-mes');
+    const isSem = this.vista === 'semana';
+    if (sem) { sem.style.cssText = isSem ? 'background:#1a6b4c;color:white' : 'color:#6B7280;background:#F9FAFB'; }
+    if (mes) { mes.style.cssText = isSem ? 'color:#6B7280;background:#F9FAFB' : 'background:#1a6b4c;color:white'; }
+  },
+
+  async cambiarPeriodo(dir) {
+    const d = new Date(this.diaSeleccionado + 'T00:00:00');
+    if (this.vista === 'mes') {
+      d.setMonth(d.getMonth() + dir);
+    } else {
+      d.setDate(d.getDate() + dir * 7);
+    }
     this.diaSeleccionado = d.toISOString().split('T')[0];
-    window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
+    const cal = document.getElementById('calendario-dias');
+    const titulo = document.getElementById('calendario-titulo');
+    const lista = document.getElementById('lista-citas');
+    if (cal) { cal.innerHTML = await this._generarCalendario(); }
+    if (titulo) { titulo.textContent = this._tituloPeriodo(); }
+    if (lista) { const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado); lista.innerHTML = this._renderLista(citas); }
   },
 
   nuevaCita() {
@@ -178,6 +282,7 @@ window.mod_citas = {
       const cita = {
         clienteId,
         clienteNombre: cliente?.nombre || '',
+        clienteAvatar: cliente?.avatar || '',
         servicioId,
         servicioNombre: servicio?.nombre || '',
         profesionalId: profesionalId || null,
@@ -206,6 +311,7 @@ window.mod_citas = {
   async completar(id) {
     const cita = await dbLocal.get('citas', id);
     if (!cita) return;
+    const estadoAnterior = cita.estado;
     cita.estado = 'completada';
     await db.citas.put(cita);
     const cliente = await dbLocal.get('clientes', cita.clienteId);
@@ -214,24 +320,34 @@ window.mod_citas = {
       cliente.totalGastado = (cliente.totalGastado || 0) + (cita.monto || 0);
       await db.clientes.put(cliente);
     }
-    const toastEl = document.createElement('div');
-    toastEl.style.cssText = 'position:fixed;top:16px;right:16px;z-index:100;background:#10B981;color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15)';
-    toastEl.innerHTML = '<i class="bi bi-check-circle-fill"></i> Cita completada';
-    document.body.appendChild(toastEl);
-    setTimeout(() => { toastEl.style.opacity = '0'; toastEl.style.transition = 'opacity 0.3s'; setTimeout(() => toastEl.remove(), 300); }, 2000);
-    window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
+    mostrarToastDeshacer('bi-check-circle-fill', 'Cita completada', `${cita.clienteNombre || ''} - ${cita.hora || ''}`, 'alert-success', 5000, async () => {
+      cita.estado = estadoAnterior || 'pendiente';
+      await db.citas.put(cita);
+      if (cliente) {
+        cliente.totalVisitas = Math.max(0, (cliente.totalVisitas || 0) - 1);
+        cliente.totalGastado = Math.max(0, (cliente.totalGastado || 0) - (cita.monto || 0));
+        await db.clientes.put(cliente);
+      }
+      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
+    });
+    const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado);
+    const lista = document.getElementById('lista-citas');
+    if (lista) { lista.innerHTML = this._renderLista(citas); }
   },
 
   async cancelar(id) {
     const cita = await dbLocal.get('citas', id);
     if (!cita) return;
+    const estadoAnterior = cita.estado;
     cita.estado = 'cancelada';
     await db.citas.put(cita);
-    const toastEl = document.createElement('div');
-    toastEl.style.cssText = 'position:fixed;top:16px;right:16px;z-index:100;background:#EF4444;color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15)';
-    toastEl.innerHTML = '<i class="bi bi-x-circle-fill"></i> Cita cancelada';
-    document.body.appendChild(toastEl);
-    setTimeout(() => { toastEl.style.opacity = '0'; toastEl.style.transition = 'opacity 0.3s'; setTimeout(() => toastEl.remove(), 300); }, 2000);
-    window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
+    mostrarToastDeshacer('bi-x-circle-fill', 'Cita cancelada', `${cita.clienteNombre || ''} - ${cita.hora || ''}`, 'alert-error', 5000, async () => {
+      cita.estado = estadoAnterior || 'pendiente';
+      await db.citas.put(cita);
+      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
+    });
+    const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado);
+    const lista = document.getElementById('lista-citas');
+    if (lista) { lista.innerHTML = this._renderLista(citas); }
   }
 };

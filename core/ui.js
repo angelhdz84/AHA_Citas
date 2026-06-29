@@ -17,6 +17,32 @@ function mostrarToast(icono, titulo, mensaje = '', tipo = 'alert-info', duracion
   }, duracion);
 }
 
+function mostrarToastDeshacer(icono, titulo, mensaje, tipo, duracion, onDeshacer) {
+  const container = document.getElementById('toast-container');
+  if (!container) {
+    const div = document.createElement('div');
+    div.id = 'toast-container';
+    div.className = 'toast toast-top toast-end z-50';
+    document.body.appendChild(div);
+  }
+  const toast = document.createElement('div');
+  toast.className = `alert ${tipo || 'alert-info'} shadow-lg animate__animated animate__fadeInRight flex items-center gap-2`;
+  const undoHtml = typeof onDeshacer === 'function' ? '<button class="toast-undo-btn" onclick="this._doUndo()">Deshacer</button>' : '';
+  toast.innerHTML = `<i class="bi ${icono}"></i><div class="flex-1"><strong>${titulo}</strong>${mensaje ? '<br><span class="text-sm">' + mensaje + '</span>' : ''}</div>${undoHtml}`;
+  if (typeof onDeshacer === 'function') {
+    const btn = toast.querySelector('.toast-undo-btn');
+    if (btn) { btn._doUndo = () => { onDeshacer(); toast.remove(); }; }
+  }
+  document.getElementById('toast-container').appendChild(toast);
+  const dur = duracion || 5000;
+  setTimeout(() => {
+    if (!toast.parentNode) return;
+    toast.classList.remove('animate__fadeInRight');
+    toast.classList.add('animate__fadeOutRight');
+    setTimeout(() => toast.remove(), 500);
+  }, dur);
+}
+
 function mostrarModal(id) {
   document.getElementById(id)?.showModal();
 }
@@ -56,6 +82,15 @@ function agruparPor(array, key) {
     (acc[item[key]] = acc[item[key]] || []).push(item);
     return acc;
   }, {});
+}
+
+function avatarHtml(nombre, avatar, size) {
+  const s = size || 44;
+  if (avatar) {
+    return `<img src="${avatar}" alt="${nombre || ''}" class="avatar-img" style="width:${s}px;height:${s}px">`;
+  }
+  const inicial = (nombre || '?')[0].toUpperCase();
+  return `<div class="avatar-placeholder" style="width:${s}px;height:${s}px;font-size:${Math.round(s * 0.4)}px">${inicial}</div>`;
 }
 
 function diasSemana() {

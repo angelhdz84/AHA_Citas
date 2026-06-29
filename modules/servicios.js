@@ -1,6 +1,23 @@
 window.mod_servicios = {
   editandoId: null,
 
+  catIcons: {
+    'corte': 'bi-scissors',
+    'tinte': 'bi-palette',
+    'uñas': 'bi-hand-index-thumb',
+    'facial': 'bi-emoji-smile',
+    'masaje': 'bi-hand-heart',
+    'barba': 'bi-person-lines-fill',
+    'cejas': 'bi-eye',
+    'general': 'bi-folder',
+    'otro': 'bi-plus-circle'
+  },
+
+  getCatIcon(cat) {
+    const key = (cat || '').toLowerCase().trim();
+    return this.catIcons[key] || 'bi-folder';
+  },
+
   async render() {
     const servicios = await dbLocal.getAll('servicios');
     const categorias = [...new Set(servicios.map(s => s.categoria).filter(Boolean))];
@@ -15,7 +32,7 @@ window.mod_servicios = {
 
         ${categorias.length > 0 ? categorias.map(cat => `
           <div>
-            <h3 class="text-sm font-semibold mb-3 flex items-center gap-2" style="color:#374151"><i class="bi bi-folder" style="color:#1a6b4c"></i> ${cat}</h3>
+            <h3 class="text-sm font-semibold mb-3 flex items-center gap-2" style="color:#374151"><i class="bi ${this.getCatIcon(cat)}" style="color:#1a6b4c"></i> ${cat}</h3>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               ${servicios.filter(s => s.categoria === cat).map((s, i) => `
                 <div class="card-ds p-4 flex items-center justify-between stagger-item" style="animation-delay:${i*70}ms">
@@ -55,18 +72,23 @@ window.mod_servicios = {
               <span id="error-servicio-nombre" class="field-error"></span>
             </div>
             <div>
-              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-chat" style="margin-right:6px;color:#1a6b4c"></i> Descripci\u00f3n</label>
-              <textarea id="servicio-descripcion" class="input-ds w-full" placeholder="Descripci\u00f3n (opcional)" rows="2"></textarea>
+              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-chat" style="margin-right:6px;color:#1a6b4c"></i> Descripción</label>
+              <textarea id="servicio-descripcion" class="input-ds w-full" placeholder="Descripción (opcional)" rows="2"></textarea>
               <span id="error-servicio-descripcion" class="field-error"></span>
             </div>
             <div>
-              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-folder" style="margin-right:6px;color:#1a6b4c"></i> Categor\u00eda</label>
-              <input type="text" id="servicio-categoria" class="input-ds w-full" placeholder="Categor\u00eda (ej: Corte, Tinte, U\u00f1as)" autocomplete="off">
+              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-folder" style="margin-right:6px;color:#1a6b4c"></i> Categoría</label>
+              <div id="servicio-categoria-wrap">
+                <select id="servicio-categoria-select" class="input-ds w-full" onchange="window.mod_servicios.onCategoriaChange(this.value)">
+                  <option value="">Seleccionar categoría...</option>
+                </select>
+                <input type="text" id="servicio-categoria" class="input-ds w-full mt-2" placeholder="Nueva categoría" style="display:none" autocomplete="off">
+              </div>
               <span id="error-servicio-categoria" class="field-error"></span>
             </div>
             <div class="flex gap-3">
               <div class="flex-1">
-                <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-clock" style="margin-right:6px;color:#1a6b4c"></i> Duraci\u00f3n (min) <span style="color:#EF4444">*</span></label>
+                <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-clock" style="margin-right:6px;color:#1a6b4c"></i> Duración (min) <span style="color:#EF4444">*</span></label>
                 <input type="number" id="servicio-duracion" class="input-ds w-full" placeholder="60" value="60">
                 <span id="error-servicio-duracion" class="field-error"></span>
               </div>
@@ -86,13 +108,39 @@ window.mod_servicios = {
       </dialog>`;
   },
 
+  async loadCategoriaSelect() {
+    const servicios = await dbLocal.getAll('servicios');
+    const cats = [...new Set(servicios.map(s => s.categoria).filter(Boolean))];
+    const sel = document.getElementById('servicio-categoria-select');
+    if (!sel) return;
+    sel.innerHTML = '<option value="">Seleccionar categoría...</option>' +
+      cats.map(c => `<option value="${c}">${c}</option>`).join('') +
+      '<option value="__new__">+ Nueva categoría</option>';
+  },
+
+  onCategoriaChange(val) {
+    const input = document.getElementById('servicio-categoria');
+    if (input) input.style.display = val === '__new__' ? 'block' : 'none';
+  },
+
+  getCategoriaValue() {
+    const sel = document.getElementById('servicio-categoria-select');
+    const input = document.getElementById('servicio-categoria');
+    if (sel?.value === '__new__') return input?.value?.trim() || '';
+    return sel?.value || '';
+  },
+
   nuevo() {
     this.editandoId = null;
     document.getElementById('modal-servicio-titulo').innerHTML = '<i class="bi bi-tags" style="color:#1a6b4c;margin-right:8px"></i> Nuevo Servicio';
-    document.querySelectorAll('#servicio-nombre, #servicio-descripcion, #servicio-categoria').forEach(e => e.value = '');
+    document.getElementById('servicio-nombre').value = '';
+    document.getElementById('servicio-descripcion').value = '';
     document.getElementById('servicio-duracion').value = '60';
     document.getElementById('servicio-precio').value = '';
+    const input = document.getElementById('servicio-categoria');
+    if (input) { input.style.display = 'none'; input.value = ''; }
     limpiarErrores('form-servicio-errores');
+    this.loadCategoriaSelect();
     document.getElementById('modal-servicio')?.showModal();
   },
 
@@ -103,9 +151,16 @@ window.mod_servicios = {
     document.getElementById('modal-servicio-titulo').innerHTML = '<i class="bi bi-pencil text-accent"></i> Editar Servicio';
     document.getElementById('servicio-nombre').value = s.nombre || '';
     document.getElementById('servicio-descripcion').value = s.descripcion || '';
-    document.getElementById('servicio-categoria').value = s.categoria || '';
     document.getElementById('servicio-duracion').value = s.duracion || 60;
     document.getElementById('servicio-precio').value = s.precio || '';
+    await this.loadCategoriaSelect();
+    const sel = document.getElementById('servicio-categoria-select');
+    const input = document.getElementById('servicio-categoria');
+    if (sel && s.categoria) {
+      const opt = [...sel.options].find(o => o.value === s.categoria);
+      if (opt) { sel.value = s.categoria; if (input) input.style.display = 'none'; }
+      else { sel.value = '__new__'; if (input) { input.style.display = 'block'; input.value = s.categoria; } }
+    }
     document.getElementById('modal-servicio')?.showModal();
   },
 
@@ -115,15 +170,17 @@ window.mod_servicios = {
     const nombre = document.getElementById('servicio-nombre')?.value?.trim();
     if (!nombre) { mostrarErrorCampo('servicio-nombre', 'error-servicio-nombre', 'El nombre es obligatorio'); hasError = true; }
     const duracion = parseInt(document.getElementById('servicio-duracion')?.value) || 0;
-    if (duracion < 1) { mostrarErrorCampo('servicio-duracion', 'error-servicio-duracion', 'Indica la duraci\u00f3n en minutos'); hasError = true; }
+    if (duracion < 1) { mostrarErrorCampo('servicio-duracion', 'error-servicio-duracion', 'Indica la duración en minutos'); hasError = true; }
     const precio = parseFloat(document.getElementById('servicio-precio')?.value) || 0;
     if (precio < 0) { mostrarErrorCampo('servicio-precio', 'error-servicio-precio', 'El precio no puede ser negativo'); hasError = true; }
+    const categoria = this.getCategoriaValue();
+    if (!categoria) { mostrarErrorCampo('servicio-categoria-select', 'error-servicio-categoria', 'Selecciona o crea una categoría'); hasError = true; }
     if (hasError) { document.querySelector('#form-servicio-errores .input-error')?.focus(); return; }
     cargarBtn('btn-guardar-servicio', true);
     const data = {
       nombre,
       descripcion: document.getElementById('servicio-descripcion')?.value?.trim() || '',
-      categoria: document.getElementById('servicio-categoria')?.value?.trim() || 'General',
+      categoria,
       duracion: duracion || 60,
       precio
     };
@@ -140,15 +197,12 @@ window.mod_servicios = {
       }
       this.editandoId = null;
       document.getElementById('modal-servicio')?.close();
-      document.querySelectorAll('#servicio-nombre, #servicio-descripcion, #servicio-categoria').forEach(e => e.value = '');
-      document.getElementById('servicio-duracion').value = '60';
-      document.getElementById('servicio-precio').value = '';
       window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'servicios' }));
     } finally { cargarBtn('btn-guardar-servicio', false); }
   },
 
   async eliminar(id) {
-    confirmarPersonalizado('Eliminar servicio', 'Esta acci\u00f3n no se puede deshacer. El servicio se borrar\u00e1 permanentemente.', 'danger', async function() {
+    confirmarPersonalizado('Eliminar servicio', 'Esta acción no se puede deshacer. El servicio se borrará permanentemente.', 'danger', async function() {
       await db.servicios.delete(id);
       mostrarToast('bi-trash', 'Servicio eliminado', '', 'alert-success');
       window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'servicios' }));

@@ -6,13 +6,40 @@ window.appShell = () => ({
   pendingSync: 0,
   contenido: '',
   modulos: {},
+  badgeCitasHoy: 0,
+  badgeNoLeidas: 0,
+  moduloLabels: {
+    dashboard: 'Dashboard',
+    citas: 'Agenda',
+    clientes: 'Clientes',
+    servicios: 'Servicios',
+    profesionales: 'Profesionales',
+    reportes: 'Reportes',
+    notificaciones: 'Notificaciones',
+    'ia-jutia': 'IA Jutia',
+    configuracion: 'Configuración'
+  },
 
   init() {
     window.addEventListener('online', () => { this.offline = false; });
     window.addEventListener('offline', () => { this.offline = true; });
     document.addEventListener('navegar-a', (e) => { this.navegar(e.detail); });
-    document.addEventListener('modulo-refresh', (e) => { this.cargarModulo(e.detail || this.modulo); });
+    document.addEventListener('modulo-refresh', (e) => {
+      const target = e.detail;
+      if (target && target === this.modulo) this.cargarModulo(target);
+    });
     this.cargarModulo('dashboard');
+    this.actualizarBadges();
+    setInterval(() => this.actualizarBadges(), 60000);
+  },
+
+  async actualizarBadges() {
+    try {
+      const citasHoy = await dbLocal.where('citas', 'fecha', new Date().toISOString().split('T')[0]);
+      this.badgeCitasHoy = citasHoy.filter(c => c.estado !== 'cancelada').length;
+      const notis = await dbLocal.getAll('notificaciones');
+      this.badgeNoLeidas = notis.filter(n => !n.leida).length;
+    } catch (e) { /* silent */ }
   },
 
   toggleDrawer() {
@@ -31,12 +58,23 @@ window.appShell = () => ({
     await this.$nextTick();
     try {
       const modName = 'mod_' + mod.replace(/-/g, '_');
-      if (typeof window[modName]?.render === 'function') {
-        this.contenido = await window[modName].render();
-        await this.$nextTick();
-        if (typeof window[modName]?.postRender === 'function') {
-          window[modName].postRender();
-        }
+      if (typeof window[modName]?.render !== 'function') {
+        await new Promise(resolve => {
+          const check = () => {
+            if (typeof window[modName]?.render === 'function') return resolve();
+            requestAnimationFrame(check);
+          };
+          check();
+        });
+      }
+      this.contenido = await window[modName].render();
+      await this.$nextTick();
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      if (typeof window[modName]?.postRender === 'function') {
+        window[modName].postRender();
+      }
+      if (mod === 'notificaciones' || mod === 'citas' || mod === 'dashboard') {
+        this.actualizarBadges();
       }
     } catch (e) {
       console.error('Error cargando módulo:', mod, e);
@@ -46,9 +84,79 @@ window.appShell = () => ({
 
   generarSkeleton(mod) {
     const skeletons = {
-      dashboard: '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5"><div class="sk-el" style="height:100px"></div><div class="sk-el" style="height:100px"></div><div class="sk-el" style="height:100px"></div><div class="sk-el" style="height:100px"></div></div><div class="grid grid-cols-1 lg:grid-cols-5 gap-5 mt-5"><div class="sk-el lg:col-span-2" style="height:300px"></div><div class="sk-el lg:col-span-3" style="height:300px"></div></div><div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-5"><div class="sk-el" style="height:200px"></div><div class="sk-el" style="height:200px"></div></div>',
-      citas: '<div class="sk-el sk-heading"></div><div class="sk-el" style="height:200px"></div><div class="space-y-3 mt-4"><div class="sk-el sk-row"></div><div class="sk-el sk-row"></div></div>',
-      clientes: '<div class="sk-el sk-heading"></div><div class="sk-el sk-row" style="width:60%"></div><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"><div class="sk-el" style="height:140px"></div><div class="sk-el" style="height:140px"></div><div class="sk-el" style="height:140px"></div></div>',
+      dashboard: `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="sk-el" style="height:100px"></div><div class="sk-el" style="height:100px"></div><div class="sk-el" style="height:100px"></div><div class="sk-el" style="height:100px"></div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-5 mt-5">
+        <div class="sk-el lg:col-span-2" style="height:300px"></div>
+        <div class="sk-el lg:col-span-3" style="height:300px"></div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-5">
+        <div class="sk-el" style="height:200px"></div><div class="sk-el" style="height:200px"></div>
+      </div>`,
+      citas: `<div class="flex items-center justify-between mb-4">
+        <div class="sk-el sk-heading" style="margin:0;width:120px;height:20px"></div>
+        <div class="sk-el sk-badge"></div>
+      </div>
+      <div class="sk-el" style="height:220px;border-radius:12px"></div>
+      <div class="space-y-3 mt-4">
+        <div class="sk-el sk-row"></div><div class="sk-el sk-row"></div><div class="sk-el sk-row"></div>
+      </div>`,
+      clientes: `<div class="flex items-center justify-between mb-4">
+        <div class="sk-el sk-heading" style="margin:0;width:100px;height:20px"></div>
+        <div class="sk-el sk-badge"></div>
+      </div>
+      <div class="sk-el sk-row" style="width:50%;margin-bottom:16px"></div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div class="sk-el" style="height:140px"></div><div class="sk-el" style="height:140px"></div><div class="sk-el" style="height:140px"></div>
+      </div>`,
+      servicios: `<div class="flex items-center justify-between mb-4">
+        <div class="sk-el sk-heading" style="margin:0;width:110px;height:20px"></div>
+        <div class="sk-el sk-badge"></div>
+      </div>
+      <div class="space-y-4">
+        <div class="sk-el" style="height:16px;width:80px;border-radius:4px"></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div class="sk-el" style="height:60px"></div><div class="sk-el" style="height:60px"></div><div class="sk-el" style="height:60px"></div>
+        </div>
+      </div>`,
+      profesionales: `<div class="flex items-center justify-between mb-4">
+        <div class="sk-el sk-heading" style="margin:0;width:150px;height:20px"></div>
+        <div class="sk-el sk-badge"></div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div class="sk-el" style="height:120px"></div><div class="sk-el" style="height:120px"></div><div class="sk-el" style="height:120px"></div>
+      </div>`,
+      reportes: `<div class="flex items-center justify-between mb-4">
+        <div class="sk-el sk-heading" style="margin:0;width:100px;height:20px"></div>
+        <div class="flex gap-2"><div class="sk-el sk-badge"></div><div class="sk-el sk-badge"></div></div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-5">
+        <div class="sk-el" style="height:80px"></div><div class="sk-el" style="height:80px"></div><div class="sk-el" style="height:80px"></div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="sk-el" style="height:260px"></div><div class="sk-el" style="height:260px"></div>
+      </div>`,
+      configuracion: `<div class="sk-el sk-heading" style="margin-bottom:20px"></div>
+      <div class="space-y-4">
+        <div class="sk-el sk-row"></div><div class="sk-el sk-row"></div><div class="sk-el sk-row"></div>
+        <div class="sk-el" style="height:60px"></div>
+      </div>`,
+      notificaciones: `<div class="flex items-center justify-between mb-4">
+        <div class="sk-el sk-heading" style="margin:0;width:160px;height:20px"></div>
+        <div class="sk-el sk-badge"></div>
+      </div>
+      <div class="space-y-3">
+        <div class="sk-el sk-row"></div><div class="sk-el sk-row"></div><div class="sk-el sk-row"></div>
+      </div>`,
+      'ia-jutia': `<div class="flex items-center justify-between mb-4">
+        <div class="sk-el sk-heading" style="margin:0;width:100px;height:20px"></div>
+        <div class="sk-el sk-badge"></div>
+      </div>
+      <div class="sk-el sk-row" style="height:44px;border-radius:24px;margin-bottom:16px"></div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="sk-el" style="height:180px"></div><div class="sk-el" style="height:180px"></div>
+      </div>`,
       default: '<div class="sk-el sk-heading"></div><div class="space-y-3"><div class="sk-el sk-row"></div><div class="sk-el sk-row"></div><div class="sk-el sk-row"></div></div>'
     };
     return `<div class="space-y-4">${skeletons[mod] || skeletons.default}</div>`;
