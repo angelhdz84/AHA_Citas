@@ -84,6 +84,35 @@ window.mod_citas = {
           </div>
         </div>
         <form method="dialog" class="modal-backdrop"><button>cerrar</button></form>
+      </dialog>
+
+      <dialog id="modal-posponer" class="modal">
+        <div class="modal-box" style="border-radius:16px;padding:24px;max-width:400px">
+          <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></form>
+          <div class="flex items-center gap-2 mb-1">
+            <i class="bi bi-calendar-plus" style="font-size:22px;color:#F59E0B"></i>
+            <h3 class="text-lg font-semibold" style="color:#1F2937">Reprogramar Cita</h3>
+          </div>
+          <p class="text-xs mb-4" style="color:#6B7280">Selecciona la nueva fecha y hora</p>
+          <div class="flex items-center gap-2 p-2.5 rounded-lg mb-4" style="background:#F9FAFB">
+            <span id="posponer-info" style="font-size:13px;color:#374151"></span>
+          </div>
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-calendar" style="margin-right:6px;color:#1a6b4c"></i> Nueva fecha</label>
+              <input type="date" id="posponer-fecha" class="input-ds w-full">
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-clock" style="margin-right:6px;color:#1a6b4c"></i> Nueva hora</label>
+              <input type="time" id="posponer-hora" class="input-ds w-full">
+            </div>
+          </div>
+          <div class="flex items-center justify-end gap-3 mt-6 pt-4" style="border-top:1px solid #F3F4F6">
+            <button class="btn-ds btn-ds-ghost" onclick="document.getElementById('modal-posponer').close()">Cancelar</button>
+            <button class="btn-ds btn-ds-primary" style="background:#F59E0B" onclick="window.mod_citas.guardarPosponer()"><i class="bi bi-check-lg" style="margin-right:4px"></i> Guardar</button>
+          </div>
+        </div>
+        <form method="dialog" class="modal-backdrop"><button>cerrar</button></form>
       </dialog>`;
   },
 
@@ -174,29 +203,32 @@ window.mod_citas = {
   </button>
 </div>`;
     return citas.sort((a, b) => (a.hora || '').localeCompare(b.hora || '')).map((c, i) => `
-              <div class="card-ds p-4 flex items-center gap-4 stagger-item" style="animation-delay:${i*70}ms">
-                <div class="text-center" style="min-width:56px">
-                  <div class="text-base font-bold" style="color:#1a6b4c">${(c.hora || '').slice(0, 5)}</div>
-                </div>
-                <div class="flex items-center gap-3 flex-1 min-w-0">
-                  ${avatarHtml(c.clienteNombre, c.clienteAvatar, 36)}
-                  <div class="min-w-0">
-                    <p class="text-sm font-semibold truncate" style="color:#1F2937">${c.clienteNombre || 'Cliente'}</p>
-                    <p class="text-xs truncate" style="color:#4B5563">${c.servicioNombre || ''}${c.profesionalNombre ? ' · ' + c.profesionalNombre : ''}</p>
+              <div class="card-ds p-4 stagger-item" style="animation-delay:${i*70}ms${c.estado !== 'pendiente' ? ';opacity:0.7' : ''}">
+                <div class="flex items-center gap-4 mb-2">
+                  <div class="text-center" style="min-width:56px">
+                    <div class="text-base font-bold" style="color:#1a6b4c">${(c.hora || '').slice(0, 5)}</div>
                   </div>
-                </div>
-                <div class="flex items-center gap-2">
+                  <div class="flex items-center gap-3 flex-1 min-w-0">
+                    ${avatarHtml(c.clienteNombre, c.clienteAvatar, 36)}
+                    <div class="min-w-0">
+                      <p class="text-sm font-semibold truncate" style="color:#1F2937">${c.clienteNombre || 'Cliente'}</p>
+                      <p class="text-xs truncate" style="color:#4B5563">${c.servicioNombre || ''}${c.profesionalNombre ? ' · ' + c.profesionalNombre : ''}</p>
+                    </div>
+                  </div>
                   <span class="text-xs font-medium px-2.5 py-1 rounded-full ${c.estado === 'completada' ? 'bg-success/10 text-success' : c.estado === 'cancelada' ? 'bg-error/10 text-error' : 'bg-warning/10 text-warning'}">${c.estado || 'pendiente'}</span>
-                  <div style="position:relative" class="dropdown dropdown-end">
-                    <button class="w-7 h-7 rounded-lg flex items-center justify-center transition-colors" style="color:#9CA3AF;background:#F9FAFB" onclick="this.nextElementSibling.classList.toggle('hidden')"><i class="bi bi-three-dots-vertical" style="font-size:14px"></i></button>
-                    <ul class="absolute right-0 top-full mt-1 bg-white rounded-lg shadow-lg z-10 py-1 hidden" style="min-width:120px;box-shadow:0 4px 12px rgba(0,0,0,0.1)">
-                      <li><a class="block px-3 py-2 text-sm hover:bg-gray-50" style="color:#059669" onclick="window.mod_citas.completar(${c.id});this.closest('ul').classList.add('hidden')"><i class="bi bi-check-circle"></i> Completar</a></li>
-                      <li><a class="block px-3 py-2 text-sm hover:bg-gray-50" style="color:#DC2626" onclick="window.mod_citas.cancelar(${c.id});this.closest('ul').classList.add('hidden')"><i class="bi bi-x-circle"></i> Cancelar</a></li>
-                    </ul>
-                  </div>
                 </div>
+                ${this._renderAcciones(c)}
               </div>
             `).join('');
+  },
+
+  _renderAcciones(c) {
+    if (c.estado !== 'pendiente') return '';
+    return `<div class="flex items-center gap-2 pt-2.5" style="border-top:1px solid #F3F4F6">
+      <button class="btn-action-primary" onclick="window.mod_citas.completar(${c.id})"><i class="bi bi-check-lg"></i> Completar</button>
+      <button class="btn-action-icon btn-posponer" data-tip="Reprogramar" onclick="window.mod_citas.posponer(${c.id})"><i class="bi bi-calendar-plus"></i></button>
+      <button class="btn-action-icon btn-cancelar-icon" data-tip="Cancelar" onclick="window.mod_citas.cancelar(${c.id})"><i class="bi bi-x-lg"></i></button>
+    </div>`;
   },
 
   async seleccionarDia(dia) {
@@ -346,6 +378,47 @@ window.mod_citas = {
       await db.citas.put(cita);
       window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
     });
+    const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado);
+    const lista = document.getElementById('lista-citas');
+    if (lista) { lista.innerHTML = this._renderLista(citas); }
+  },
+
+  _posponerData: null,
+
+  async posponer(id) {
+    const cita = await dbLocal.get('citas', id);
+    if (!cita) return;
+    this._posponerData = { id: cita.id, fechaOrig: cita.fecha, horaOrig: cita.hora };
+    const modal = document.getElementById('modal-posponer');
+    if (!modal) return;
+    document.getElementById('posponer-info').innerHTML = `<i class="bi bi-person" style="color:#1a6b4c;font-size:14px"></i> ${cita.clienteNombre || ''} · ${cita.servicioNombre || ''}`;
+    document.getElementById('posponer-fecha').value = cita.fecha || hoy();
+    document.getElementById('posponer-hora').value = cita.hora || '';
+    modal.showModal();
+  },
+
+  async guardarPosponer() {
+    const fecha = document.getElementById('posponer-fecha')?.value;
+    const hora = document.getElementById('posponer-hora')?.value;
+    if (!fecha || !hora) { mostrarToast('bi-exclamation-triangle', 'Completa fecha y hora', '', 'alert-warning'); return; }
+    const cita = await dbLocal.get('citas', this._posponerData?.id);
+    if (!cita) return;
+    const fechaOrig = this._posponerData.fechaOrig;
+    const horaOrig = this._posponerData.horaOrig;
+    cita.fecha = fecha;
+    cita.hora = hora;
+    await db.citas.put(cita);
+    document.getElementById('modal-posponer')?.close();
+    mostrarToastDeshacer('bi-calendar-plus', 'Cita reprogramada', `${cita.clienteNombre || ''} - ${fecha} ${hora}`, 'alert-warning', 5000, async () => {
+      cita.fecha = fechaOrig;
+      cita.hora = horaOrig;
+      await db.citas.put(cita);
+      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
+    });
+    this._refreshLista();
+  },
+
+  async _refreshLista() {
     const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado);
     const lista = document.getElementById('lista-citas');
     if (lista) { lista.innerHTML = this._renderLista(citas); }
