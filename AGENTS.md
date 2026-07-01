@@ -8,11 +8,13 @@
 - Cifrado: CryptoJS AES (campos: telefono, email, direccion)
 - IA Jutia: Lite (FlexSearch v0.6.x)
 - Gráficos: Chart.js v4 (UMD, vendored en assets/js/libs/chart.js)
+- Backup/Restore: JSZip v3.10.1 (vendored en assets/js/libs/jszip.min.js) + BackupManager en core/backup.js
+- Formato backup: `.ahabackup` (ZIP con data.json + metadata.json + assets/avatars/)
 - Command Palette: Ctrl+K (core/command-palette.js)
 
 ## Convenciones
 - Módulos como `window.mod_*` (NO `const mod_*` — Alpine requiere `window.mod_*` para lookup en `window[modName]`)
-- Scripts cargan en orden estricto: libs (Dexie→CryptoJS→Pako→FlexSearch→Chart.js) → project.config.js → core/* (db→app→ui→ia→command-palette) → alpine.js → modules/* → admin/index.js
+- Scripts cargan en orden estricto: libs (Dexie→CryptoJS→Pako→FlexSearch→Chart.js→JSZip) → project.config.js → core/* (db→app→ui→ia→command-palette→backup) → alpine.js → modules/* → admin/index.js
 - `core/app.js` define la shell de Alpine y se carga SIEMPRE antes que alpine.js
 - Funciones helper globales en `core/ui.js`: mostrarToast(), mostrarModal(), cerrarModal(), formatearFecha(), formatearMoneda(), hoy(), **avatarHtml()**
 - BD vía `dbLocal` helper en `core/db.js` (solo-lectura directo de Dexie)
@@ -20,7 +22,7 @@
 
 ## Estructura
 - `index.html` — entry point (script order here is authoritative)
-- `core/` — db.js, app.js, ui.js, ia.js, command-palette.js
+- `core/` — db.js, app.js, ui.js, ia.js, command-palette.js, backup.js
 - `modules/` — un archivo por módulo, exportan `render()` async que retorna HTML
 - `admin/index.js` — seed data + app init (appRouter.init())
 - `project.config.js` — white-label config (tema, cifrado, tablas DB)
@@ -69,6 +71,11 @@
 - Seed data: stats de cliente (totalVisitas, totalGastado) calculados programáticamente tras insertar citas — agrega completadas por clienteId y actualiza via `db.clientes.update()`
 - Module wait polling: `cargarModulo()` usa `requestAnimationFrame` loop si `window[modName].render` no existe aún (Alpine init corre antes que modules carguen)
 - Chart.js sobre ApexCharts: ~206KB vs ~320KB, sin errores NaN, ResizeObserver nativo. `<canvas>` explícito en templates previene "can't acquire context"
+- Backup formato ZIP `.ahabackup`: JSZip v3.10.1 vendored (~95KB), BackupManager en core/backup.js, exporta data.json + metadata.json + assets/avatars/
+- Import: Reemplazar (clear + bulkAdd), no fusionar. Usa `confirmarPersonalizado()` callback pattern (no Promise)
+- Avatares en backup: se leen via `fetch()` como ArrayBuffer y se guardan en ZIP. En import, se restauran como Object URLs (file://) o rutas reales (Neutralino)
+- PDF: avatar rutas relativas resuelven desde ventana hija (hereda origen en file://). Excel: avatares convertidos a base64 Data URIs (Blob download no resuelve rutas relativas)
+- Neutralino migration: file save/open dialogs reemplazarán Blob downloads; avatares se escribirán al filesystem real
 
 ## Relevant Files
 - `index.html` — Entry point (script order is authoritative)
@@ -77,6 +84,7 @@
 - `core/ia.js` — IA Jutia wrapper (FlexSearch v0.6)
 - `core/ui.js` — Global helpers (toast, modal, formatear*, **avatarHtml**)
 - `core/command-palette.js` — Ctrl+K command palette
+- `core/backup.js` — BackupManager: exportar/importar backup .ahabackup (ZIP con datos + avatares)
 - `admin/index.js` — Seed data + appRouter.init()
 - `modules/_template/module.js` — Template para crear nuevos módulos
 - `modules/*.js` — 9 módulos (dashboard, clientes, citas, servicios, profesionales, reportes, configuracion, notificaciones, ia-jutia)

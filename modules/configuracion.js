@@ -57,7 +57,8 @@ window.mod_configuracion = {
           <div>
             <h3 class="text-sm font-semibold mb-4" style="color:#374151"><i class="bi bi-database" style="color:#1a6b4c;margin-right:6px"></i> Datos</h3>
             <div class="flex flex-wrap gap-2">
-              <button class="btn-ds btn-ds-ghost" onclick="window.mod_configuracion.exportarDatos()"><i class="bi bi-download" style="margin-right:4px"></i> Exportar Datos</button>
+              <button class="btn-ds btn-ds-ghost" onclick="window.mod_configuracion.exportarDatos()"><i class="bi bi-download" style="margin-right:4px"></i> Exportar Backup</button>
+              <button class="btn-ds btn-ds-ghost" onclick="window.BackupManager.abrirImportar()"><i class="bi bi-upload" style="margin-right:4px"></i> Importar Backup</button>
               <button class="btn-ds btn-ds-danger" onclick="window.mod_configuracion.confirmarLimpiar()"><i class="bi bi-trash" style="margin-right:4px"></i> Limpiar Datos</button>
               <button class="btn-ds btn-ds-ghost" id="btn-recargar-demo" onclick="window.mod_configuracion.recargarDemo()"><i class="bi bi-arrow-repeat" style="margin-right:4px"></i> Recargar Datos Demo</button>
             </div>
@@ -113,18 +114,20 @@ window.mod_configuracion = {
   },
 
   async exportarDatos() {
-    const tablas = PROJECT_CONFIG.db.tables;
-    const datos = {};
-    for (const t of tablas) {
-      try { datos[t] = await db[t].toArray(); } catch { datos[t] = []; }
+    mostrarToast('bi-archive', 'Generando backup...', 'Comprimiendo datos y multimedia', 'alert-info');
+    try {
+      const blob = await BackupManager.exportarBackup();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `aha-citas-backup-${hoy()}${BackupManager.EXTENSION}`;
+      a.click();
+      URL.revokeObjectURL(url);
+      mostrarToast('bi-download', 'Backup exportado', `aha-citas-backup-${hoy()}.ahabackup`, 'alert-success');
+    } catch (e) {
+      console.error('Error exportando backup:', e);
+      mostrarToast('bi-exclamation-triangle', 'Error', 'No se pudo generar el backup', 'alert-error');
     }
-    const json = JSON.stringify(datos, null, 2);
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = `aha-citas-backup-${hoy()}.json`; a.click();
-    URL.revokeObjectURL(url);
-    mostrarToast('bi-download', 'Datos exportados', `aha-citas-backup-${hoy()}.json`, 'alert-success');
   },
 
   async confirmarLimpiar() {

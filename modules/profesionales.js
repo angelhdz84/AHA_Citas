@@ -3,7 +3,24 @@ window.mod_profesionales = {
   _avatarData: null,
 
   async render() {
-    const profesionales = await dbLocal.getAll('profesionales');
+    const [profesionales, citas] = await Promise.all([
+      dbLocal.getAll('profesionales'),
+      dbLocal.getAll('citas')
+    ]);
+    const monthStart = new Date();
+    monthStart.setDate(1);
+    const ms = monthStart.toISOString().split('T')[0];
+    const monthEnd = new Date();
+    monthEnd.setMonth(monthEnd.getMonth() + 1);
+    monthEnd.setDate(0);
+    const me = monthEnd.toISOString().split('T')[0];
+    const citasMes = {};
+    for (const c of citas) {
+      if (c.fecha >= ms && c.fecha <= me) {
+        const k = String(c.profesionalId);
+        citasMes[k] = (citasMes[k] || 0) + 1;
+      }
+    }
     return `
       <div class="space-y-6">
         <div class="flex items-center justify-between">
@@ -22,22 +39,24 @@ window.mod_profesionales = {
           <button class="btn-ds btn-ds-primary mt-4" onclick="window.mod_profesionales.nuevo()"><i class="bi bi-plus-lg"></i> Agregar Profesional</button>
         </div>` : `
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" id="lista-profesionales">
-          ${profesionales.map((p, i) => `
-            <div class="card-ds p-4 stagger-item" style="animation-delay:${i*70}ms">
+          ${profesionales.map((p, i) => {
+            const ct = citasMes[String(p.id)] || 0;
+            return `<div class="card-ds p-4 stagger-item" style="animation-delay:${i*70}ms">
               <div class="flex items-center gap-3 mb-3">
                 ${avatarHtml(p.nombre, p.avatar, 48)}
                 <div class="flex-1 min-w-0">
                   <p class="text-sm font-semibold truncate" style="color:#1F2937">${p.nombre || 'Sin nombre'}</p>
-                  <p class="text-xs" style="color:#4B5563">${p.especialidad || 'Sin especialidad'}</p>
+                  <p class="text-xs" style="color:#4B5563">${p.especialidad || 'Sin especialidad'}${ct > 0 ? ' · <span style="color:#1a6b4c;font-weight:500">' + ct + ' citas este mes</span>' : ''}</p>
                 </div>
                 <span class="text-xs font-medium px-2 py-0.5 rounded-full ${p.activo ? 'bg-success/10 text-success' : 'bg-gray-100 text-gray-400'}">${p.activo ? 'Activo' : 'Inactivo'}</span>
               </div>
               <div class="flex gap-2 pt-3" style="border-top:1px solid #F3F4F6">
                 <button class="flex-1 text-xs font-medium py-1.5 rounded-md transition-colors" style="color:#8B5CF6;background:rgba(139,92,246,0.08)" onclick="window.mod_profesionales.editar(${p.id})"><i class="bi bi-pencil"></i> Editar</button>
                 <button class="flex-1 text-xs font-medium py-1.5 rounded-md transition-colors" style="color:#EF4444;background:rgba(239,68,68,0.08)" onclick="window.mod_profesionales.eliminar(${p.id})"><i class="bi bi-trash"></i></button>
+                <button class="flex-1 text-xs font-medium py-1.5 rounded-md transition-colors" style="color:#1a6b4c;background:rgba(26,107,76,0.08)" onclick="abrirModalCitasProfesional(${p.id})"><i class="bi bi-calendar-week"></i> Citas</button>
               </div>
-            </div>
-          `).join('')}
+            </div>`;
+          }).join('')}
         </div>`}
       </div>
 

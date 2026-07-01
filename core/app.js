@@ -27,7 +27,9 @@ window.appShell = () => ({
     document.addEventListener('modulo-refresh', (e) => {
       const target = e.detail;
       if (target && target === this.modulo) this.cargarModulo(target);
+      this.actualizarBadges();
     });
+    document.addEventListener('badge-refresh', () => this.actualizarBadges());
     this.cargarModulo('dashboard');
     this.actualizarBadges();
     setInterval(() => this.actualizarBadges(), 60000);

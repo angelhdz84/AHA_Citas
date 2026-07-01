@@ -1,7 +1,7 @@
 # Especificación Técnica: AHA Citas
 
 ## 🎯 Descripción
-Agenda de Citas offline para negocios de servicios (spas, clínicas, barberías, consultorios). App 100% offline-first que permite registrar clientes, agendar citas, gestionar servicios y profesionales, generar reportes y exportar datos. Incluye búsqueda inteligente con IA Jutia Lite.
+Agenda de Citas offline para negocios de servicios (spas, clínicas, barberías, consultorios). App 100% offline-first que permite registrar clientes, agendar citas, gestionar servicios y profesionales, generar reportes, exportar backup/restore con formato ZIP (.ahabackup). Incluye búsqueda inteligente con IA Jutia Lite.
 
 ## ✅ Criterios de Aceptación (Gherkin)
 
@@ -39,7 +39,7 @@ Feature: Reporte Diario
 | Agenda Citas | `modules/citas.js` | db |
 | Servicios | `modules/servicios.js` | db |
 | Reportes | `modules/reportes.js` | db, chart.js |
-| Configuración | `modules/configuracion.js` | db (settings) |
+| Configuración | `modules/configuracion.js` | db (settings), BackupManager |
 | Notificaciones | `modules/notificaciones.js` | db |
 | IA Jutia | `modules/ia-jutia.js` | flexsearch, db |
 | Profesionales | `modules/profesionales.js` | db |
@@ -67,7 +67,8 @@ Feature: Reporte Diario
 - Cifrado AES de campos sensibles (teléfono, email, dirección)
 - Todo almacenado localmente en IndexedDB
 - Sin transmisión de datos a servidores externos
-- Export opcional como JSON/CSV plano (sin cifrar en exportación)
+- Export opcional como `.ahabackup` (ZIP con data.json + metadata.json + assets/avatars/) vía JSZip
+- Import: reemplaza todos los datos, restaura avatares como Object URLs en file://
 
 ## 🎨 UI/UX y Animaciones
 - Tono visual: Vibrante/Salud (#0ea5e9 primary, #14b8a6 secondary, #f97316 accent)
@@ -92,7 +93,13 @@ Feature: Reporte Diario
 1. Usuario navega a Reportes
 2. Ve resumen: total citas, completadas, ingresos
 3. Revisa gráficos por estado y por servicio
-4. Exporta a PDF o CSV si necesita
+4. Exporta a PDF o Excel si necesita
+
+### Journey 3: Backup & Restore
+1. Usuario navega a Configuración → sección Datos
+2. Click "Exportar Backup" → descarga `.ahabackup` con datos + avatares comprimidos
+3. Click "Importar Backup" → selecciona archivo → confirma reemplazo
+4. Todos los datos se reemplazan, avatares se restauran
 
 ## ✅ Testing Criteria
 
@@ -104,10 +111,12 @@ Feature: Reporte Diario
 ### E2E (Playwright)
 - Flujo completo: registrar cliente → crear cita → marcar completada
 - Navegación entre todos los módulos
-- Exportación de datos
+- Exportación de datos (backup .ahabackup, PDF, Excel)
+- Importación de backup con restauración de avatares
 
 ## 📚 Librerías Adicionales
 - FlexSearch.js → `assets/js/libs/flexsearch.js` (IA Jutia Lite)
+- JSZip v3.10.1 → `assets/js/libs/jszip.min.js` (Backup/Restore ZIP .ahabackup)
 
 ## 🧠 IA Jutia
 - Perfil: Lite
@@ -214,7 +223,7 @@ modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'con
 - [x] Citas: calendario semanal/mensual con toggle, modal con selects, completar/cancelar, dots por día
 - [x] Servicios: agrupado por categoría, CRUD completo
 - [x] Profesionales: CRUD completo
-- [x] Reportes: 3 stats, 2 charts (Chart.js doughnut + bar), CSV (BOM UTF-8), PDF
+- [x] Reportes: 3 stats, 2 charts (Chart.js doughnut + bar), Excel (XLS HTML), PDF, avatares embebidos
 - [x] Configuración: formulario, 4 temas, export/clear datos
 - [x] Notificaciones: lista, marcar leída/todas
 - [x] IA Jutia: FlexSearch búsqueda, estadísticas, predicción
@@ -222,3 +231,6 @@ modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'con
 - [x] Avatares: upload en formulario, fotos en assets/avatars/, helper avatarHtml(), rendering en 6 ubicaciones
 - [x] Skeleton loading en todos los módulos (8 templates)
 - [x] Abrir `index.html` en navegador
+- [x] Backup/Restore: .ahabackup ZIP con datos + avatares (JSZip)
+- [x] PDF: avatares visibles como columna en reportes
+- [x] Excel: avatares embebidos como base64 Data URIs

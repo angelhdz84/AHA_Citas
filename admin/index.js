@@ -2,7 +2,7 @@ window.appRouter = {
   async init() {
     await this.seedDemoData();
     await window.iaJutia.init();
-    await window.iaJutia.indexarClientes();
+    await window.iaJutia.indexarTodo();
     const tablas = PROJECT_CONFIG.db.tables;
     for (const t of tablas) {
       try { await db[t].toArray(); } catch { }
@@ -43,13 +43,20 @@ window.appRouter = {
       { nombre: 'Corte Infantil', descripcion: 'Corte para niños hasta 12 años', categoria: 'Corte', duracion: 20, precio: 180, activo: true },
       { nombre: 'Depilación Cejas', descripcion: 'Diseño y depilación profesional de cejas', categoria: 'Depilación', duracion: 15, precio: 150, activo: true },
       { nombre: 'Masaje Capilar', descripcion: 'Masaje revitalizante con aceites esenciales', categoria: 'Tratamiento', duracion: 30, precio: 350, activo: true },
-      { nombre: 'Uñas Acrílicas', descripcion: 'Uñas esculpidas con gel y decoración', categoria: 'Uñas', duracion: 90, precio: 650, activo: true }
+      { nombre: 'Uñas Acrílicas', descripcion: 'Uñas esculpidas con gel y decoración', categoria: 'Uñas', duracion: 90, precio: 650, activo: true },
+      { nombre: 'Depilación Facial', descripcion: 'Depilación con hilo de cejas y rostro', categoria: 'Depilación', duracion: 20, precio: 200, activo: true },
+      { nombre: 'Maquillaje Social', descripcion: 'Maquillaje profesional para eventos', categoria: 'Maquillaje', duracion: 60, precio: 600, activo: true },
+      { nombre: 'Spa de Manos', descripcion: 'Tratamiento spa de manos con parafina', categoria: 'Spa', duracion: 45, precio: 400, activo: true },
+      { nombre: 'Aromaterapia', descripcion: 'Sesión de aromaterapia con aceites esenciales', categoria: 'Wellness', duracion: 45, precio: 450, activo: true }
     ];
 
     const profesionales = [
       { nombre: 'Ana Pérez', especialidad: 'Estilista', avatar: 'assets/avatars/ana-perez.jpg', activo: true },
       { nombre: 'Carlos Gómez', especialidad: 'Barbero', avatar: 'assets/avatars/carlos-gomez.jpg', activo: true },
-      { nombre: 'Laura Díaz', especialidad: 'Manicurista', avatar: 'assets/avatars/laura-diaz.jpg', activo: true }
+      { nombre: 'Laura Díaz', especialidad: 'Manicurista', avatar: 'assets/avatars/laura-diaz.jpg', activo: true },
+      { nombre: 'Martha Ríos', especialidad: 'Esteticista Facial', avatar: '', activo: true },
+      { nombre: 'Roberto Vega', especialidad: 'Barbero Clásico', avatar: '', activo: true },
+      { nombre: 'Lucía Méndez', especialidad: 'Colorista Senior', avatar: '', activo: true }
     ];
 
     const idsClientes = await db.clientes.bulkAdd(clientes, { allKeys: true });
@@ -140,6 +147,17 @@ window.appRouter = {
     await db.configuracion.put({ clave: 'cierre', valor: '18:00' });
     await db.configuracion.put({ clave: 'duracion', valor: '60' });
     await db.configuracion.put({ clave: 'intervalo', valor: '30' });
+    await db.configuracion.put({ clave: 'categoria_iconos', valor: {
+      'Corte': 'bi-scissors',
+      'Tinte': 'bi-palette',
+      'Uñas': 'bi-hand-index-thumb',
+      'Facial': 'bi-emoji-smile',
+      'Depilación': 'bi-droplet',
+      'Tratamiento': 'bi-heart-pulse',
+      'Maquillaje': 'bi-paint-bucket',
+      'Spa': 'bi-flower1',
+      'Wellness': 'bi-heart-pulse'
+    } });
   }
 };
 

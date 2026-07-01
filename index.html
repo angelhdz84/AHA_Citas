@@ -97,6 +97,8 @@
     .avatar-upload-label:hover { background: rgba(26,107,76,0.08); }
     /* === ANIMATIONS === */
     .stagger-item { animation: fadeInUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+    .spinner { width:20px;height:20px;border:2px solid #E5E7EB;border-top-color:#8B5CF6;border-radius:50%;animation:spin 0.6s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
     @keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     @keyframes pulse-dot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.8); } }
@@ -123,6 +125,31 @@
     .nav-badge-amber { background: #F59E0B; color: #fff; }
     /* === CALENDAR DOTS === */
     .cal-dot { pointer-events: none; }
+    /* === CUSTOM SELECT (avatar + name) === */
+    .custom-select-wrap { position:relative; width:100%; }
+    .custom-select-trigger { display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer; height:44px; border-radius:24px; padding:0 16px; border:1px solid #E7EBF2; background:#fff; font-size:14px; color:#1F2937; outline:none; transition:all 0.2s ease; }
+    .custom-select-trigger:focus { border-color:#1a6b4c; box-shadow:0 0 0 3px rgba(26,107,76,0.15); }
+    .custom-select-trigger .trigger-text { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; }
+    .custom-select-trigger .trigger-text.placeholder { color:#9CA3AF; }
+    .custom-select-trigger i.bi-chevron-down { font-size:12px; color:#9CA3AF; transition:transform 0.2s; flex-shrink:0; }
+    .custom-select-trigger.open i.bi-chevron-down { transform:rotate(180deg); }
+    .custom-select-dropdown { position:absolute; top:calc(100% + 4px); left:0; right:0; z-index:60; background:#fff; border:1px solid #E5E7EB; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,0.12); max-height:220px; overflow-y:auto; padding:4px; }
+    .custom-select-option { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:8px; cursor:pointer; transition:background 0.12s; }
+    .custom-select-option:hover { background:#F3F4F6; }
+    .custom-select-option .opt-info { flex:1; min-width:0; }
+    .custom-select-option .opt-name { font-size:13px; font-weight:500; color:#1F2937; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .custom-select-option .opt-sub { font-size:11px; color:#6B7280; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .custom-select-option.selected { background:rgba(26,107,76,0.08); }
+    .custom-select-option.selected .opt-name { color:#1a6b4c; }
+    /* === ICON PICKER === */
+    .icon-picker-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:8px; }
+    .icon-picker-item { width:44px; height:44px; border-radius:10px; border:2px solid transparent; display:flex; align-items:center; justify-content:center; font-size:18px; cursor:pointer; transition:all 0.15s; background:#F9FAFB; color:#6B7280; }
+    .icon-picker-item:hover { background:#F3F4F6; color:#374151; }
+    .icon-picker-item.selected { border-color:#1a6b4c; background:rgba(26,107,76,0.08); color:#1a6b4c; }
+    /* === NOTIFICACIONES TABS === */
+    .noti-tab { flex:1; padding:8px 12px; font-size:12px; font-weight:500; border-radius:8px; border:none; cursor:pointer; transition:all 0.15s; text-align:center; background:transparent; color:#6B7280; font-family:inherit; }
+    .noti-tab:hover { background:#E5E7EB; color:#374151; }
+    .noti-tab.active { background:#1a6b4c; color:#fff; }
     <!-- === FAB (mobile only) === */
     .fab { display:none; position:fixed; bottom:76px; right:16px; z-index:40; width:52px; height:52px; border-radius:16px; background:#1a6b4c; color:#fff; border:none; cursor:pointer; box-shadow:0 4px 16px rgba(26,107,76,0.35); font-size:22px; align-items:center; justify-content:center; transition:transform 0.2s; }
     .fab:active { transform:scale(0.92); }
@@ -152,6 +179,15 @@
     .empty-state-icon i { font-size: 36px; }
     .empty-state-title { font-size: 16px; font-weight: 600; color: #374151; margin-bottom: 4px; }
     .empty-state-desc { font-size: 13px; color: #6B7280; margin-bottom: 16px; }
+    /* === MINI CALENDARIO === */
+    .mini-cal { width:100%; border-collapse:separate; border-spacing:0 2px; table-layout:auto; }
+    .mini-cal td, .mini-cal th { vertical-align:middle; }
+    .hide-mobile { display:table-cell; }
+    @media (max-width:1023px) { .hide-mobile { display:none; } }
+    @media (max-width:520px) { .mini-cal .prof-name { display:none; } }
+    @media (max-width:640px) { .mini-cal { font-size:11px; } }
+    .sk-chart { height:260px; width:100%; border-radius:0.75rem; }
+    .sk-progress { height:0.75rem; width:100%; border-radius:9999px; }
   </style>
 </head>
 <body class="bg-base-100 text-base-content min-h-screen">
@@ -285,12 +321,14 @@
   <script src="assets/js/libs/pako.js"></script>
   <script src="assets/js/libs/flexsearch.js"></script>
   <script src="assets/js/libs/chart.js"></script>
+  <script src="assets/js/libs/jszip.min.js"></script>
   <script src="project.config.js"></script>
   <script src="core/db.js"></script>
   <script src="core/app.js"></script>
   <script src="core/ui.js"></script>
   <script src="core/ia.js"></script>
   <script src="core/command-palette.js"></script>
+  <script src="core/backup.js"></script>
   <script src="assets/js/libs/alpine.js"></script>
   <script src="modules/dashboard.js"></script>
   <script src="modules/clientes.js"></script>
@@ -311,5 +349,21 @@
       if (typeof window.commandPalette !== 'undefined') window.commandPalette.init();
     });
   </script>
+  <!-- Modal citas por profesional -->
+  <dialog id="modal-citas-profesional" class="modal">
+    <div class="modal-box" style="border-radius:16px;padding:24px;max-width:560px">
+      <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></form>
+      <div class="flex items-center gap-3 mb-4" id="citas-prof-header"></div>
+      <div class="flex gap-1 mb-4" style="background:#F3F4F6;border-radius:8px;padding:2px">
+        <button class="flex-1 px-3 py-1.5 text-xs font-medium rounded-md transition-all" id="tab-cp-today" style="background:transparent;color:#6B7280;border:none;font-family:inherit;cursor:pointer" onclick="window._citasProfPeriodo='today'; abrirModalCitasProfesional(window._citasProfActualId)">Hoy</button>
+        <button class="flex-1 px-3 py-1.5 text-xs font-medium rounded-md transition-all" id="tab-cp-week" style="background:transparent;color:#6B7280;border:none;font-family:inherit;cursor:pointer" onclick="window._citasProfPeriodo='week'; abrirModalCitasProfesional(window._citasProfActualId)">Semana</button>
+        <button class="flex-1 px-3 py-1.5 text-xs font-medium rounded-md transition-all" id="tab-cp-month" style="background:#1a6b4c;color:#fff;font-weight:600;border:none;font-family:inherit;cursor:pointer" onclick="window._citasProfPeriodo='month'; abrirModalCitasProfesional(window._citasProfActualId)">Mes</button>
+      </div>
+      <div id="citas-prof-list" class="space-y-2" style="max-height:360px;overflow-y:auto"></div>
+      <div class="flex items-center justify-between mt-4 pt-3" id="citas-prof-total" style="border-top:1px solid #F3F4F6"></div>
+      <div class="text-center mt-3"><button class="btn-ds btn-ds-ghost btn-ds-sm" onclick="document.getElementById('modal-citas-profesional').close()"><i class="bi bi-x"></i> Cerrar</button></div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>cerrar</button></form>
+  </dialog>
 </body>
 </html>

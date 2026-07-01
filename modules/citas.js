@@ -1,6 +1,7 @@
 window.mod_citas = {
   diaSeleccionado: hoy(),
   vista: 'semana',
+  _dropdownOpen: null,
 
   async render() {
     const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado);
@@ -19,8 +20,9 @@ window.mod_citas = {
             <div class="flex items-center gap-3">
               <h3 class="text-sm font-semibold" style="color:#1F2937" id="calendario-titulo">${this._tituloPeriodo()}</h3>
               <div class="flex rounded-lg overflow-hidden" style="border:1px solid #E5E7EB">
-                <button id="cal-toggle-semana" class="px-2.5 py-1 text-xs font-medium transition-colors ${this.vista === 'semana' ? 'text-white' : ''}" style="${this.vista === 'semana' ? 'background:#1a6b4c' : 'color:#4B5563;background:#F9FAFB'}" onclick="window.mod_citas.cambiarVista('semana')">Sem</button>
-                <button id="cal-toggle-mes" class="px-2.5 py-1 text-xs font-medium transition-colors ${this.vista === 'mes' ? 'text-white' : ''}" style="${this.vista === 'mes' ? 'background:#1a6b4c' : 'color:#4B5563;background:#F9FAFB'}" onclick="window.mod_citas.cambiarVista('mes')">Mes</button>
+                <button id="cal-toggle-hoy" class="px-2.5 py-1 text-xs font-medium" style="color:#1a6b4c;background:rgba(26,107,76,0.08)" onclick="window.mod_citas.irAHoy()">Hoy</button>
+                <button id="cal-toggle-semana" class="px-2.5 py-1 text-xs font-medium transition-colors ${this.vista === 'semana' ? 'text-white' : ''}" style="border-left:1px solid #E5E7EB;${this.vista === 'semana' ? 'background:#1a6b4c' : 'color:#4B5563;background:#F9FAFB'}" onclick="window.mod_citas.cambiarVista('semana')">Sem</button>
+                <button id="cal-toggle-mes" class="px-2.5 py-1 text-xs font-medium transition-colors ${this.vista === 'mes' ? 'text-white' : ''}" style="border-left:1px solid #E5E7EB;${this.vista === 'mes' ? 'background:#1a6b4c' : 'color:#4B5563;background:#F9FAFB'}" onclick="window.mod_citas.cambiarVista('mes')">Mes</button>
               </div>
             </div>
             <button class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors" style="color:#4B5563;background:#F3F4F6" onclick="window.mod_citas.cambiarPeriodo(1)"><i class="bi bi-chevron-right"></i></button>
@@ -46,9 +48,14 @@ window.mod_citas = {
           <div id="form-cita-errores" class="space-y-4">
             <div>
               <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-people" style="margin-right:6px;color:#1a6b4c"></i> Cliente <span style="color:#EF4444">*</span></label>
-              <select id="cita-cliente" class="input-ds w-full">
-                <option value="">Seleccionar cliente...</option>
-              </select>
+              <div class="custom-select-wrap">
+                <button type="button" class="custom-select-trigger" id="trigger-cliente" onclick="window.mod_citas.toggleDropdown('cliente')">
+                  <span class="trigger-text placeholder" id="text-cliente">Seleccionar cliente...</span>
+                  <i class="bi bi-chevron-down"></i>
+                </button>
+                <div class="custom-select-dropdown" id="dropdown-cliente" style="display:none"></div>
+              </div>
+              <select id="cita-cliente" style="display:none"></select>
               <span id="error-cita-cliente" class="field-error"></span>
             </div>
             <div>
@@ -60,9 +67,14 @@ window.mod_citas = {
             </div>
             <div>
               <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-person-badge" style="margin-right:6px;color:#1a6b4c"></i> Profesional</label>
-              <select id="cita-profesional" class="input-ds w-full">
-                <option value="">Seleccionar profesional...</option>
-              </select>
+              <div class="custom-select-wrap">
+                <button type="button" class="custom-select-trigger" id="trigger-profesional" onclick="window.mod_citas.toggleDropdown('profesional')">
+                  <span class="trigger-text placeholder" id="text-profesional">Seleccionar profesional...</span>
+                  <i class="bi bi-chevron-down"></i>
+                </button>
+                <div class="custom-select-dropdown" id="dropdown-profesional" style="display:none"></div>
+              </div>
+              <select id="cita-profesional" style="display:none"></select>
               <span id="error-cita-profesional" class="field-error"></span>
             </div>
             <div class="flex gap-3">
@@ -181,7 +193,7 @@ window.mod_citas = {
       d.setDate(primerDia.getDate() + i - startOffset);
       const fechaStr = d.toISOString().split('T')[0];
       const esMesActual = d.getMonth() === actual.getMonth();
-      const esHoy = fechaStr === hoy();
+      const esHoy = fechaStr === hoy() && esMesActual;
       const esSel = fechaStr === this.diaSeleccionado;
       const dot = dots[fechaStr];
       const dotColor = dot ? (dot.canceladas > 0 ? '#EF4444' : dot.total >= 3 ? '#1a6b4c' : '#10B981') : null;
@@ -252,14 +264,30 @@ window.mod_citas = {
     const sem = document.getElementById('cal-toggle-semana');
     const mes = document.getElementById('cal-toggle-mes');
     const isSem = this.vista === 'semana';
-    if (sem) { sem.style.cssText = isSem ? 'background:#1a6b4c;color:white' : 'color:#4B5563;background:#F9FAFB'; }
-    if (mes) { mes.style.cssText = isSem ? 'color:#4B5563;background:#F9FAFB' : 'background:#1a6b4c;color:white'; }
+    if (sem) { sem.style.cssText = 'border-left:1px solid #E5E7EB;' + (isSem ? 'background:#1a6b4c;color:white' : 'color:#4B5563;background:#F9FAFB'); }
+    if (mes) { mes.style.cssText = 'border-left:1px solid #E5E7EB;' + (isSem ? 'color:#4B5563;background:#F9FAFB' : 'background:#1a6b4c;color:white'); }
+  },
+
+  irAHoy() {
+    this.diaSeleccionado = hoy();
+    const cal = document.getElementById('calendario-dias');
+    const titulo = document.getElementById('calendario-titulo');
+    const lista = document.getElementById('lista-citas');
+    Promise.all([
+      cal ? this._generarCalendario() : '',
+      dbLocal.where('citas', 'fecha', this.diaSeleccionado)
+    ]).then(([calHtml, citas]) => {
+      if (cal) cal.innerHTML = calHtml;
+      if (titulo) titulo.textContent = this._tituloPeriodo();
+      if (lista) lista.innerHTML = this._renderLista(citas);
+    });
   },
 
   async cambiarPeriodo(dir) {
     const d = new Date(this.diaSeleccionado + 'T00:00:00');
     if (this.vista === 'mes') {
       d.setMonth(d.getMonth() + dir);
+      d.setDate(1);
     } else {
       d.setDate(d.getDate() + dir * 7);
     }
@@ -283,6 +311,10 @@ window.mod_citas = {
     const clientes = await dbLocal.getAll('clientes');
     const selCliente = document.getElementById('cita-cliente');
     if (selCliente) selCliente.innerHTML = '<option value="">Seleccionar cliente...</option>' + clientes.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('');
+    const ddCliente = document.getElementById('dropdown-cliente');
+    if (ddCliente) ddCliente.innerHTML = clientes.map(c => this._optHtml('cliente', c)).join('');
+    const txtCliente = document.getElementById('text-cliente');
+    if (txtCliente) { txtCliente.textContent = 'Seleccionar cliente...'; txtCliente.classList.add('placeholder'); }
 
     const servicios = await dbLocal.getAll('servicios');
     const selServicio = document.getElementById('cita-servicio');
@@ -291,6 +323,65 @@ window.mod_citas = {
     const profesionales = await dbLocal.getAll('profesionales');
     const selProf = document.getElementById('cita-profesional');
     if (selProf) selProf.innerHTML = '<option value="">Seleccionar profesional...</option>' + profesionales.map(p => `<option value="${p.id}">${p.nombre}</option>`).join('');
+    const ddProf = document.getElementById('dropdown-profesional');
+    if (ddProf) ddProf.innerHTML = profesionales.map(p => this._optHtml('profesional', p)).join('');
+    const txtProf = document.getElementById('text-profesional');
+    if (txtProf) { txtProf.textContent = 'Seleccionar profesional...'; txtProf.classList.add('placeholder'); }
+  },
+
+  _optHtml(tipo, item) {
+    if (tipo === 'cliente') {
+      const avatar = item.avatar ? `<img src="${item.avatar}" class="avatar-img" style="width:28px;height:28px">` : `<div class="avatar-placeholder" style="width:28px;height:28px;font-size:11px">${(item.nombre||'?')[0]}</div>`;
+      return `<div class="custom-select-option" data-value="${item.id}" onclick="window.mod_citas.seleccionarOption('cliente',${item.id},this)">
+        ${avatar}
+        <div class="opt-info"><div class="opt-name">${item.nombre||''}</div></div>
+      </div>`;
+    }
+    if (tipo === 'profesional') {
+      const avatar = item.avatar ? `<img src="${item.avatar}" class="avatar-img" style="width:28px;height:28px">` : `<div class="avatar-placeholder" style="width:28px;height:28px;font-size:11px">${(item.nombre||'?')[0]}</div>`;
+      return `<div class="custom-select-option" data-value="${item.id}" onclick="window.mod_citas.seleccionarOption('profesional',${item.id},this)">
+        ${avatar}
+        <div class="opt-info"><div class="opt-name">${item.nombre||''}</div><div class="opt-sub">${item.especialidad||''}</div></div>
+      </div>`;
+    }
+    return '';
+  },
+
+  toggleDropdown(tipo) {
+    this.cerrarDropdown(null);
+    const dd = document.getElementById('dropdown-' + tipo);
+    const trigger = document.getElementById('trigger-' + tipo);
+    if (!dd) return;
+    const abierto = dd.style.display !== 'none';
+    dd.style.display = abierto ? 'none' : 'block';
+    if (trigger) trigger.classList.toggle('open', !abierto);
+    this._dropdownOpen = abierto ? null : tipo;
+  },
+
+  cerrarDropdown(excluir) {
+    ['cliente','profesional'].forEach(t => {
+      if (t === excluir) return;
+      const dd = document.getElementById('dropdown-' + t);
+      const trigger = document.getElementById('trigger-' + t);
+      if (dd) dd.style.display = 'none';
+      if (trigger) trigger.classList.remove('open');
+    });
+    this._dropdownOpen = null;
+  },
+
+  seleccionarOption(tipo, id, el) {
+    const dd = document.getElementById('dropdown-' + tipo);
+    const trigger = document.getElementById('trigger-' + tipo);
+    const text = document.getElementById('text-' + tipo);
+    const sel = document.getElementById('cita-' + tipo);
+    const optEl = el.querySelector('.opt-name');
+    if (text) { text.textContent = optEl ? optEl.textContent : ''; text.classList.remove('placeholder'); }
+    if (sel) sel.value = id;
+    if (dd) dd.style.display = 'none';
+    if (trigger) trigger.classList.remove('open');
+    this._dropdownOpen = null;
+    dd.querySelectorAll('.custom-select-option').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
   },
 
   async guardar() {
@@ -334,6 +425,14 @@ window.mod_citas = {
   },
 
   postRender() {
+    if (!this._dropdownInit) {
+      document.addEventListener('click', (e) => {
+        if (this._dropdownOpen && !e.target.closest('.custom-select-wrap')) {
+          this.cerrarDropdown(null);
+        }
+      });
+      this._dropdownInit = true;
+    }
     if (window.accionPendiente === 'nuevaCita') {
       window.accionPendiente = null;
       this.nuevaCita();

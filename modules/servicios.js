@@ -1,5 +1,6 @@
 window.mod_servicios = {
   editandoId: null,
+  _catIconosDB: {},
 
   catIcons: {
     'corte': 'bi-scissors',
@@ -10,15 +11,45 @@ window.mod_servicios = {
     'barba': 'bi-person-lines-fill',
     'cejas': 'bi-eye',
     'general': 'bi-folder',
-    'otro': 'bi-plus-circle'
+    'otro': 'bi-plus-circle',
+    'depilacion': 'bi-droplet',
+    'maquillaje': 'bi-paint-bucket',
+    'spa': 'bi-flower1',
+    'wellness': 'bi-heart-pulse'
+  },
+
+  iconPickerList: [
+    'bi-scissors','bi-palette','bi-hand-index-thumb','bi-emoji-smile','bi-hand-heart',
+    'bi-person-lines-fill','bi-eye','bi-star','bi-droplet','bi-lightning',
+    'bi-gear','bi-heart','bi-shield','bi-cpu','bi-box',
+    'bi-bag','bi-cart','bi-house','bi-phone','bi-camera',
+    'bi-flower1','bi-heart-pulse','bi-paint-bucket','bi-moon','bi-sun'
+  ],
+
+  async getCatIconosDB() {
+    const cfg = await dbLocal.first('configuracion', 'clave', 'categoria_iconos');
+    const raw = cfg?.valor || {};
+    this._catIconosDB = {};
+    for (const k of Object.keys(raw)) this._catIconosDB[k.toLowerCase().trim()] = raw[k];
+  },
+
+  async guardarCatIconoDB(cat, icono) {
+    this._catIconosDB[cat.toLowerCase().trim()] = icono;
+    const existing = await dbLocal.first('configuracion', 'clave', 'categoria_iconos');
+    if (existing) {
+      await db.configuracion.put({ ...existing, valor: this._catIconosDB });
+    } else {
+      await db.configuracion.put({ clave: 'categoria_iconos', valor: this._catIconosDB });
+    }
   },
 
   getCatIcon(cat) {
     const key = (cat || '').toLowerCase().trim();
-    return this.catIcons[key] || 'bi-folder';
+    return this._catIconosDB[key] || this.catIcons[key] || 'bi-folder';
   },
 
   async render() {
+    await this.getCatIconosDB();
     const servicios = await dbLocal.getAll('servicios');
     const categorias = [...new Set(servicios.map(s => s.categoria).filter(Boolean))];
     return `
@@ -32,7 +63,7 @@ window.mod_servicios = {
 
         ${categorias.length > 0 ? categorias.map(cat => `
           <div>
-            <h3 class="text-sm font-semibold mb-3 flex items-center gap-2" style="color:#374151"><i class="bi ${this.getCatIcon(cat)}" style="color:#1a6b4c"></i> ${cat}</h3>
+            <h3 class="text-sm font-semibold mb-3 flex items-center gap-2" style="color:#374151"><i class="bi ${this.getCatIcon(cat)}" style="color:#1a6b4c"></i> ${cat} <button class="text-xs px-2 py-1 rounded-full transition-colors" style="color:#6B7280;background:rgba(0,0,0,0.04);border:none;cursor:pointer" onclick="window.mod_servicios.editarCategoria('${cat}')" title="Editar categoría"><i class="bi bi-pencil" style="font-size:11px"></i></button></h3>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               ${servicios.filter(s => s.categoria === cat).map((s, i) => `
                 <div class="card-ds p-4 flex items-center justify-between stagger-item" style="animation-delay:${i*70}ms">
@@ -83,6 +114,11 @@ window.mod_servicios = {
                   <option value="">Seleccionar categoría...</option>
                 </select>
                 <input type="text" id="servicio-categoria" class="input-ds w-full mt-2" placeholder="Nueva categoría" style="display:none" autocomplete="off">
+                <div id="icon-picker-wrap">
+                  <label class="block text-xs font-medium mt-2 mb-1.5" style="color:#6B7280"><i class="bi bi-emoji-smile" style="margin-right:4px"></i> Icono para esta categoría</label>
+                  <div class="icon-picker-grid" id="icon-picker-grid"></div>
+                  <input type="hidden" id="servicio-categoria-icono" value="bi-folder">
+                </div>
               </div>
               <span id="error-servicio-categoria" class="field-error"></span>
             </div>
@@ -105,22 +141,66 @@ window.mod_servicios = {
           </div>
         </div>
         <form method="dialog" class="modal-backdrop"><button>cerrar</button></form>
+      </dialog>
+
+      <dialog id="modal-categoria" class="modal">
+        <div class="modal-box" style="border-radius:16px;padding:24px">
+          <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></form>
+          <h3 class="text-lg font-semibold mb-1" style="color:#1F2937"><i class="bi bi-folder" style="color:#1a6b4c;margin-right:8px"></i> Editar Categoría</h3>
+          <p class="text-xs mb-5" style="color:#9CA3AF">Cambia el nombre, icono o elimina esta categoría</p>
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-tag" style="margin-right:6px;color:#1a6b4c"></i> Nombre</label>
+              <input type="text" id="cat-edit-nombre" class="input-ds w-full" autocomplete="off">
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1.5" style="color:#6B7280"><i class="bi bi-emoji-smile" style="margin-right:4px"></i> Icono</label>
+              <div class="icon-picker-grid" id="cat-edit-icon-grid"></div>
+              <input type="hidden" id="cat-edit-icono" value="bi-folder">
+            </div>
+          </div>
+          <div class="flex items-center justify-between mt-6 pt-4" style="border-top:1px solid #F3F4F6">
+            <button class="btn-ds btn-ds-danger text-xs flex items-center gap-1" style="background:#EF4444;color:white;height:36px;border-radius:9999px;padding:0 16px" onclick="window.mod_servicios.eliminarCategoria()"><i class="bi bi-trash"></i> Eliminar categoría</button>
+            <div class="flex gap-2">
+              <button class="btn-ds btn-ds-ghost" onclick="document.getElementById('modal-categoria').close()">Cancelar</button>
+              <button class="btn-ds btn-ds-primary" onclick="window.mod_servicios.guardarCategoriaEdit()"><i class="bi bi-check-lg" style="margin-right:4px"></i> Guardar</button>
+            </div>
+          </div>
+        </div>
+        <form method="dialog" class="modal-backdrop"><button>cerrar</button></form>
       </dialog>`;
   },
 
   async loadCategoriaSelect() {
+    await this.getCatIconosDB();
     const servicios = await dbLocal.getAll('servicios');
     const cats = [...new Set(servicios.map(s => s.categoria).filter(Boolean))];
     const sel = document.getElementById('servicio-categoria-select');
     if (!sel) return;
     sel.innerHTML = '<option value="">Seleccionar categoría...</option>' +
-      cats.map(c => `<option value="${c}">${c}</option>`).join('') +
+      cats.map(c => `<option value="${c}"><i class="bi ${this.getCatIcon(c)}"></i> ${c}</option>`).join('') +
       '<option value="__new__">+ Nueva categoría</option>';
   },
 
   onCategoriaChange(val) {
     const input = document.getElementById('servicio-categoria');
     if (input) input.style.display = val === '__new__' ? 'block' : 'none';
+    if (document.getElementById('icon-picker-grid')?.children.length === 0) this.buildIconPicker();
+  },
+
+  buildIconPicker() {
+    const grid = document.getElementById('icon-picker-grid');
+    if (!grid) return;
+    const selected = document.getElementById('servicio-categoria-icono')?.value || 'bi-folder';
+    grid.innerHTML = this.iconPickerList.map(ic =>
+      `<div class="icon-picker-item${ic === selected ? ' selected' : ''}" data-icon="${ic}" onclick="window.mod_servicios.seleccionarIcono(this,'${ic}')"><i class="bi ${ic}"></i></div>`
+    ).join('');
+  },
+
+  seleccionarIcono(el, ic) {
+    document.querySelectorAll('.icon-picker-item').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('servicio-categoria-icono').value = ic;
   },
 
   getCategoriaValue() {
@@ -128,6 +208,10 @@ window.mod_servicios = {
     const input = document.getElementById('servicio-categoria');
     if (sel?.value === '__new__') return input?.value?.trim() || '';
     return sel?.value || '';
+  },
+
+  getCategoriaIcono() {
+    return document.getElementById('servicio-categoria-icono')?.value || 'bi-folder';
   },
 
   nuevo() {
@@ -139,6 +223,8 @@ window.mod_servicios = {
     document.getElementById('servicio-precio').value = '';
     const input = document.getElementById('servicio-categoria');
     if (input) { input.style.display = 'none'; input.value = ''; }
+    document.getElementById('servicio-categoria-icono').value = 'bi-folder';
+    this.buildIconPicker();
     limpiarErrores('form-servicio-errores');
     this.loadCategoriaSelect();
     document.getElementById('modal-servicio')?.showModal();
@@ -148,7 +234,7 @@ window.mod_servicios = {
     this.editandoId = id;
     const s = await dbLocal.get('servicios', id);
     if (!s) return;
-    document.getElementById('modal-servicio-titulo').innerHTML = '<i class="bi bi-pencil text-accent"></i> Editar Servicio';
+    document.getElementById('modal-servicio-titulo').innerHTML = '<i class="bi bi-pencil" style="color:#1a6b4c;margin-right:8px"></i> Editar Servicio';
     document.getElementById('servicio-nombre').value = s.nombre || '';
     document.getElementById('servicio-descripcion').value = s.descripcion || '';
     document.getElementById('servicio-duracion').value = s.duracion || 60;
@@ -161,6 +247,10 @@ window.mod_servicios = {
       if (opt) { sel.value = s.categoria; if (input) input.style.display = 'none'; }
       else { sel.value = '__new__'; if (input) { input.style.display = 'block'; input.value = s.categoria; } }
     }
+    this.buildIconPicker();
+    const ic = s.categoriaIcono || this.getCatIcon(s.categoria || '');
+    document.getElementById('servicio-categoria-icono').value = ic;
+    document.querySelectorAll('.icon-picker-item').forEach(o => o.classList.toggle('selected', o.dataset.icon === ic));
     document.getElementById('modal-servicio')?.showModal();
   },
 
@@ -177,10 +267,12 @@ window.mod_servicios = {
     if (!categoria) { mostrarErrorCampo('servicio-categoria-select', 'error-servicio-categoria', 'Selecciona o crea una categoría'); hasError = true; }
     if (hasError) { document.querySelector('#form-servicio-errores .input-error')?.focus(); return; }
     cargarBtn('btn-guardar-servicio', true);
+    const categoriaIcono = this.getCategoriaIcono();
     const data = {
       nombre,
       descripcion: document.getElementById('servicio-descripcion')?.value?.trim() || '',
       categoria,
+      categoriaIcono,
       duracion: duracion || 60,
       precio
     };
@@ -195,10 +287,71 @@ window.mod_servicios = {
         await db.servicios.put(data);
         mostrarToast('bi-check-circle', 'Servicio guardado', nombre, 'alert-success');
       }
+      await this.guardarCatIconoDB(categoria, categoriaIcono);
       this.editandoId = null;
       document.getElementById('modal-servicio')?.close();
       window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'servicios' }));
+    } catch (e) {
+      console.error('Error al guardar servicio:', e);
+      mostrarToast('bi-exclamation-triangle', 'Error', 'No se pudo guardar el servicio: ' + (e.message || 'desconocido'), 'alert-error');
     } finally { cargarBtn('btn-guardar-servicio', false); }
+  },
+
+  _catEditOldName: '',
+
+  editarCategoria(cat) {
+    this._catEditOldName = cat;
+    document.getElementById('cat-edit-nombre').value = cat;
+    const ic = this.getCatIcon(cat);
+    document.getElementById('cat-edit-icono').value = ic;
+    const grid = document.getElementById('cat-edit-icon-grid');
+    if (grid) {
+      grid.innerHTML = this.iconPickerList.map(ic2 =>
+        `<div class="icon-picker-item${ic2 === ic ? ' selected' : ''}" data-icon="${ic2}" onclick="this.parentElement.querySelectorAll('.icon-picker-item').forEach(o=>o.classList.remove('selected'));this.classList.add('selected');document.getElementById('cat-edit-icono').value='${ic2}'"><i class="bi ${ic2}"></i></div>`
+      ).join('');
+    }
+    document.getElementById('modal-categoria')?.showModal();
+  },
+
+  async guardarCategoriaEdit() {
+    const newName = document.getElementById('cat-edit-nombre')?.value?.trim();
+    const newIcon = document.getElementById('cat-edit-icono')?.value || 'bi-folder';
+    const oldName = this._catEditOldName;
+    if (!newName) { mostrarToast('bi-exclamation-circle', 'Nombre requerido', 'La categoría debe tener un nombre', 'alert-warning'); return; }
+    const servicios = await dbLocal.getAll('servicios');
+    for (const sv of servicios) {
+      if (sv.categoria === oldName) {
+        await db.servicios.put({ ...sv, categoria: newName, categoriaIcono: newIcon });
+      }
+    }
+    if (oldName !== newName) delete this._catIconosDB[oldName.toLowerCase().trim()];
+    await this.guardarCatIconoDB(newName, newIcon);
+    this._catEditOldName = '';
+    document.getElementById('modal-categoria')?.close();
+    mostrarToast('bi-check-circle', 'Categoría actualizada', `"${oldName}" renombrada a "${newName}"`, 'alert-success');
+    window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'servicios' }));
+  },
+
+  async eliminarCategoria() {
+    const oldName = this._catEditOldName;
+    const servicios = await dbLocal.getAll('servicios');
+    const count = servicios.filter(s => s.categoria === oldName).length;
+    if (count === 0) { mostrarToast('bi-exclamation-circle', 'Sin servicios', 'No hay servicios en esta categoría', 'alert-warning'); return; }
+    confirmarPersonalizado('Eliminar categoría', `¿Mover ${count} servicio(s) a "(sin categoría)"? Los servicios no se borrarán.`, 'danger', async () => {
+      for (const sv of servicios) {
+        if (sv.categoria === oldName) {
+          await db.servicios.put({ ...sv, categoria: '', categoriaIcono: '' });
+        }
+      }
+      delete this._catIconosDB[oldName.toLowerCase().trim()];
+      // Persist limpio sin la categoría borrada
+      const existing = await dbLocal.first('configuracion', 'clave', 'categoria_iconos');
+      if (existing) await db.configuracion.put({ ...existing, valor: this._catIconosDB });
+      this._catEditOldName = '';
+      document.getElementById('modal-categoria')?.close();
+      mostrarToast('bi-trash', 'Categoría eliminada', `${count} servicio(s) movidos a "sin categoría"`, 'alert-success');
+      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'servicios' }));
+    }, 'Eliminar categoría');
   },
 
   async eliminar(id) {

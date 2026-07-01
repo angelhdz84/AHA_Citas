@@ -128,6 +128,110 @@ function cargarBtn(btnId, cargando) {
   }
 }
 
+async function abrirModalCitasProfesional(profId, diaFiltro) {
+  window._citasProfActualId = profId;
+  const profesional = await dbLocal.get('profesionales', profId);
+  if (!profesional) return;
+  const citas = await dbLocal.getAll('citas');
+  const citasProf = citas.filter(c => String(c.profesionalId) === String(profId));
+
+  const modal = document.getElementById('modal-citas-profesional');
+  if (!modal) return;
+  const periodo = window._citasProfPeriodo || 'month';
+
+  const today = new Date();
+  const dayOfWeek = today.getDay();
+  const mon = new Date(today);
+  mon.setDate(today.getDate() - ((dayOfWeek + 6) % 7));
+  const sun = new Date(mon);
+  sun.setDate(mon.getDate() + 6);
+
+  let filtroFecha;
+  if (diaFiltro && diaFiltro.length === 10) {
+    filtroFecha = diaFiltro;
+  } else if (periodo === 'today') {
+    filtroFecha = hoy();
+  } else if (periodo === 'week') {
+    filtroFecha = null;
+  }
+  let citasFiltradas;
+  if (filtroFecha) {
+    citasFiltradas = citasProf.filter(c => c.fecha === filtroFecha);
+  } else if (periodo === 'week') {
+    citasFiltradas = citasProf.filter(c => c.fecha >= mon.toISOString().split('T')[0] && c.fecha <= sun.toISOString().split('T')[0]);
+  } else {
+    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split('T')[0];
+    const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 1).toISOString().split('T')[0];
+    citasFiltradas = citasProf.filter(c => c.fecha >= monthStart && c.fecha < monthEnd);
+  }
+
+  citasFiltradas.sort((a, b) => a.fecha !== b.fecha ? a.fecha.localeCompare(b.fecha) : (a.hora || '').localeCompare(b.hora || ''));
+
+  const agrupadas = {};
+  let totalMonto = 0;
+  for (const c of citasFiltradas) {
+    if (!agrupadas[c.fecha]) agrupadas[c.fecha] = [];
+    agrupadas[c.fecha].push(c);
+    totalMonto += c.monto || 0;
+  }
+
+  document.getElementById('citas-prof-header').innerHTML = `
+    ${avatarHtml(profesional.nombre, profesional.avatar, 40)}
+    <div><p class="text-sm font-semibold" style="color:#1F2937">${profesional.nombre}</p><p class="text-xs" style="color:#6B7280">${profesional.especialidad || '—'}</p></div>
+  `;
+
+  const tabPeriodo = diaFiltro && diaFiltro.length === 10 ? null : periodo;
+  document.querySelectorAll('#tab-cp-today, #tab-cp-week, #tab-cp-month').forEach(b => {
+    if (!b) return;
+    const isActive = (b.id === 'tab-cp-today' && tabPeriodo === 'today') ||
+                     (b.id === 'tab-cp-week' && tabPeriodo === 'week') ||
+                     (b.id === 'tab-cp-month' && (!tabPeriodo || tabPeriodo === 'month'));
+    b.style.background = isActive ? '#1a6b4c' : 'transparent';
+    b.style.color = isActive ? '#fff' : '#6B7280';
+    if (diaFiltro && diaFiltro.length === 10) {
+      document.getElementById('tab-cp-today').style.background = 'transparent';
+      document.getElementById('tab-cp-today').style.color = '#6B7280';
+      document.getElementById('tab-cp-week').style.background = 'transparent';
+      document.getElementById('tab-cp-week').style.color = '#6B7280';
+      document.getElementById('tab-cp-month').style.background = '#1a6b4c';
+      document.getElementById('tab-cp-month').style.color = '#fff';
+    }
+  });
+
+  const elList = document.getElementById('citas-prof-list');
+  const fechas = Object.keys(agrupadas).sort();
+  if (fechas.length === 0) {
+    elList.innerHTML = '<div class="text-center py-8"><i class="bi bi-calendar-check" style="font-size:28px;color:#D1D5DB;display:block;margin-bottom:6px"></i><p class="text-sm" style="color:#9CA3AF">Sin citas en este periodo</p></div>';
+  } else {
+    elList.innerHTML = fechas.map(f => `
+      <div class="mb-3">
+        <p class="text-xs font-semibold" style="color:#6B7280;margin-bottom:4px;padding-left:2px"><i class="bi bi-calendar3" style="margin-right:4px"></i> ${formatearFecha(f)}</p>
+        ${agrupadas[f].map((c, i) => `
+          <div class="flex items-center justify-between p-2 rounded-lg" style="background:#F9FAFB;margin-bottom:2px">
+            <div class="flex items-center gap-2.5">
+              ${avatarHtml(c.clienteNombre, c.clienteAvatar, 26)}
+              <div><p class="text-sm font-medium" style="color:#1F2937">${c.clienteNombre || '—'}</p><p class="text-xs" style="color:#6B7280">${(c.hora || '').slice(0,5)} · ${c.servicioNombre || ''}</p></div>
+            </div>
+            <span class="text-xs font-medium px-2 py-0.5 rounded-full ${c.estado === 'completada' ? 'bg-success/10 text-success' : c.estado === 'cancelada' ? 'bg-error/10 text-error' : 'bg-warning/10 text-warning'}">${c.estado || 'pendiente'}</span>
+          </div>
+        `).join('')}
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('citas-prof-total').innerHTML = `
+    <span style="color:#6B7280;font-size:12px">${citasFiltradas.length} cita${citasFiltradas.length !== 1 ? 's' : ''}</span>
+    <span style="color:#1a6b4c;font-size:13px;font-weight:700">${formatearMoneda(totalMonto)}</span>
+  `;
+
+  modal.showModal();
+}
+
+function cambiarPeriodoCitasProf(periodo) {
+  window._citasProfPeriodo = periodo;
+  abrirModalCitasProfesional(window._citasProfActualId);
+}
+
 function confirmarPersonalizado(titulo, mensaje, tipo, onConfirm, textoBoton) {
   const modal = document.getElementById('modal-confirmar');
   if (!modal) return;
