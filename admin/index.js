@@ -17,8 +17,18 @@ window.appRouter = {
   },
 
   async seedDemoData() {
-    const seeded = await dbLocal.first('configuracion', 'clave', 'seed_done');
-    if (seeded) return;
+    const seedRows = await dbLocal.getAll('configuracion');
+    const hasSeedDone = seedRows.some(c => c.clave === 'seed_done');
+    if (hasSeedDone && seedRows.some(c => c.clave === 'seed_done' && c.valor === 'true')) {
+      // seed_done=true: ya sembrado; pero si las tablas de datos están vacías es un estado
+      // corrupto (p.ej. "Recargar Datos Demo" a medias o import fallido) → re-sembrar
+      const [clientes, citas] = await Promise.all([dbLocal.getAll('clientes'), dbLocal.getAll('citas')]);
+      if (clientes.length > 0 || citas.length > 0) return;
+      await db.configuracion.where('clave').equals('seed_done').delete();
+    } else if (hasSeedDone) {
+      // seed_done=false explícito (botón "Limpiar Datos"): no re-sembrar
+      return;
+    }
 
     const clientes = [
       { nombre: 'María García', telefono: '555-0101', email: 'maria@email.com', direccion: 'Av. Principal 123', notas: 'Cliente frecuente · prefiere los cortes clásicos', avatar: 'assets/avatars/maria.jpg', totalVisitas: 0, totalGastado: 0, creadoEn: new Date().toISOString() },

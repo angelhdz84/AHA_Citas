@@ -95,7 +95,8 @@ window.mod_configuracion = {
       for (const t of ['citas', 'clientes', 'servicios', 'profesionales', 'notificaciones', 'historial']) {
         try { await db[t].clear(); } catch {}
       }
-      await db.configuracion.put({ clave: 'seed_done', valor: 'false' });
+      // Eliminar el gate seed_done (no insertar duplicados) para que seedDemoData() re-siembre
+      await db.configuracion.where('clave').equals('seed_done').delete();
       mostrarToast('bi-arrow-repeat', 'Cargando datos demo...', '', 'alert-info');
       if (typeof appRouter !== 'undefined' && appRouter.seedDemoData) {
         await appRouter.seedDemoData();
