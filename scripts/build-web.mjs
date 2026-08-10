@@ -27,9 +27,17 @@ if (PROD) {
   const indexPath = path.join(OUT, 'index.html');
   let html = fs.readFileSync(indexPath, 'utf8');
   const marker = '<script src="project.config.js"></script>';
-  if (html.includes(marker) && !html.includes('aha-prod.js')) {
+  if (!html.includes(marker)) {
+    console.error('ERROR build-web: marker project.config.js no encontrado en mobile/www/index.html');
+    process.exit(1);
+  }
+  if (!html.includes('aha-prod.js')) {
     html = html.replace(marker, marker + '\n<script src="aha-prod.js"></script>');
     fs.writeFileSync(indexPath, html);
+  }
+  if (!html.includes('aha-prod.js')) {
+    console.error('ERROR build-web: no se pudo inyectar aha-prod.js en mobile/www/index.html');
+    process.exit(1);
   }
 }
 
