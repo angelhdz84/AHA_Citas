@@ -118,12 +118,8 @@ window.mod_configuracion = {
     mostrarToast('bi-archive', 'Generando backup...', 'Comprimiendo datos y multimedia', 'alert-info');
     try {
       const blob = await BackupManager.exportarBackup();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `aha-citas-backup-${hoy()}${BackupManager.EXTENSION}`;
-      a.click();
-      URL.revokeObjectURL(url);
+      const ok = await exportarArchivo(blob, `aha-citas-backup-${hoy()}${BackupManager.EXTENSION}`, 'application/zip');
+      if (!ok) { mostrarToast('bi-exclamation-triangle', 'No se pudo compartir', 'Share no disponible en este dispositivo', 'alert-warning'); return; }
       mostrarToast('bi-download', 'Backup exportado', `aha-citas-backup-${hoy()}.ahabackup`, 'alert-success');
     } catch (e) {
       console.error('Error exportando backup:', e);
