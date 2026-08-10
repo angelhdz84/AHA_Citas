@@ -17,6 +17,8 @@ window.appRouter = {
   },
 
   async seedDemoData() {
+    // APK producción: arranque vacío (build-web inyecta aha-prod.js con esta bandera)
+    if (window.AHA_DISABLE_DEMO_SEED) return;
     const seedRows = await dbLocal.getAll('configuracion');
     const hasSeedDone = seedRows.some(c => c.clave === 'seed_done');
     if (hasSeedDone && seedRows.some(c => c.clave === 'seed_done' && c.valor === 'true')) {

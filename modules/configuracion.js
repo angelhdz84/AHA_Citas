@@ -90,6 +90,10 @@ window.mod_configuracion = {
   },
 
   async recargarDemo() {
+    if (window.AHA_DISABLE_DEMO_SEED) {
+      mostrarToast('bi-ban', 'No disponible', 'Esta versión no incluye datos demo', 'alert-warning');
+      return;
+    }
     cargarBtn('btn-recargar-demo', true);
     try {
       for (const t of ['citas', 'clientes', 'servicios', 'profesionales', 'notificaciones', 'historial']) {
