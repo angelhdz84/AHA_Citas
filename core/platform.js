@@ -23,17 +23,19 @@ async function _shareArchivo(blob, nombre, mime) {
 
 /**
  * Exporta un blob según la plataforma.
- * native → share sheet (WhatsApp/Drive/guardar/imprimir). AbortError = usuario canceló → no-op.
+ * native → share sheet (WhatsApp/Drive/guardar/imprimir). AbortError = usuario canceló → true (no-op).
+ *          Si el share no está disponible/falla → false (NO caer a <a download>: el WebView lo ignora).
  * web   → Blob download clásico.
  * @returns {Promise<boolean>} true si se manejó (aunque el usuario cancele)
  */
 async function exportarArchivo(blob, nombre, mime) {
   if (esNativo()) {
     try {
-      if (await _shareArchivo(blob, nombre, mime)) return true;
+      return await _shareArchivo(blob, nombre, mime);
     } catch (e) {
       if (e && e.name === 'AbortError') return true; // usuario canceló el share
-      console.warn('Share no disponible, usando descarga:', e);
+      console.warn('Share no disponible en APK:', e);
+      return false;
     }
   }
   const url = URL.createObjectURL(blob);
