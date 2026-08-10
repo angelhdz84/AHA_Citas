@@ -22,8 +22,9 @@
 | `mobile/capacitor.config.ts` | appId `com.ahacitas.app`, appName, webDir `www` |
 | `mobile/.gitignore` | Excluye `node_modules/` y `www/` |
 | `mobile/android/` | Proyecto Android generado (`npx cap add android`) — SE COMMITEA |
-| `mobile/android/app/src/main/java/com/ahacitas/app/AhaNativeBridge.kt` | Bridge Kotlin: `imprimirHtml(html)` vía PrintManager |
-| `mobile/android/app/src/main/java/com/ahacitas/app/MainActivity.kt` | Registra `AhaNative` en `bridge.webView` |
+| `mobile/android/app/src/main/java/com/ahacitas/app/AhaNativeBridge.java` | Bridge Java: `imprimirHtml(html)` vía PrintManager (template es Java, NO Kotlin) |
+| `mobile/android/app/src/main/java/com/ahacitas/app/MainActivity.java` | Registra `AhaNative` en `bridge.webView` |
+| `mobile/android/app/src/main/AndroidManifest.xml` | `android:allowBackup="false"` (datos clínica: no subir IndexedDB a Google Cloud) |
 | `mobile/android/app/build.gradle` | signingConfig release desde env vars + versión desde env |
 | `mobile/android/app/src/main/res/values/styles.xml` | Status bar color `#1a6b4c` |
 | `core/platform.js` | `window.AHA_PLATFORM`, `esNativo()`, `exportarArchivo(blob, nombre, mime)` |
@@ -467,66 +468,86 @@ git commit -m "feat(mobile): PDF vía impresión nativa + Excel/share en APK, si
 
 ### Task 6: Bridge nativo `AhaNative` (imprimir HTML)
 
+> **NOTA (aprendizaje T2):** el template de Capacitor 7.6.8 (`npx cap add android`) genera **Java**, no Kotlin: `MainActivity.java` existe y el proyecto NO tiene plugin Kotlin. El bridge se escribe en **Java** para evitar cirugía de build.gradle. (El plan original asumía Kotlin; ver Self-Review.)
+
 **Files:**
-- Create: `mobile/android/app/src/main/java/com/ahacitas/app/AhaNativeBridge.kt`
-- Modify: `mobile/android/app/src/main/java/com/ahacitas/app/MainActivity.kt`
+- Create: `mobile/android/app/src/main/java/com/ahacitas/app/AhaNativeBridge.java`
+- Modify: `mobile/android/app/src/main/java/com/ahacitas/app/MainActivity.java`
+- Modify: `mobile/android/app/src/main/AndroidManifest.xml` (`allowBackup="false"` — privacidad)
 
-- [ ] **Step 1: AhaNativeBridge.kt**
+- [ ] **Step 1: AhaNativeBridge.java**
 
-```kotlin
-package com.ahacitas.app
+```java
+package com.ahacitas.app;
 
-import android.annotation.SuppressLint
-import android.content.Context
-import android.os.Handler
-import android.os.Looper
-import android.print.PrintAttributes
-import android.print.PrintDocumentAdapter
-import android.print.PrintManager
-import android.webkit.JavascriptInterface
-import android.webkit.WebView
-import android.webkit.WebViewClient
+import android.annotation.SuppressLint;
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 
 @SuppressLint("SetJavaScriptEnabled")
-class AhaNativeBridge(private val context: Context) {
+public class AhaNativeBridge {
+
+    private final Context context;
+
+    public AhaNativeBridge(Context context) {
+        this.context = context;
+    }
 
     @JavascriptInterface
-    fun imprimirHtml(html: String) {
-        Handler(Looper.getMainLooper()).post {
-            val web = WebView(context).apply {
-                settings.javaScriptEnabled = true
-                webViewClient = object : WebViewClient() {
-                    override fun onPageFinished(view: WebView, url: String?) {
-                        val pm = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
-                        val jobName = "AHA Citas - Reporte"
-                        val adapter: PrintDocumentAdapter = view.createPrintDocumentAdapter(jobName)
-                        pm.print(jobName, adapter, PrintAttributes.Builder().build())
+    public void imprimirHtml(final String html) {
+        new Handler(Looper.getMainLooper()).post(new Runnable() {
+            @Override
+            public void run() {
+                WebView web = new WebView(context);
+                web.getSettings().setJavaScriptEnabled(true);
+                web.setWebViewClient(new WebViewClient() {
+                    @Override
+                    public void onPageFinished(WebView view, String url) {
+                        String jobName = "AHA Citas - Reporte";
+                        PrintManager pm = (PrintManager) context.getSystemService(Context.PRINT_SERVICE);
+                        PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(jobName);
+                        pm.print(jobName, adapter, new PrintAttributes.Builder().build());
                     }
-                }
-                loadDataWithBaseURL("file:///android_asset/public/", html, "text/html", "UTF-8", null)
+                });
+                web.loadDataWithBaseURL("file:///android_asset/public/", html, "text/html", "UTF-8", null);
             }
-        }
+        });
     }
 }
 ```
 
-- [ ] **Step 2: Registrar en MainActivity.kt**
+- [ ] **Step 2: Registrar en MainActivity.java**
 
-Abrir `mobile/android/app/src/main/java/com/ahacitas/app/MainActivity.kt` (generado por Capacitor) y reemplazar su contenido por:
+Abrir `mobile/android/app/src/main/java/com/ahacitas/app/MainActivity.java` (generado por Capacitor) y reemplazar su contenido por:
 
-```kotlin
-package com.ahacitas.app
+```java
+package com.ahacitas.app;
 
-import android.os.Bundle
-import com.getcapacitor.BridgeActivity
+import android.os.Bundle;
+import com.getcapacitor.BridgeActivity;
 
-class MainActivity : BridgeActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        bridge.webView.addJavascriptInterface(AhaNativeBridge(this), "AhaNative")
+public class MainActivity extends BridgeActivity {
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        bridge.getWebView().addJavascriptInterface(new AhaNativeBridge(this), "AhaNative");
     }
 }
 ```
+
+> ⚠️ Verificar el getter real: en Capacitor 7, `bridge` es campo público; el getter de WebView puede ser `bridge.getWebView()` o `bridge.webView`. Revisar `Bridge.java` de la versión instalada (7.6.8) antes de compilar.
+
+- [ ] **Step 2b: allowBackup="false" (privacidad)**
+
+En `mobile/android/app/src/main/AndroidManifest.xml`, cambiar `android:allowBackup="true"` → `android:allowBackup="false"` en `<application>`. La app guarda datos de pacientes (teléfono/email cifrados) en IndexedDB; sin esto Android Auto Backup los sube a Google Cloud en API 23+.
 
 - [ ] **Step 3: Compilar Android para validar (local, opcional si no hay JDK; en CI se valida)**
 
@@ -1083,4 +1104,5 @@ git push origin main
 - **Spec coverage:** ✅ arquitectura `mobile/` (T1-T2), esquema https (T2, por defecto de Capacitor), exportaciones (T3-T6), demo flag (T7 + T1 inyección), icono/splash/status/safe-areas/L153 (T8-T9), CI + firma (T10-T11), pruebas (T12). Riesgo `<a download>` en WebView → cubierto con `exportarArchivo` (T3-T5).
 - **Placeholders:** sin TBD/TODO; todo paso con código o comando concreto.
 - **Consistencia:** `esNativo()`/`exportarArchivo` definidos en T3 y usados en T4-T5 con misma firma; `AHA_DISABLE_DEMO_SEED` definido en T7 y producido en T1 (`aha-prod.js`) y respetado en T7 guard; `AhaNative.imprimirHtml` definido en T6 y usado en T5 con mismo nombre.
-- **Desviación del spec:** el spec mencionaba plugins Filesystem/Share de Capacitor; el plan los sustituye por Web Share API (`navigator.share`, sin JS wrapper) + bridge Kotlin mínimo para imprimir — más simple y robusto para una app sin bundler. El flujo web queda intacto.
+- **Desviación del spec:** el spec mencionaba plugins Filesystem/Share de Capacitor; el plan los sustituye por Web Share API (`navigator.share`, sin JS wrapper) + bridge nativo mínimo para imprimir — más simple y robusto para una app sin bundler. El flujo web queda intacto.
+- **Aprendizaje T2 (implementado):** el template Capacitor 7.6.8 es **Java** (`MainActivity.java`), no Kotlin. Bridge escrito en Java (sin plugin Kotlin). Se añadió devDep `typescript` a `mobile/package.json` (obligatoria: el CLI de Capacitor no carga `capacitor.config.ts` sin tsc). Se fijó `android:allowBackup="false"` por privacidad de datos de pacientes.
