@@ -391,7 +391,14 @@
     if (esNativo()) {
       const html = this._renderPdfHtml(rows, m);
       if (window.AhaNative && window.AhaNative.imprimirHtml) {
-        window.AhaNative.imprimirHtml(html);
+        try {
+          window.AhaNative.imprimirHtml(html);
+        } catch (e) {
+          console.error('Bridge imprimirHtml falló:', e);
+          const ok = await exportarArchivo(new Blob([html], { type: 'text/html' }), 'reporte-citas-' + hoy() + '.html', 'text/html');
+          if (!ok) { mostrarToast('bi-exclamation-triangle', 'No se pudo compartir', 'Share no disponible en este dispositivo', 'alert-warning'); return; }
+          return;
+        }
         mostrarToast('bi-filetype-pdf', 'Exportar PDF', 'Abriendo diálogo de impresión', 'alert-info');
       } else {
         const ok = await exportarArchivo(new Blob([html], { type: 'text/html' }), 'reporte-citas-' + hoy() + '.html', 'text/html');
