@@ -325,13 +325,8 @@
     return { todas: filtradas, ordenadas: this._ordenar(filtradas), metricas: this._getMetricas(filtradas) };
   },
 
-  async exportarPDF() {
-    const data = await this._getExportData();
-    if (!data) { mostrarToast('bi-exclamation-circle', 'Sin datos', 'No hay citas que coincidan con los filtros', 'alert-warning'); return; }
-    const { ordenadas: rows, metricas: m } = data;
-    const printWin = window.open('', '_blank', 'width=800,height=600');
-    if (!printWin) { mostrarToast('bi-exclamation-triangle', 'Error', 'Permite ventanas emergentes para imprimir', 'alert-error'); return; }
-    printWin.document.write(`<html><head><meta charset="UTF-8"><title>Reporte de Citas</title>
+  _renderPdfHtml(rows, m) {
+    return `<html><head><meta charset="UTF-8"><title>Reporte de Citas</title>
       <style>
         body{font-family:Arial,sans-serif;padding:20px;color:#333;font-size:12px}
         h1{font-size:20px;margin:0 0 2px;color:#1a6b4c}
@@ -386,7 +381,28 @@
         </tr>`).join('')}
       </tbody></table>
       <div class="footer">AHA Citas · Reporte generado automáticamente</div>
-      </body></html>`);
+      </body></html>`;
+  },
+
+  async exportarPDF() {
+    const data = await this._getExportData();
+    if (!data) { mostrarToast('bi-exclamation-circle', 'Sin datos', 'No hay citas que coincidan con los filtros', 'alert-warning'); return; }
+    const { ordenadas: rows, metricas: m } = data;
+    if (esNativo()) {
+      const html = this._renderPdfHtml(rows, m);
+      if (window.AhaNative && window.AhaNative.imprimirHtml) {
+        window.AhaNative.imprimirHtml(html);
+        mostrarToast('bi-filetype-pdf', 'Exportar PDF', 'Abriendo diálogo de impresión', 'alert-info');
+      } else {
+        const ok = await exportarArchivo(new Blob([html], { type: 'text/html' }), 'reporte-citas-' + hoy() + '.html', 'text/html');
+        if (!ok) { mostrarToast('bi-exclamation-triangle', 'No se pudo compartir', 'Share no disponible en este dispositivo', 'alert-warning'); return; }
+        mostrarToast('bi-filetype-pdf', 'Exportar PDF', 'Compartiendo reporte', 'alert-info');
+      }
+      return;
+    }
+    const printWin = window.open('', '_blank', 'width=800,height=600');
+    if (!printWin) { mostrarToast('bi-exclamation-triangle', 'Error', 'Permite ventanas emergentes para imprimir', 'alert-error'); return; }
+    printWin.document.write(this._renderPdfHtml(rows, m));
     printWin.document.close();
     printWin.focus();
     setTimeout(() => { try { printWin.print(); } catch {}; }, 500);
@@ -450,10 +466,8 @@
       '</table>';
     const html = '<html><head><meta charset="UTF-8"><title>Reporte Citas</title></head><body>' + tablaHtml + '</body></html>';
     const blob = new Blob([html], { type: 'application/vnd.ms-excel' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'reporte-citas-' + hoy() + '.xls'; a.click();
-    URL.revokeObjectURL(url);
+    const ok = await exportarArchivo(blob, 'reporte-citas-' + hoy() + '.xls', 'application/vnd.ms-excel');
+    if (!ok) { mostrarToast('bi-exclamation-triangle', 'No se pudo compartir', 'Share no disponible en este dispositivo', 'alert-warning'); return; }
     mostrarToast('bi-file-earmark-excel', 'Excel exportado', 'reporte-citas-' + hoy() + '.xls', 'alert-success');
   },
 
