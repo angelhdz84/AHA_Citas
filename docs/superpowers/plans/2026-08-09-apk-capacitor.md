@@ -316,7 +316,8 @@ Reemplazar el cuerpo de `exportarDatos()` (líneas ~117-132) por:
     mostrarToast('bi-archive', 'Generando backup...', 'Comprimiendo datos y multimedia', 'alert-info');
     try {
       const blob = await BackupManager.exportarBackup();
-      await exportarArchivo(blob, `aha-citas-backup-${hoy()}${BackupManager.EXTENSION}`, 'application/zip');
+      const ok = await exportarArchivo(blob, `aha-citas-backup-${hoy()}${BackupManager.EXTENSION}`, 'application/zip');
+      if (!ok) { mostrarToast('bi-exclamation-triangle', 'No se pudo compartir', 'Share no disponible en este dispositivo', 'alert-warning'); return; }
       mostrarToast('bi-download', 'Backup exportado', `aha-citas-backup-${hoy()}.ahabackup`, 'alert-success');
     } catch (e) {
       console.error('Error exportando backup:', e);
@@ -425,7 +426,8 @@ Reemplazar el cuerpo de `exportarPDF()` (líneas ~328-394) por:
         window.AhaNative.imprimirHtml(html);
         mostrarToast('bi-filetype-pdf', 'Exportar PDF', 'Abriendo diálogo de impresión', 'alert-info');
       } else {
-        await exportarArchivo(new Blob([html], { type: 'text/html' }), 'reporte-citas-' + hoy() + '.html', 'text/html');
+        const ok = await exportarArchivo(new Blob([html], { type: 'text/html' }), 'reporte-citas-' + hoy() + '.html', 'text/html');
+        if (!ok) { mostrarToast('bi-exclamation-triangle', 'No se pudo compartir', 'Share no disponible en este dispositivo', 'alert-warning'); return; }
         mostrarToast('bi-filetype-pdf', 'Exportar PDF', 'Compartiendo reporte', 'alert-info');
       }
       return;
@@ -447,7 +449,8 @@ Reemplazar el bloque final de `exportarExcel()` (líneas ~451-457) — la constr
 ```js
     const html = '<html><head><meta charset="UTF-8"><title>Reporte Citas</title></head><body>' + tablaHtml + '</body></html>';
     const blob = new Blob([html], { type: 'application/vnd.ms-excel' });
-    await exportarArchivo(blob, 'reporte-citas-' + hoy() + '.xls', 'application/vnd.ms-excel');
+    const ok = await exportarArchivo(blob, 'reporte-citas-' + hoy() + '.xls', 'application/vnd.ms-excel');
+    if (!ok) { mostrarToast('bi-exclamation-triangle', 'No se pudo compartir', 'Share no disponible en este dispositivo', 'alert-warning'); return; }
     mostrarToast('bi-file-earmark-excel', 'Excel exportado', 'reporte-citas-' + hoy() + '.xls', 'alert-success');
 ```
 
