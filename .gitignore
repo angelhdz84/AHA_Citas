@@ -3,3 +3,5 @@ _analyze*.js
 _list_dirs.js
 *.bak
 *.tmp
+# Artefactos de release local (keystore + APK) — NO subir a GitHub
+_release/

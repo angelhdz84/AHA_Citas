@@ -89,7 +89,7 @@
 
 ## Sin tooling (importante)
 - NO hay package.json, build, test, lint ni CI para la **app web**. La app corre directo desde `file://` — la verificación es abrir `index.html` en el navegador y probar manualmente
-- **SÍ hay CI para el APK**: `.github/workflows/build-apk.yml` + `generate-keystore.yml` (GitHub Actions) — build firmado con secrets (`ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`). Requiere JDK 21. Copia del keystore en `C:\Users\Angel\AHA_Citas_Keystore_Backup\` (NO en el repo)
+- **SÍ hay CI para el APK**: `.github/workflows/build-apk.yml` + `generate-keystore.yml` (GitHub Actions) — build firmado con secrets (`ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`). Requiere JDK 21. Copia del keystore en `_release/` (ignorada por git — NO sube a GitHub)
 - `syncData()` en app.js y el indicador Online/Offline son **cosméticos** (`pendingSync` siempre 0, `syncData` es no-op) — no hay sync real
 - `scripts/descargar-libs.ps1` regenera los vendor libs en assets/ (requiere red; no tocar los libs a mano)
 

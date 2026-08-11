@@ -1,4 +1,4 @@
-# Especificación Técnica: AHA Citas
+﻿# Especificación Técnica: AHA Citas
 
 ## 🎯 Descripción
 Agenda de Citas offline para negocios de servicios (spas, clínicas, barberías, consultorios). App 100% offline-first que permite registrar clientes, agendar citas, gestionar servicios y profesionales, generar reportes, exportar backup/restore con formato ZIP (.ahabackup). Incluye búsqueda inteligente con IA Jutia Lite.
@@ -282,6 +282,7 @@ pm ci → AHA_PROD=1 node scripts/build-web.mjs (o demo si include_demo=1) → a
 px cap sync android → ./gradlew assembleRelease con secrets → artefacto ha-citas-apk/app-release.apk → release en GitHub si tag *
 - .github/workflows/generate-keystore.yml — bootstrap único: genera release.jks + credenciales.txt + keystore.b64, sube artefacto privado
 - Secrets requeridos: ANDROID_KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
+- Artefactos locales en _release/ (ignorada por git): release.jks, keystore.b64, credenciales.txt, APK firmado (ej. aha-citas-1.0.0.apk)
 - **Gotchas CI**: chmod +x gradlew (wrapper de Windows pierde bit ejecución en Linux); JDK 21 no 17
 
 ### Estado
