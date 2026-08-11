@@ -2,12 +2,12 @@ package com.ahacitas.app;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.media.ImageFormat;
 import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
+import android.print.PageRange;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
@@ -45,7 +45,7 @@ public class AhaNativeBridge {
                                 originalAdapter.onLayout(oldAttributes, newAttributes, cancellationSignal, callback, extras);
                             }
                             @Override
-                            public void onWrite(ImageFormat[] pages, ParcelFileDescriptor destination, CancellationSignal cancellationSignal, PrintDocumentAdapter.WriteResultCallback callback) {
+                            public void onWrite(PageRange[] pages, ParcelFileDescriptor destination, CancellationSignal cancellationSignal, PrintDocumentAdapter.WriteResultCallback callback) {
                                 originalAdapter.onWrite(pages, destination, cancellationSignal, callback);
                             }
                             @Override
