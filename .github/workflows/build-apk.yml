@@ -75,7 +75,9 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           BUILD_VERSION_NAME: ${{ github.event.inputs.version_name || '1.0.0' }}
           BUILD_VERSION_CODE: ${{ github.run_number }}
-        run: ./gradlew assembleRelease
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleRelease
       - name: Subir APK
         uses: actions/upload-artifact@v4
         with:
