@@ -134,8 +134,18 @@ function splash(w, h) {
   return png(w, h, rgba);
 }
 
+// Fondo adaptativo: verde sólido 1024 para mipmap ic_launcher_background.
+function fondo(size) {
+  const rgba = Buffer.alloc(size * size * 4);
+  for (let i = 0; i < size * size; i++) {
+    rgba[i * 4] = GREEN[0]; rgba[i * 4 + 1] = GREEN[1]; rgba[i * 4 + 2] = GREEN[2]; rgba[i * 4 + 3] = 255;
+  }
+  return png(size, size, rgba);
+}
+
 fs.writeFileSync(path.join(OUT, 'icon-only.png'), icono(1024));
 fs.writeFileSync(path.join(OUT, 'icon-foreground.png'), icono(1024));
+fs.writeFileSync(path.join(OUT, 'icon-background.png'), fondo(1024));
 fs.writeFileSync(path.join(OUT, 'splash.png'), splash(2732, 2732));
 fs.writeFileSync(path.join(OUT, 'splash-dark.png'), splash(2732, 2732));
-console.log('Icono/splash generados en mobile/assets/');
+console.log('Icono/splash/fondo generados en mobile/assets/');
