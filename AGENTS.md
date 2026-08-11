@@ -54,6 +54,9 @@
 13. **Color contrast**: Texto secundario usa `#4B5563` (no `#6B7280` — fallaba WCAG AA 4.5:1). Placeholder/captions usan `#6B7280`. Iconos decorativos pueden usar `#9CA3AF`.
 14. **Labels de formularios**: Usar `<label for="inputId">` con `for` apuntando al `<input>` — etiqueta envolvente (implicita) no funciona siempre en auditores de accesibilidad.
 15. **Viewport meta**: NO usar `user-scalable=no` — rompe WCAG (zoom deshabilitado).
+16. **JDK para Capacitor 7.x**: El build de APK requiere **JDK 21**, NO 17 — `capacitor-android` compila con source 21 ("invalid source release: 21"). En CI usar `setup-java` con `java-version: '21'` (ambos workflows).
+17. **`./gradlew: Permission denied` en CI Linux**: El wrapper commiteado desde Windows pierde el bit de ejecución. Añadir `chmod +x ./gradlew` antes de `./gradlew assembleRelease`.
+18. **`PrintDocumentAdapter.onWrite` firma**: El primer parámetro es `PageRange[]` (`android.print.PageRange`), NO `android.media.ImageFormat` — error clásico de compilación en `AhaNativeBridge.java`.
 
 ## Design System
 - **Paleta**: primary #1a6b4c (Forest Clinic), sidebar #1E293B, content bg #F5F7FA, card bg #FFFFFF
@@ -82,10 +85,11 @@
 - Import: Reemplazar (clear + bulkAdd), no fusionar. Usa `confirmarPersonalizado()` callback pattern (no Promise)
 - Avatares en backup: se leen via `fetch()` como ArrayBuffer y se guardan en ZIP. En import, se restauran como Object URLs (file://) o rutas reales (Neutralino)
 - PDF: avatar rutas relativas resuelven desde ventana hija (hereda origen en file://). Excel: avatares convertidos a base64 Data URIs (Blob download no resuelve rutas relativas)
-- Neutralino migration: file save/open dialogs reemplazarán Blob downloads; avatares se escribirán al filesystem real
+- **Móvil (Capacitor APK)**: la migración es a Capacitor (no Neutralino) — `mobile/` wrapper + `scripts/build-web.mjs` staging. En APK, `exportarArchivo()` (core/platform.js) usa Web Share API (`navigator.share`), NO `<a download>` (el WebView lo ignora). `AbortError` = usuario canceló → no-op true
 
 ## Sin tooling (importante)
-- NO hay package.json, build, test, lint ni CI. La app corre directo desde `file://` — la verificación es abrir `index.html` en el navegador y probar manualmente
+- NO hay package.json, build, test, lint ni CI para la **app web**. La app corre directo desde `file://` — la verificación es abrir `index.html` en el navegador y probar manualmente
+- **SÍ hay CI para el APK**: `.github/workflows/build-apk.yml` + `generate-keystore.yml` (GitHub Actions) — build firmado con secrets (`ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`). Requiere JDK 21. Copia del keystore en `C:\Users\Angel\AHA_Citas_Keystore_Backup\` (NO en el repo)
 - `syncData()` en app.js y el indicador Online/Offline son **cosméticos** (`pendingSync` siempre 0, `syncData` es no-op) — no hay sync real
 - `scripts/descargar-libs.ps1` regenera los vendor libs en assets/ (requiere red; no tocar los libs a mano)
 
@@ -102,5 +106,13 @@
 - `modules/*.js` — 9 módulos (dashboard, clientes, citas, servicios, profesionales, reportes, configuracion, notificaciones, ia-jutia)
 - `project.config.js` — Config: tema, cifrado, tablas DB, módulos activos
 - `scripts/descargar-libs.ps1` — Descarga todas las libs a assets/
+- `scripts/build-web.mjs` — Copia la app a `mobile/www`; con `AHA_PROD=1` inyecta `aha-prod.js` (demo off)
+- `scripts/generar-icono.mjs` — Genera icono/splash PNG Forest Clinic en `mobile/assets/`
+- `core/platform.js` — `esNativo()`/`exportarArchivo()`: share sheet en APK, Blob download en web
+- `mobile/` — Wrapper Capacitor (package.json, capacitor.config.ts, android/); `mobile/www/` = staging (NO se commitea)
+- `mobile/android/app/build.gradle` — Firma release desde env + versión parametrizable
+- `mobile/android/app/src/main/java/com/ahacitas/app/MainActivity.java` — Bridge `AhaNative.imprimirHtml` (impresión nativa)
+- `.github/workflows/build-apk.yml` — Build APK firmado (JDK 21, secrets)
+- `.github/workflows/generate-keystore.yml` — Bootstrap keystore (una vez)
 - `docs/DESIGN.md` — Design system tokens completos
 - `specs/aha-citas.md` — Spec funcional (codificación UTF-8 corrupta)

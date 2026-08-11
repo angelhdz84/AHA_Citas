@@ -234,3 +234,64 @@ modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'con
 - [x] Backup/Restore: .ahabackup ZIP con datos + avatares (JSZip)
 - [x] PDF: avatares visibles como columna en reportes
 - [x] Excel: avatares embebidos como base64 Data URIs
+
+## ?? Aplicaci�n M�vil (Capacitor APK)
+
+### Stack m�vil
+- Wrapper **Capacitor 7.6.8** en mobile/ (package.json, capacitor.config.ts, android/) — appId com.ahacitas.app, webDir www
+- mobile/www/ es staging generado por scripts/build-web.mjs (NO se commitea)
+- Template Java (MainActivity.java), NO Kotlin
+- minSdk 23 / targetSdk 35 / compileSdk 35 (variables.gradle); **JDK 21 obligatorio** (Capacitor 7.x compila source 21)
+- ndroid:allowBackup="false" por privacidad de datos de pacientes
+
+### Build web a APK
+1. 
+ode scripts/build-web.mjs — copia app a mobile/www; con AHA_PROD=1 inyecta ha-prod.js (window.AHA_DISABLE_DEMO_SEED=true → arranque vacío sin seed demo)
+2. 
+px cap sync android — sincroniza www a android/app/src/main/assets/public
+3. ./gradlew assembleRelease (en mobile/android) — firma desde env vars si existen
+
+### Firma y versión (build.gradle)
+- signingConfigs.release: se arma desde KEYSTORE_BASE64 (base64 del .jks), KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD (env vars de CI)
+- ersionCode = BUILD_VERSION_CODE, ersionName = BUILD_VERSION_NAME (env); fallback 1 / "1.0.0"
+- Sin env vars → release queda sin firmar (inofensivo, pp-release-unsigned.apk)
+
+### Exportaciones nativas (core/platform.js)
+- esNativo() — true si window.Capacitor.isNativePlatform()
+- exportarArchivo(blob, nombre, mime):
+  - **APK**: Web Share API (
+avigator.share con File) — share sheet Android (WhatsApp/Drive/guardar/imprimir). AbortError = usuario canceló → no-op true. Sin plugins Capacitor.
+  - **Web**: Blob download clásico (<a download>)
+- Backup (.ahabackup), PDF (imprime en ventana) y Excel (.xls) usan exportarArchivo
+
+### Impresión nativa (bridge Java)
+- AhaNativeBridge.imprimirHtml(html) en MainActivity.java — crea WebView invisible, renderiza HTML y lanza PrintManager (diálogo imprimir Android)
+- Firma onWrite usa PageRange[] (android.print.PageRange), NO ImageFormat (error clásico de compilación)
+- Invocado desde JS: window.AhaNative?.imprimirHtml(html) si existe
+
+### Iconos y status bar
+- scripts/generar-icono.mjs — genera PNGs Forest Clinic (icono 1024, splash 2732, foreground/background) en mobile/assets/
+- mobile/assets/*.png son fuente; cap sync/Android resources los usan
+- Status bar: ndroid:statusBarColor (verde primario) en themes.xml; bottom-nav y FAB con safe-area (env(safe-area-inset-bottom, 8px))
+
+### CI (GitHub Actions)
+- .github/workflows/build-apk.yml — workflow_dispatch (include_demo 0/1, version_name) + push de tags *:
+  1. build-web: 
+pm ci → AHA_PROD=1 node scripts/build-web.mjs (o demo si include_demo=1) → artefacto www
+  2. android: descarga www → setup-java 21 → 
+px cap sync android → ./gradlew assembleRelease con secrets → artefacto ha-citas-apk/app-release.apk → release en GitHub si tag *
+- .github/workflows/generate-keystore.yml — bootstrap único: genera release.jks + credenciales.txt + keystore.b64, sube artefacto privado
+- Secrets requeridos: ANDROID_KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
+- **Gotchas CI**: chmod +x gradlew (wrapper de Windows pierde bit ejecución en Linux); JDK 21 no 17
+
+### Estado
+- [x] Build web a www (scripts/build-web.mjs + AHA_PROD)
+- [x] Wrapper Capacitor (mobile/, cap add android)
+- [x] exportarArchivo/esNativo en core/platform.js
+- [x] Backup/PDF/Excel nativos (share sheet en APK)
+- [x] Bridge AhaNative.imprimirHtml (Java)
+- [x] AHA_DISABLE_DEMO_SEED (arranque vacío en prod)
+- [x] Icono/splash Forest Clinic + status bar
+- [x] Safe areas (bottom-nav/FAB)
+- [x] Firma release + versión parametrizable (build.gradle)
+- [x] CI build-apk.yml + generate-keystore.yml (build firmado verificado)
