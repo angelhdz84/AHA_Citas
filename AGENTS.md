@@ -31,6 +31,11 @@
 - `assets/` — CSS, JS libs, fonts descargados localmente
 - `assets/avatars/` — 10 avatares: 7 de clientes (maria, juan, ana, carlos, laura, pedro, roberto) + 3 de profesionales (ana-perez, carlos-gomez, laura-diaz)
 - `scripts/descargar-libs.ps1/.bat` — descarga vendor libs a assets/ (NOTA: jszip.min.js NO está en el script, se vendorea manualmente)
+- `mobile/` — wrapper Capacitor para APK Android (package.json, capacitor.config.ts, android/); `mobile/www/` es staging generado por `scripts/build-web.mjs` (NO se commitea)
+- `scripts/build-web.mjs` — copia la app a mobile/www; con `AHA_PROD=1` inyecta `aha-prod.js` (window.AHA_DISABLE_DEMO_SEED=true → arranque vacío)
+- `scripts/generar-icono.mjs` — genera icono/splash PNG Forest Clinic (node, sin deps)
+- `core/platform.js` — esNativo()/exportarArchivo(): share sheet en APK, Blob download en web
+- `.github/workflows/build-apk.yml` — build APK firmado en GitHub Actions (keystore en secrets)
 - `specs/aha-citas.md` — spec funcional (codificación corrupta UTF-8, leer con cuidado)
 
 ## Bugs Clave (prevenciones)
