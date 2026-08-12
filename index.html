@@ -188,6 +188,27 @@
     @media (max-width:640px) { .mini-cal { font-size:11px; } }
     .sk-chart { height:260px; width:100%; border-radius:0.75rem; }
     .sk-progress { height:0.75rem; width:100%; border-radius:9999px; }
+
+    /* === MOBILE UX REFINEMENTS (<=1023px) === */
+    @media (max-width: 1023px) {
+      /* E: Header compacto */
+      header { padding: 10px 12px !important; }
+      .status-indicator { display: none; }
+      .sync-btn { display: none; }
+
+      /* E: Main content padding y espacio inferior para bottom-nav */
+      main { padding: 16px; }
+      .content-wrap { padding-bottom: 96px; }
+
+      /* D: Touch targets */
+      .btn-ds { height: 46px; }
+      .btn-ds-sm { height: 40px; padding: 0 18px; }
+      .btn-action-primary { height: 40px; padding: 0 22px; }
+      .btn-action-icon { width: 42px; height: 42px; }
+      .noti-tab { padding: 10px 12px; }
+      .custom-select-option { padding: 12px 10px; }
+      .nav-item { padding: 12px 16px; }
+    }
   </style>
 </head>
 <body class="bg-base-100 text-base-content min-h-screen">
@@ -239,7 +260,7 @@
     <div class="fixed inset-0 bg-black/50 z-30 lg:hidden" x-show="drawerOpen" @click="toggleDrawer" x-transition:enter="opacity-0 transition-opacity duration-200" x-transition:leave="opacity-0 transition-opacity duration-200"></div>
 
     <!-- MAIN CONTENT -->
-    <div class="flex-1 flex flex-col min-w-0 pb-16 lg:pb-0">
+    <div class="flex-1 flex flex-col min-w-0 pb-16 lg:pb-0 content-wrap">
       <!-- HEADER -->
       <header class="bg-white border-b border-gray-100 px-6 py-3 flex items-center gap-4 shrink-0 lg:pl-6" style="padding-left:16px">
         <button class="text-gray-500 hover:text-gray-700 lg:hidden" @click="toggleDrawer" aria-label="Menú">
@@ -248,17 +269,17 @@
         <div class="flex-1 flex items-center gap-3">
           <h2 class="text-sm font-semibold text-gray-700" x-text="moduloLabels[modulo] || modulo"></h2>
           <template x-if="!offline">
-            <span class="inline-flex items-center gap-1.5 text-xs font-medium" style="color:#10B981">
+            <span class="status-indicator inline-flex items-center gap-1.5 text-xs font-medium" style="color:#10B981">
               <span class="w-2 h-2 rounded-full inline-block" style="background:#10B981;animation:pulse-dot 2s ease-in-out infinite"></span> En vivo
             </span>
           </template>
           <template x-if="offline">
-            <span class="inline-flex items-center gap-1.5 text-xs font-medium" style="color:#F59E0B">
+            <span class="status-indicator inline-flex items-center gap-1.5 text-xs font-medium" style="color:#F59E0B">
               <span class="w-2 h-2 rounded-full inline-block" style="background:#F59E0B"></span> Sin conexión
             </span>
           </template>
         </div>
-        <button class="text-gray-400 hover:text-gray-600 text-lg" @click="syncData" x-show="!offline && pendingSync > 0" aria-label="Sincronizar">
+        <button class="sync-btn text-gray-400 hover:text-gray-600 text-lg" @click="syncData" x-show="!offline && pendingSync > 0" aria-label="Sincronizar">
           <i class="bi bi-arrow-repeat" :class="{'animate-spin': syncing}"></i>
         </button>
       </header>
