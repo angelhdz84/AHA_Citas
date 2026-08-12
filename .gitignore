@@ -5,3 +5,5 @@ _list_dirs.js
 *.tmp
 # Artefactos de release local (keystore + APK) — NO subir a GitHub
 _release/
+
+.superpowers/
