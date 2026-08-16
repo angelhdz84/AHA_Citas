@@ -456,6 +456,7 @@ window.mod_citas = {
           this.cambiarPeriodo(dx < 0 ? 1 : -1);
         }
       }, { passive: true });
+      cal.addEventListener('touchcancel', () => { swiping = false; }, { passive: true });
     }
   },
 
