@@ -11,7 +11,7 @@ window.mod_dashboard = {
       <div class="space-y-6">
         <div class="flex items-center justify-between mb-2">
           <h2 class="text-lg font-semibold" style="color:#1F2937"><i class="bi bi-speedometer2" style="color:#1a6b4c;margin-right:8px"></i> Dashboard</h2>
-          <div class="flex items-center gap-2">
+          <div class="dashboard-actions flex flex-wrap items-center gap-2">
             <button class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all hover:-translate-y-0.5" style="background:rgba(26,107,76,0.1);color:#1a6b4c;border:none;font-family:inherit;cursor:pointer" onclick="window.accionPendiente='nuevaCita'; navegarA('citas')"><i class="bi bi-plus-circle"></i> Nueva Cita</button>
             <button class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all hover:-translate-y-0.5" style="background:rgba(139,92,246,0.1);color:#8B5CF6;border:none;font-family:inherit;cursor:pointer" onclick="window.accionPendiente='nuevoCliente'; navegarA('clientes')"><i class="bi bi-person-plus"></i> Nuevo Cliente</button>
             <button class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all hover:-translate-y-0.5" style="background:rgba(16,185,129,0.1);color:#10B981;border:none;font-family:inherit;cursor:pointer" onclick="navegarA('reportes')"><i class="bi bi-file-text"></i> Reporte</button>
@@ -19,7 +19,7 @@ window.mod_dashboard = {
           </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
           <div class="card-ds p-5">
             <div class="flex items-center justify-between mb-1">
               <span class="kpi-label">Citas Hoy</span>
