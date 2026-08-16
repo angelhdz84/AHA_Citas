@@ -192,8 +192,9 @@
     /* === MOBILE UX REFINEMENTS (<=1023px) === */
     @media (max-width: 1023px) {
       /* E: Header compacto */
-      header { padding: 10px 12px !important; }
-      header > button:first-child i { font-size: 20px; }
+      header { padding: 8px 12px !important; }
+      header > button:first-child { display: flex; align-items: center; justify-content: center; height: 28px; }
+      header > button:first-child i { font-size: 20px; line-height: 1; }
       .status-indicator { display: none; }
       .sync-btn { display: none; }
 
