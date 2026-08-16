@@ -27,7 +27,7 @@ window.mod_citas = {
             </div>
             <button class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors" style="color:#4B5563;background:#F3F4F6" onclick="window.mod_citas.cambiarPeriodo(1)"><i class="bi bi-chevron-right"></i></button>
           </div>
-          <div class="grid grid-cols-7 gap-1 text-center text-xs mb-2">
+          <div class="cal-header-dias grid grid-cols-7 gap-1 text-center text-xs mb-2">
             ${diasSemana().map((d) => `<div class="font-medium py-1" style="color:#4B5563">${d.slice(0, 3)}</div>`).join('')}
           </div>
           <div class="grid grid-cols-7 gap-1 mb-4" id="calendario-dias">
@@ -436,6 +436,26 @@ window.mod_citas = {
     if (window.accionPendiente === 'nuevaCita') {
       window.accionPendiente = null;
       this.nuevaCita();
+    }
+
+    // Swipe horizontal en el calendario (móvil)
+    const cal = document.getElementById('calendario-dias');
+    if (cal) {
+      let sx = 0, sy = 0, swiping = false;
+      cal.addEventListener('touchstart', (e) => {
+        const t = e.touches[0];
+        sx = t.clientX; sy = t.clientY; swiping = true;
+      }, { passive: true });
+      cal.addEventListener('touchend', (e) => {
+        if (!swiping) return;
+        swiping = false;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - sx;
+        const dy = t.clientY - sy;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+          this.cambiarPeriodo(dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
     }
   },
 
