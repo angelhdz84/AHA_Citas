@@ -247,13 +247,54 @@
       #calendario-dias button { min-height: 44px; }
       .cal-dot { width: 8px !important; height: 8px !important; }
       .cal-header-dias { font-size: 10px; }
+
+      /* A: Header calendario citas — wrap para pantallas angostas (<360px) */
+      .cal-header-row { flex-wrap: wrap; row-gap: 8px; }
+      .cal-header-center { flex: 0 1 auto; justify-content: center; min-width: 0; }
+      @media (max-width: 350px) {
+        .cal-header-row > .cal-header-center { order: 3; flex-basis: 100%; }
+      }
+
+      /* Mini calendario dashboard — vista Mes no desborda en móvil */
+      .mini-cal { table-layout: fixed; width: 100%; }
+      .mini-cal th, .mini-cal td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+      /* Menu Más (bottom sheet) */
+      .menu-mas-overlay {
+        position: fixed; inset: 0; z-index: 60;
+        background: rgba(0,0,0,0.4);
+        display: flex; align-items: flex-end;
+      }
+      .menu-mas-sheet {
+        width: 100%;
+        background: hsl(var(--b1));
+        border-radius: 16px 16px 0 0;
+        padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+        box-shadow: 0 -6px 24px rgba(0,0,0,0.12);
+        animation: slide-up 0.2s ease-out;
+      }
+      .menu-mas-header {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 14px 16px 4px;
+      }
+      .menu-mas-item {
+        display: flex; flex-direction: column; align-items: center; gap: 6px;
+        padding: 14px 8px; border-radius: 12px; border: 1px solid #E5E7EB;
+        background: #fff; color: #4B5563;
+        font-size: 12px; font-weight: 500; min-height: 64px;
+        font-family: inherit; cursor: pointer;
+      }
+      .menu-mas-item i { font-size: 20px; color: #1a6b4c; }
+      .menu-mas-item.active { background: rgba(26,107,76,0.08); border-color: #1a6b4c; color: #1a6b4c; }
+      @keyframes slide-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
     }
   </style>
 </head>
 <body class="bg-base-100 text-base-content min-h-screen">
   <div id="app" x-data="appShell()" x-init="init()" class="min-h-screen flex">
     <!-- SIDEBAR -->
-    <aside class="fixed inset-y-0 left-0 z-40 sidebar transform -translate-x-full transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:z-auto" :class="{'translate-x-0': drawerOpen}">
+    <!-- FIX hamburguesa: -translate-x-full movida al binding condicional. En Tailwind v2 pre-compilado, -translate-x-full (orden CSS posterior a translate-x-0) ganaba SIEMPRE la variable --tw-translate-x, dejando el drawer fuera de pantalla aunque Alpine añadiera translate-x-0. Ahora solo una de las dos clases está presente a la vez. -->
+    <aside class="fixed inset-y-0 left-0 z-40 sidebar transform transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:z-auto" :class="drawerOpen ? 'translate-x-0' : '-translate-x-full'">
       <div class="sidebar-header">
         <i class="bi bi-calendar-check logo-icon"></i>
         <span class="logo-text">AHA Citas</span>
@@ -328,7 +369,7 @@
         <div x-html="contenido" class="module-enter"></div>
       </main>
 
-      <!-- BOTTOM NAV (mobile) — inside #app for Alpine scope -->
+<!-- BOTTOM NAV (mobile) — inside #app for Alpine scope -->
       <div class="bottom-nav">
         <button type="button" class="bottom-nav-item" :class="modulo === 'dashboard' ? 'active' : ''" @click="navegar('dashboard')">
           <i class="bi bi-grid-fill"></i> Inicio
@@ -342,15 +383,43 @@
         <button type="button" class="bottom-nav-item" :class="modulo === 'reportes' ? 'active' : ''" @click="navegar('reportes')">
           <i class="bi bi-bar-chart-fill"></i> Reportes
         </button>
-        <button type="button" class="bottom-nav-item" :class="modulo === 'configuracion' ? 'active' : ''" @click="navegar('configuracion')">
-          <i class="bi bi-gear-fill"></i> Config
+        <button type="button" class="bottom-nav-item" :class="['servicios','profesionales','notificaciones','ia-jutia','configuracion'].includes(modulo) ? 'active' : ''" @click="menuMasAbierto = true">
+          <i class="bi bi-grid-3x3-gap-fill"></i> Más
         </button>
       </div>
-    </div>
-  </div>
 
-  <!-- FAB (mobile) — inside #app for Alpine scope -->
-  <button class="fab" aria-label="Agregar nuevo" x-show="['citas','clientes','servicios','profesionales'].includes(modulo)" @click="
+      <!-- MENU MAS (mobile) — módulos restantes que no caben en el bottom-nav -->
+      <div class="menu-mas-overlay" x-show="menuMasAbierto" @click.self="menuMasAbierto = false" x-cloak>
+        <div class="menu-mas-sheet">
+          <div class="menu-mas-header">
+            <span class="text-sm font-semibold" style="color:#1F2937">Todos los módulos</span>
+            <button class="btn btn-sm btn-circle btn-ghost" @click="menuMasAbierto = false" aria-label="Cerrar menú">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-3 p-4">
+            <button type="button" class="menu-mas-item" :class="modulo === 'servicios' ? 'active' : ''" @click="navegar('servicios')">
+              <i class="bi bi-tags-fill"></i> Servicios
+            </button>
+            <button type="button" class="menu-mas-item" :class="modulo === 'profesionales' ? 'active' : ''" @click="navegar('profesionales')">
+              <i class="bi bi-person-badge-fill"></i> Profesionales
+            </button>
+            <button type="button" class="menu-mas-item" :class="modulo === 'notificaciones' ? 'active' : ''" @click="navegar('notificaciones')">
+              <i class="bi bi-bell-fill"></i> Notificaciones
+            </button>
+            <button type="button" class="menu-mas-item" :class="modulo === 'ia-jutia' ? 'active' : ''" @click="navegar('ia-jutia')">
+              <i class="bi bi-robot"></i> IA Jutia
+            </button>
+            <button type="button" class="menu-mas-item" :class="modulo === 'configuracion' ? 'active' : ''" @click="navegar('configuracion')">
+              <i class="bi bi-gear-fill"></i> Configuración
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FAB (mobile) — DENTRO de #app para que Alpine procese x-show y @click -->
+    <button class="fab" aria-label="Agregar nuevo" x-show="['citas','clientes','servicios','profesionales'].includes(modulo)" @click="
     if(modulo==='citas') window.mod_citas?.nuevaCita();
     else if(modulo==='clientes') window.mod_clientes?.nuevoCliente();
     else if(modulo==='servicios') window.mod_servicios?.nuevo();

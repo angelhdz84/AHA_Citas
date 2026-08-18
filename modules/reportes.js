@@ -159,13 +159,19 @@
             <label for="filtro-hasta" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Hasta</label>
             <span class="text-xs" style="color:#9CA3AF">a</span>
             <input type="date" id="filtro-hasta" class="input-ds" style="height:36px;font-size:12px;padding:0 10px" value="${this.filtroHasta}" onchange="window.mod_reportes.filtroHasta=this.value;window.mod_reportes._pagina=0;document.dispatchEvent(new CustomEvent('modulo-refresh',{detail:'reportes'}))">
-            <button class="btn-ds btn-ds-ghost btn-ds-sm" onclick="window.mod_reportes.setFiltroRango(7)">7d</button>
-            <button class="btn-ds btn-ds-ghost btn-ds-sm" onclick="window.mod_reportes.setFiltroRango(30)">30d</button>
-            <button class="btn-ds btn-ds-ghost btn-ds-sm" onclick="window.mod_reportes.setFiltroRango(90)">90d</button>
-            <button class="btn-ds btn-ds-ghost btn-ds-sm" onclick="window.mod_reportes.setFiltroRango(0)">Hoy</button>
+            <div class="flex items-center gap-1 ml-1">
+              <button class="btn-ds btn-ds-ghost btn-ds-sm" onclick="window.mod_reportes.setFiltroRango(7)">7d</button>
+              <button class="btn-ds btn-ds-ghost btn-ds-sm" onclick="window.mod_reportes.setFiltroRango(30)">30d</button>
+              <button class="btn-ds btn-ds-ghost btn-ds-sm" onclick="window.mod_reportes.setFiltroRango(90)">90d</button>
+              <button class="btn-ds btn-ds-ghost btn-ds-sm" onclick="window.mod_reportes.setFiltroRango(0)">Hoy</button>
+            </div>
           </div>
           <div class="flex items-center gap-3 flex-wrap mt-3">
             ${this._renderFs('Profesional', 'Todos los profesionales', profOpts, this.filtroProfesional)}
+            ${this._renderFs('Servicio', 'Todos los servicios', servOpts, this.filtroServicio)}
+            ${this._renderFs('Cliente', 'Todos los clientes', cliOpts, this.filtroCliente)}
+          </div>
+          <div class="flex items-center gap-3 flex-wrap mt-3">
             <label for="filtro-estado" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Estado</label>
             <select id="filtro-estado" class="input-ds" style="height:36px;font-size:12px;padding:0 10px" onchange="window.mod_reportes.filtroEstado=this.value;window.mod_reportes._pagina=0;document.dispatchEvent(new CustomEvent('modulo-refresh',{detail:'reportes'}))">
               <option value="todos"${this.filtroEstado === 'todos' ? ' selected' : ''}>Todos los estados</option>
@@ -173,8 +179,6 @@
               <option value="pendiente"${this.filtroEstado === 'pendiente' ? ' selected' : ''}>Pendientes</option>
               <option value="cancelada"${this.filtroEstado === 'cancelada' ? ' selected' : ''}>Canceladas</option>
             </select>
-            ${this._renderFs('Servicio', 'Todos los servicios', servOpts, this.filtroServicio)}
-            ${this._renderFs('Cliente', 'Todos los clientes', cliOpts, this.filtroCliente)}
             <label for="filtro-orden" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Orden</label>
             <select id="filtro-orden" class="input-ds" style="height:36px;font-size:12px;padding:0 10px" onchange="window.mod_reportes.filtroOrden=this.value;window.mod_reportes._pagina=0;document.dispatchEvent(new CustomEvent('modulo-refresh',{detail:'reportes'}))">
               <option value="fecha_desc"${this.filtroOrden === 'fecha_desc' ? ' selected' : ''}>Más recientes</option>
@@ -185,8 +189,8 @@
           </div>
         </div>
 
-        <!-- Métricas: 3 filas x 3 columnas -->
-        <div class="grid grid-cols-3 gap-4">
+        <!-- Métricas: grid responsive — 2 col en móvil (3 col era apretado), 3 col en desktop -->
+        <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-4">
           <!-- Fila 1: conteo de citas -->
           <div class="card-ds p-5 flex flex-col items-center text-center">
             <i class="bi bi-calendar-check" style="font-size:24px;color:#1a6b4c;margin-bottom:8px"></i>

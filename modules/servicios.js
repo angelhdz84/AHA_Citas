@@ -360,5 +360,12 @@ window.mod_servicios = {
       mostrarToast('bi-trash', 'Servicio eliminado', '', 'alert-success');
       window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'servicios' }));
     }, 'Eliminar');
+  },
+
+  postRender() {
+    if (window.accionPendiente === 'nuevoServicio') {
+      window.accionPendiente = null;
+      this.nuevo();
+    }
   }
 };

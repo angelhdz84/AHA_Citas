@@ -184,5 +184,12 @@ window.mod_profesionales = {
       mostrarToast('bi-trash', 'Profesional eliminado', '', 'alert-success');
       window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'profesionales' }));
     }, 'Eliminar');
+  },
+
+  postRender() {
+    if (window.accionPendiente === 'nuevoProfesional') {
+      window.accionPendiente = null;
+      this.nuevo();
+    }
   }
 };

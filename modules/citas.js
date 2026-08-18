@@ -15,9 +15,9 @@ window.mod_citas = {
         </div>
 
         <div class="card-ds p-4">
-          <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center justify-between mb-4 cal-header-row">
             <button class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors" style="color:#4B5563;background:#F3F4F6" onclick="window.mod_citas.cambiarPeriodo(-1)"><i class="bi bi-chevron-left"></i></button>
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-3 cal-header-center">
               <h3 class="text-sm font-semibold" style="color:#1F2937" id="calendario-titulo">${this._tituloPeriodo()}</h3>
               <div class="flex rounded-lg overflow-hidden" style="border:1px solid #E5E7EB">
                 <button id="cal-toggle-hoy" class="px-2.5 py-1 text-xs font-medium" style="color:#1a6b4c;background:rgba(26,107,76,0.08)" onclick="window.mod_citas.irAHoy()">Hoy</button>

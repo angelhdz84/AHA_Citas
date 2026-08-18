@@ -1,6 +1,7 @@
 window.appShell = () => ({
   modulo: 'dashboard',
   drawerOpen: false,
+  menuMasAbierto: false,
   offline: !navigator.onLine,
   syncing: false,
   pendingSync: 0,
@@ -51,6 +52,7 @@ window.appShell = () => ({
   navegar(mod) {
     this.modulo = mod;
     this.drawerOpen = false;
+    this.menuMasAbierto = false;
     this.cargarModulo(mod);
   },
 
