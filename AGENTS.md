@@ -6,7 +6,7 @@
 - Font: Inter (self-hosted, 4 pesos: 400/500/600/700 en assets/fonts/inter/)
 - Almacenamiento: Dexie 4.0.8 (IndexedDB), DB `AHA_Citas_DB` (7 tablas: clientes, citas, servicios, profesionales, configuracion, notificaciones, historial)
 - Cifrado: CryptoJS AES (campos: telefono, email, direccion), clave hardcodeada en core/db.js
-- IA Jutia: Lite (FlexSearch v0.6.30)
+- IA Jutia: Full (FlexSearch v0.6.30) — búsqueda inteligente (clientes/profesionales/servicios/citas) + **Base de Conocimiento** (`core/ia-kb.js`: documentos TXT/MD/DOCX/PDF → chunks → índice FlexSearch, QA con fuentes citadas; tablas Dexie `documentos_ia` + `chunks_ia`)
 - Gráficos: Chart.js v4.4.7 (UMD, vendored en assets/js/libs/chart.js)
 - Backup/Restore: JSZip v3.10.1 (vendored en assets/js/libs/jszip.min.js) + BackupManager en core/backup.js
 - Formato backup: `.ahabackup` (ZIP con data.json + metadata.json + assets/avatars/)
@@ -18,13 +18,16 @@
 - `core/app.js` define la shell de Alpine (`window.appShell = () => ({...})`) y se carga SIEMPRE antes que alpine.js
 - **Lecturas** van vía `dbLocal` (core/db.js: solo-lectura: getAll/get/where/first). **Escrituras** directo `db[tabla]` (`put`, `bulkAdd`, `update`, `clear`) o `guardarConCifrado()` para tablas con campos cifrados
 - Comunicación entre módulos vía CustomEvents: `navegar-a` (detail: modulo), `modulo-refresh`, `badge-refresh`. Helper global `navegarA(mod)` definida en admin/index.js
+- **Módulo activo persistido** en `localStorage` (`aha_ultimo_modulo`): `app.navegar()` lo guarda; `app.init()` restaura con `this.modulo = ultimo` ANTES de `cargarModulo()` para que el sidebar (driven por `modulo`) coincida con el contenido renderizado
+- **Chat de IA Jutia persistido** en `localStorage` (`jutia_chat`): burbujas usuario (violeta #8B5CF6) / IA (gris #F3F4F6); botón "Nuevo chat" limpia; `@keyframes blink` en index.html para el indicador "escribiendo…"
+- `core/ia-kb.js` (`window.iaKb`): `agregarDocumento()` SIEMPRE usa `db.chunks_ia.bulkAdd(rows, { allKeys: true })` — sin `allKeys` Dexie devuelve un número y solo el primer chunk se indexa en FlexSearch
 - Helper globales en `core/ui.js`: mostrarToast(), mostrarToastDeshacer(), mostrarModal(), cerrarModal(), confirmarPersonalizado() (callback, no Promise), formatearFecha(), formatearHora(), formatearMoneda(), hoy(), ahora(), generarId(), cargarBtn(), **avatarHtml()**
 - Skeleton: clases `.sk-el/.sk-heading/.sk-card/.sk-row/.sk-text/.sk-badge/.sk-chart/.sk-progress/.sk-avatar` en index.html; `app.cargarModulo()` muestra `generarSkeleton(mod)` antes del render
 - Template para nuevos módulos: `modules/_template/module.js`
 
 ## Estructura
 - `index.html` — entry point (script order here is authoritative)
-- `core/` — db.js, app.js, ui.js, ia.js, command-palette.js, backup.js
+- `core/` — db.js, app.js, ui.js, ia.js, ia-kb.js, command-palette.js, backup.js
 - `modules/` — un archivo por módulo, exportan `render()` async que retorna HTML
 - `admin/index.js` — seed data + appRouter.init() + helper `navegarA()`
 - `project.config.js` — white-label config (tema, cifrado, tablas DB)
@@ -47,7 +50,7 @@
 6. **Arbitrary values**: Clases `bg-[hsl(...)]` y `min-w-[4rem]` NO funcionan en CSS pre-compilado. Usar clases DaisyUI/Tailwind estándar.
 7. **Alpine directives en x-html**: `x-text`, `x-model`, `@click` en contenido inyectado via `x-html` no funcionan. Usar `onclick`/`oninput`/`onchange` estándar.
 8. **Chart.js v4 containers**: Chart.js maneja dimensiones via `ResizeObserver`. Envolver en `maintainAspectRatio: false` + container con `style="height:260px"`. Destruir instancia anterior antes de recrear (`this._chart.destroy()`). Usar `<canvas>` explícito en el template — NO dejar que Chart.js lo cree internamente.
-9. **Calendario citas**: `seleccionarDia()` actualiza solo `#lista-citas` (no re-renderiza todo el módulo). Cambiar vista/periodo regenera el calendario en `#calendario-dias` vía `_generarCalendario()`.
+9. **Calendario citas**: `seleccionarDia()` regenera `#calendario-dias` + título vía `_generarCalendario()` para resaltar el día seleccionado (además de `#lista-citas`). Cambiar vista/periodo regenera el calendario.
 10. **Sidebar footer**: Layout `flex-col` con nav `flex-1 overflow-y-auto pb-16` y footer `shrink-0`. Footer `absolute` solapaba último nav.
 11. **Bootstrap Icons font path**: CSS referenciaba `./fonts/` pero los fonts están en `../fonts/`.
 12. **Modal close buttons**: Siempre añadir `aria-label="Cerrar"` a `<button class="btn btn-sm btn-circle btn-ghost">` en modales para accesibilidad.
@@ -57,6 +60,7 @@
 16. **JDK para Capacitor 7.x**: El build de APK requiere **JDK 21**, NO 17 — `capacitor-android` compila con source 21 ("invalid source release: 21"). En CI usar `setup-java` con `java-version: '21'` (ambos workflows).
 17. **`./gradlew: Permission denied` en CI Linux**: El wrapper commiteado desde Windows pierde el bit de ejecución. Añadir `chmod +x ./gradlew` antes de `./gradlew assembleRelease`.
 18. **`PrintDocumentAdapter.onWrite` firma**: El primer parámetro es `PageRange[]` (`android.print.PageRange`), NO `android.media.ImageFormat` — error clásico de compilación en `AhaNativeBridge.java`.
+19. **Dexie `bulkAdd()` sin `{allKeys:true}`**: Con varias filas devuelve un **número** (la última key generada), NO un array de keys — solo la primera fila recibe su id y el resto quedan sin id. En `chunks_ia` esto rompía el indexado FlexSearch (solo el chunk 1 se indexaba). SIEMPRE pasar `{ allKeys: true }` cuando necesites los ids generados.
 
 ## Design System
 - **Paleta**: primary #1a6b4c (Forest Clinic), sidebar #1E293B, content bg #F5F7FA, card bg #FFFFFF
@@ -98,6 +102,7 @@
 - `core/app.js` — Alpine shell, routing, postRender hook, generarSkeleton()
 - `core/db.js` — Dexie schema, dbLocal helper (solo-lectura), cifrado helpers
 - `core/ia.js` — IA Jutia wrapper (FlexSearch v0.6)
+- `core/ia-kb.js` — Base de Conocimiento: documentos → chunks → índice FlexSearch, QA con fuentes; `agregarDocumento()` con `bulkAdd(..., {allKeys:true})`, limpieza de chunks huérfanos en `_initWeb()`
 - `core/ui.js` — Global helpers (toast, modal, confirm, formatear*, **avatarHtml**)
 - `core/command-palette.js` — Ctrl+K command palette
 - `core/backup.js` — BackupManager: exportar/importar backup .ahabackup (ZIP con datos + avatares)

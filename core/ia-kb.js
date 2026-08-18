@@ -64,7 +64,14 @@ window.iaKb = {
       });
     }
     this._docs = await dbLocal.getAll('documentos_ia');
-    const chunks = await dbLocal.getAll('chunks_ia');
+    let chunks = await dbLocal.getAll('chunks_ia');
+    // Limpieza: descartar chunks huérfanos (docId sin documento existente)
+    const idsDocs = new Set(this._docs.map(d => d.id));
+    const huerfanos = chunks.filter(c => !idsDocs.has(c.docId));
+    if (huerfanos.length > 0) {
+      await db.chunks_ia.bulkDelete(huerfanos.map(c => c.id));
+      chunks = chunks.filter(c => idsDocs.has(c.docId));
+    }
     if (this._idx) { for (const c of chunks) this._idx.add(this._conNorm(c)); }
   },
 
@@ -108,9 +115,10 @@ window.iaKb = {
     // Web: Dexie + FlexSearch
     const docId = await db.documentos_ia.add({ nombre, tipo, fecha, creadoEn });
     const rows = chunks.map((t, i) => ({ docId, idx: i, texto: t }));
-    const ids = await db.chunks_ia.bulkAdd(rows);
+    // IMPORTANTE: bulkAdd() con {allKeys:true} SIEMPRE devuelve array de keys
+    // (sin él, Dexie devuelve un número = última key y los chunks 2+ no reciben id)
+    const ids = await db.chunks_ia.bulkAdd(rows, { allKeys: true });
     if (this._idx) {
-      // Dexie devuelve número si hay 1 item, array si hay varios → normalizar
       const idList = Array.isArray(ids) ? ids : [ids];
       rows.forEach((r, i) => { if (idList[i] !== undefined) r.id = idList[i]; });
       for (const r of rows) this._idx.add(this._conNorm(r));

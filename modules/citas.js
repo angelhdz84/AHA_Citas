@@ -245,8 +245,13 @@ window.mod_citas = {
 
   async seleccionarDia(dia) {
     this.diaSeleccionado = dia;
-    const citas = await dbLocal.where('citas', 'fecha', dia);
+    // Regenerar calendario para señalar visualmente el día seleccionado
+    const cal = document.getElementById('calendario-dias');
+    const titulo = document.getElementById('calendario-titulo');
     const lista = document.getElementById('lista-citas');
+    const citas = await dbLocal.where('citas', 'fecha', dia);
+    if (cal) cal.innerHTML = await this._generarCalendario();
+    if (titulo) titulo.textContent = this._tituloPeriodo();
     if (lista) { lista.innerHTML = this._renderLista(citas); return; }
     window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
   },

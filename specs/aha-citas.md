@@ -1,7 +1,7 @@
 ﻿# Especificación Técnica: AHA Citas
 
 ## 🎯 Descripción
-Agenda de Citas offline para negocios de servicios (spas, clínicas, barberías, consultorios). App 100% offline-first que permite registrar clientes, agendar citas, gestionar servicios y profesionales, generar reportes, exportar backup/restore con formato ZIP (.ahabackup). Incluye búsqueda inteligente con IA Jutia Lite.
+Agenda de Citas offline para negocios de servicios (spas, clínicas, barberías, consultorios). App 100% offline-first que permite registrar clientes, agendar citas, gestionar servicios y profesionales, generar reportes, exportar backup/restore con formato ZIP (.ahabackup). Incluye búsqueda inteligente con IA Jutia Full (búsqueda + Base de Conocimiento con QA sobre documentos).
 
 ## ✅ Criterios de Aceptación (Gherkin)
 
@@ -115,15 +115,20 @@ Feature: Reporte Diario
 - Importación de backup con restauración de avatares
 
 ## 📚 Librerías Adicionales
-- FlexSearch.js → `assets/js/libs/flexsearch.js` (IA Jutia Lite)
+- FlexSearch.js → `assets/js/libs/flexsearch.js` (IA Jutia Full — búsqueda + Base de Conocimiento)
 - JSZip v3.10.1 → `assets/js/libs/jszip.min.js` (Backup/Restore ZIP .ahabackup)
 
 ## 🧠 IA Jutia
-- Perfil: Lite
-- Motor: FlexSearch (búsqueda full-text client-side)
-- Indexa clientes (nombre, teléfono, email)
+- Perfil: Full (búsqueda inteligente + Base de Conocimiento)
+- Motor: FlexSearch v0.6.30 (búsqueda full-text client-side, tokenize forward + cache)
+- Indexa clientes (nombre, teléfono, email), profesionales, servicios y citas
+- **Base de Conocimiento** (`core/ia-kb.js`): documentos TXT/MD/DOCX/PDF → chunks (600 chars, solape 100) → tabla Dexie `chunks_ia` → índice FlexSearch (campo `texto` + `textoNorm`) → QA con fuentes citadas (chips con docNombre)
+- Tablas Dexie extra: `documentos_ia` (++id, nombre, tipo, fecha, creadoEn) + `chunks_ia` (++id, docId, idx, texto) — version bump aditivo
+- **Indexado**: `agregarDocumento()` SIEMPRE usa `db.chunks_ia.bulkAdd(rows, { allKeys: true })` — sin `allKeys` Dexie devuelve un número y solo el chunk 1 entra al índice FlexSearch
+- **Limpieza**: `_initWeb()` elimina chunks huérfanos (docId sin documento_ia existente)
+- **Chat**: burbujas usuario (violeta #8B5CF6) / IA (gris #F3F4F6) con historial persistente en localStorage (`jutia_chat`), indicador "escribiendo…" (`@keyframes blink`), preguntas sugeridas al inicio, botón "Nuevo chat", fuentes citadas como chips
 - Estadísticas: totales, citas hoy, ingresos, ocupación
-- Predicción: promedio de citas/día con nivel de confianza
+- Predicción: promedio de citas/día con nivel de confianza (día pico/valle por día de semana)
 
 ## ⚙️ Configuración (project.config.js)
 
@@ -209,6 +214,23 @@ modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'con
 - **Causa**: Chrome trata `file://` URLs como "unique origins". Cualquier intento de acceso cross-origin (Dexie, fuentes, etc.) genera advertencia en consola.
 - **Solución**: Es inocuo para apps offline. Ignorar.
 
+### Bug 20: QA de Base de Conocimiento no respondía preguntas (chunks 2+ no indexados)
+- **Causa**: `db.chunks_ia.bulkAdd(rows)` sin opciones devuelve un **número** (la última key generada) cuando hay varias filas, NO un array de keys. Solo el primer row recibía id; el resto entraban a FlexSearch sin id válido y no se indexaban. Solo respondían secciones del chunk 1 (ej. política de cancelación); fallaban promociones, precios, pagos, reembolsos.
+- **Solución**: `db.chunks_ia.bulkAdd(rows, { allKeys: true })` — Dexie devuelve siempre el array completo de keys. Verificado: 9/9 preguntas responden; reconstrucción manual del índice con ids reales de Dexie indexaba todo.
+- **Bonus**: `_initWeb()` limpia chunks huérfanos (docId sin documento existente).
+
+### Bug 21: Día seleccionado en calendario de citas no se resaltaba
+- **Causa**: `seleccionarDia()` solo actualizaba `#lista-citas`; el calendario `#calendario-dias` no se regeneraba, así que el resaltado visual del día no cambiaba (sensación de app "pegada").
+- **Solución**: `seleccionarDia()` ahora regenera `#calendario-dias` + título vía `_generarCalendario()` antes de pintar la lista. Verificado en vista semana y mes.
+
+### Bug 22: F5/reload siempre volvía al Dashboard
+- **Causa**: `appShell.init()` llamaba `cargarModulo('dashboard')` fijo; el módulo activo no se persistía.
+- **Solución**: `app.navegar()` guarda el módulo en localStorage (`aha_ultimo_modulo`); `init()` restaura con `this.modulo = ultimo` ANTES de `cargarModulo()` para que el sidebar coincida con el contenido. Fallback a `dashboard` si el valor no está en `modulosActivos`.
+
+### Bug 23: Botones redundantes "Seleccionar archivo" + "Cargar documento" en Base de Conocimiento
+- **Causa**: El `<input type="file">` nativo mostraba su propio botón "Seleccionar archivo" y además existía un botón "Cargar documento" que disparaba el mismo flujo.
+- **Solución**: Input oculto (`display:none`) + botón único estilizado que abre el file picker: `document.getElementById('jutia-doc-file').click()`.
+
 ## 📦 Pre-requisitos y Checklist
 - [x] Navegador moderno (Chrome/Edge/Firefox)
 - [x] curl disponible (Win10+ incluye)
@@ -217,7 +239,7 @@ modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'con
 - [x] Archivos core generados
 - [x] Módulos generados
 - [x] Librerías descargadas (10/10)
-- [x] Bugs conocidos corregidos (19 bugs)
+- [x] Bugs conocidos corregidos (23 bugs)
 - [x] Dashboard: stats, citas hoy, acciones rápidas, chart Chart.js, próximas citas dinámicas
 - [x] Clientes: CRUD completo, búsqueda, detalle con historial
 - [x] Citas: calendario semanal/mensual con toggle, modal con selects, completar/cancelar, dots por día
@@ -226,7 +248,7 @@ modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'con
 - [x] Reportes: 3 stats, 2 charts (Chart.js doughnut + bar), Excel (XLS HTML), PDF, avatares embebidos
 - [x] Configuración: formulario, 4 temas, export/clear datos
 - [x] Notificaciones: lista, marcar leída/todas
-- [x] IA Jutia: FlexSearch búsqueda, estadísticas, predicción
+- [x] IA Jutia Full: FlexSearch búsqueda, estadísticas, predicción, Base de Conocimiento (TXT/MD/DOCX/PDF → chunks → QA con fuentes), chat con historial persistente
 - [x] Seed data: 10 clientes (7 con avatares), 10 servicios, 3 profesionales, 32 citas (14 días), 12 notis, stats calculados
 - [x] Avatares: upload en formulario, fotos en assets/avatars/, helper avatarHtml(), rendering en 6 ubicaciones
 - [x] Skeleton loading en todos los módulos (8 templates)

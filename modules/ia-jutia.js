@@ -27,21 +27,24 @@ window.mod_ia_jutia = {
         <div class="card-ds p-5">
           <h3 class="text-sm font-semibold mb-4" style="color:#374151"><i class="bi bi-journal-text" style="color:#8B5CF6;margin-right:6px"></i> Base de Conocimiento <span class="text-xs font-normal" style="color:#9CA3AF">(preg\u00fantale a tus documentos)</span></h3>
           <div class="flex flex-wrap items-center gap-2 mb-4">
-            <input type="file" id="jutia-doc-file" accept=".txt,.md,.docx,.pdf" class="text-xs" style="color:#4B5563" onchange="window.mod_ia_jutia.agregarDoc(this)">
-            <button class="text-xs font-medium px-3 py-1.5 rounded-lg transition-all" style="background:#1a6b4c;color:#fff;border:none;cursor:pointer;font-family:inherit" onclick="window.mod_ia_jutia.agregarDoc(document.getElementById('jutia-doc-file'))">Cargar documento</button>
+            <input type="file" id="jutia-doc-file" accept=".txt,.md,.docx,.pdf" style="display:none" onchange="window.mod_ia_jutia.agregarDoc(this)">
+            <button class="text-xs font-medium px-3.5 py-2 rounded-lg transition-all" style="background:#1a6b4c;color:#fff;border:none;cursor:pointer;font-family:inherit" onclick="document.getElementById('jutia-doc-file').click()"><i class="bi bi-upload mr-1"></i>Cargar documento</button>
             <span class="text-xs" style="color:#9CA3AF">TXT · MD · DOCX · PDF</span>
           </div>
           <div id="lista-documentos" class="space-y-2"></div>
         </div>
 
         <div class="card-ds p-5">
-          <h3 class="text-sm font-semibold mb-4" style="color:#374151"><i class="bi bi-chat-dots" style="color:#8B5CF6;margin-right:6px"></i> Pregunta a tus documentos</h3>
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-semibold" style="color:#374151"><i class="bi bi-chat-dots" style="color:#8B5CF6;margin-right:6px"></i> Pregunta a tus documentos</h3>
+            <button class="text-xs font-medium px-2.5 py-1.5 rounded-lg transition-colors" style="background:transparent;color:#6B7280;border:1px solid #E5E7EB;cursor:pointer;font-family:inherit" onclick="window.mod_ia_jutia.limpiarChat()"><i class="bi bi-plus-circle mr-1"></i>Nuevo chat</button>
+          </div>
+          <div id="chat-conversacion" class="mb-4" style="max-height:380px;overflow-y:auto"></div>
           <div style="position:relative">
             <i class="bi bi-question-circle" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#9CA3AF;font-size:14px"></i>
             <input type="text" id="jutia-pregunta" class="w-full pl-10 pr-12 py-2.5 rounded-lg text-sm" style="background:#fff;border:1px solid #E5E7EB;color:#1F2937;outline:none" placeholder="Ej: ¿Cu\u00e1l es la pol\u00edtica de cancelaci\u00f3n?" onkeydown="if(event.key==='Enter')window.mod_ia_jutia.preguntar()">
-            <button class="text-sm font-medium px-3 py-1.5 rounded-lg transition-all" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:#8B5CF6;color:#fff" onclick="window.mod_ia_jutia.preguntar()"><i class="bi bi-send"></i></button>
+            <button class="text-sm font-medium px-3 py-1.5 rounded-lg transition-all" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:#8B5CF6;color:#fff;border:none;cursor:pointer;font-family:inherit" onclick="window.mod_ia_jutia.preguntar()"><i class="bi bi-send"></i></button>
           </div>
-          <div id="respuesta-pregunta" class="mt-4"></div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -270,25 +273,86 @@ window.mod_ia_jutia = {
 
   async preguntar() {
     const input = document.getElementById('jutia-pregunta');
-    const el = document.getElementById('respuesta-pregunta');
-    if (!input || !el) return;
+    if (!input) return;
     const q = input.value.trim();
     if (!q) return;
     if (!window.iaKb || !window.iaKb.listo) {
-      el.innerHTML = '<p class="text-xs" style="color:#9CA3AF">Inicializando base de conocimiento...</p>';
+      this._appendChat('ia', 'Inicializando base de conocimiento...');
       return;
     }
-    el.innerHTML = '<div class="flex items-center gap-2 py-3"><div class="spinner"></div><span class="text-xs" style="color:#9CA3AF">Buscando en documentos...</span></div>';
+    input.value = '';
+    this._appendChat('usuario', q);
+    this._appendChat('ia', null, null, true); // typing
     const r = await window.iaKb.responder(q);
+    this._quitarTyping();
     if (!r.respuesta) {
-      el.innerHTML = '<p class="text-xs" style="color:#DC2626">Sin respuesta.</p>';
+      this._appendChat('ia', 'No encontr\u00e9 informaci\u00f3n relevante en los documentos cargados. Prueba con otra pregunta o carga m\u00e1s documentos.');
       return;
     }
-    const fuentes = (r.fuentes || []).length
-      ? `<div class="mt-2 flex flex-wrap gap-1.5">${r.fuentes.slice(0, 3).map(f => `<span class="text-[10px] px-2 py-0.5 rounded-full" style="background:#F3F4F6;color:#6B7280">${f.docNombre}</span>`).join('')}</div>`
+    this._appendChat('ia', r.respuesta, r.fuentes || []);
+  },
+
+  /* ---------- Chat con burbujas + historial persistente ---------- */
+  _chatKey: 'jutia_chat',
+
+  _renderChat() {
+    const el = document.getElementById('chat-conversacion');
+    if (!el) return;
+    try {
+      const raw = localStorage.getItem(this._chatKey);
+      this._chat = raw ? JSON.parse(raw) : [];
+    } catch { this._chat = []; }
+    if (!this._chat || this._chat.length === 0) {
+      el.innerHTML = `<div class="text-center py-6">
+        <div class="flex items-center justify-center mb-3"><i class="bi bi-robot" style="font-size:32px;color:#8B5CF6"></i></div>
+        <p class="text-sm font-medium mb-1" style="color:#374151">Hazme una pregunta sobre tus documentos</p>
+        <p class="text-xs mb-4" style="color:#9CA3AF">Por ejemplo: pol\u00edticas, precios, horarios o requisitos</p>
+        <div class="flex flex-wrap justify-center gap-1.5">
+          ${['\u00bfCu\u00e1l es la pol\u00edtica de cancelaci\u00f3n?', '\u00bfQu\u00e9 servicios ofrecen y cu\u00e1nto cuestan?', '\u00bfQu\u00e9 formas de pago aceptan?', '\u00bfHay promociones para clientes nuevos?'].map(s =>
+            `<button class="text-xs px-3 py-1.5 rounded-full transition-colors" style="background:#F3F4F6;color:#4B5563;border:1px solid #E5E7EB;cursor:pointer;font-family:inherit" onclick="document.getElementById('jutia-pregunta').value='${s.replace(/'/g,"\\'")}';window.mod_ia_jutia.preguntar()">${s}</button>`).join('')}
+        </div>
+      </div>`;
+      return;
+    }
+    el.innerHTML = this._chat.map(m => this._burbujaHtml(m)).join('');
+    el.scrollTop = el.scrollHeight;
+  },
+
+  _burbujaHtml(m) {
+    if (m.rol === 'usuario') {
+      return `<div class="flex justify-end mb-2"><div class="px-3.5 py-2.5 rounded-xl text-sm whitespace-pre-line" style="background:#8B5CF6;color:#fff;max-width:80%;border-bottom-right-radius:4px">${m.texto}</div></div>`;
+    }
+    const fuentes = (m.fuentes || []).length
+      ? `<div class="mt-2 flex flex-wrap gap-1.5">${m.fuentes.slice(0, 3).map(f => `<span style="font-size:10px;padding:2px 8px;border-radius:9999px;background:rgba(139,92,246,0.1);color:#7C3AED">${f.docNombre}</span>`).join('')}</div>`
       : '';
-    el.innerHTML = `<div class="p-3 rounded-xl" style="background:rgba(139,92,246,0.06);border:1px solid rgba(139,92,246,0.15)">
-      <p class="text-sm whitespace-pre-line" style="color:#374151">${r.respuesta}</p>${fuentes}</div>`;
+    return `<div class="flex justify-start mb-2"><div class="px-3.5 py-2.5 rounded-xl text-sm whitespace-pre-line" style="background:#F3F4F6;color:#374151;max-width:85%;border-bottom-left-radius:4px">${m.texto}${fuentes}</div></div>`;
+  },
+
+  _appendChat(rol, texto, fuentes, typing) {
+    const el = document.getElementById('chat-conversacion');
+    if (!el) return;
+    if (!typing) {
+      if (!this._chat) this._chat = [];
+      this._chat.push({ rol, texto, fuentes: fuentes || [] });
+      try { localStorage.setItem(this._chatKey, JSON.stringify(this._chat)); } catch {}
+    }
+    if (typing) {
+      el.insertAdjacentHTML('beforeend', `<div class="flex justify-start mb-2" id="chat-typing"><div class="px-3.5 py-2.5 rounded-xl" style="background:#F3F4F6"><span class="inline-block w-1.5 h-1.5 rounded-full mr-1" style="background:#9CA3AF;animation:blink 1s infinite"></span><span class="inline-block w-1.5 h-1.5 rounded-full mr-1" style="background:#9CA3AF;animation:blink 1s infinite 0.2s"></span><span class="inline-block w-1.5 h-1.5 rounded-full" style="background:#9CA3AF;animation:blink 1s infinite 0.4s"></span></div></div>`);
+    } else {
+      el.insertAdjacentHTML('beforeend', this._burbujaHtml({ rol, texto, fuentes }));
+    }
+    el.scrollTop = el.scrollHeight;
+  },
+
+  _quitarTyping() {
+    const t = document.getElementById('chat-typing');
+    if (t) t.remove();
+  },
+
+  limpiarChat() {
+    this._chat = [];
+    try { localStorage.removeItem(this._chatKey); } catch {}
+    this._renderChat();
   },
 
   _guardarHistorial(q) {
@@ -321,6 +385,7 @@ window.mod_ia_jutia = {
 
   async postRender() {
     this._cargarHistorial();
+    this._renderChat();
     if (!window.iaJutia.listo) {
       await window.iaJutia.init();
       await window.iaJutia.indexarTodo();

@@ -31,9 +31,20 @@ window.appShell = () => ({
       this.actualizarBadges();
     });
     document.addEventListener('badge-refresh', () => this.actualizarBadges());
-    this.cargarModulo('dashboard');
+    // Restaurar último módulo visitado (persistido en localStorage)
+    const ultimo = this._ultimoModulo();
+    this.modulo = ultimo;
+    this.cargarModulo(ultimo);
     this.actualizarBadges();
     setInterval(() => this.actualizarBadges(), 60000);
+  },
+
+  _ultimoModulo() {
+    try {
+      const m = localStorage.getItem('aha_ultimo_modulo');
+      if (m && PROJECT_CONFIG.modulosActivos.includes(m)) return m;
+    } catch (e) { /* silent */ }
+    return 'dashboard';
   },
 
   async actualizarBadges() {
@@ -53,6 +64,7 @@ window.appShell = () => ({
     this.modulo = mod;
     this.drawerOpen = false;
     this.menuMasAbierto = false;
+    try { localStorage.setItem('aha_ultimo_modulo', mod); } catch (e) { /* silent */ }
     this.cargarModulo(mod);
   },
 
