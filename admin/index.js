@@ -3,6 +3,9 @@ window.appRouter = {
     await this.seedDemoData();
     await window.iaJutia.init();
     await window.iaJutia.indexarTodo();
+    // IA Jutia Full: inicializa knowledge base (SQLite FTS5 en APK / Dexie+FlexSearch web)
+    // en background — no bloquea el arranque.
+    window.iaKb.init().catch(() => {});
     const tablas = PROJECT_CONFIG.db.tables;
     for (const t of tablas) {
       try { await db[t].toArray(); } catch { }
@@ -13,6 +16,12 @@ window.appRouter = {
       if (pendientes > 0) {
         mostrarToast('bi-calendar', 'Citas pendientes', `${pendientes} cita(s) hoy por atender`, 'alert-warning', 4000);
       }
+    }
+
+    // APK: recordatorios locales de citas (hoy/mañana) en background — no bloquea el arranque.
+    // En web (file://) AHA_NATIVE es no-op.
+    if (window.AHA_NATIVE && window.AHA_NATIVE.esNativo()) {
+      window.AHA_NATIVE.agendarRecordatoriosCitas().catch(() => {});
     }
   },
 

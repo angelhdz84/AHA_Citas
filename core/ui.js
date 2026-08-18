@@ -6,6 +6,11 @@ function mostrarToast(icono, titulo, mensaje = '', tipo = 'alert-info', duracion
     div.className = 'toast toast-top toast-end z-50';
     document.body.appendChild(div);
   }
+  // APK: haptic en feedback de éxito/error
+  if (window.AHA_NATIVE && window.AHA_NATIVE.esNativo()) {
+    if (tipo === 'alert-success') window.AHA_NATIVE.hapticOk().catch(() => {});
+    else if (tipo === 'alert-error') window.AHA_NATIVE.hapticError().catch(() => {});
+  }
   const toast = document.createElement('div');
   toast.className = `alert ${tipo} shadow-lg animate__animated animate__fadeInRight flex items-center gap-2`;
   toast.innerHTML = `<i class="bi ${icono}"></i><div><strong>${titulo}</strong>${mensaje ? '<br><span class="text-sm">' + mensaje + '</span>' : ''}</div>`;
@@ -45,6 +50,7 @@ function mostrarToastDeshacer(icono, titulo, mensaje, tipo, duracion, onDeshacer
 
 function mostrarModal(id) {
   document.getElementById(id)?.showModal();
+  if (window.AHA_NATIVE && window.AHA_NATIVE.esNativo()) window.AHA_NATIVE.hapticOk().catch(() => {});
 }
 
 function cerrarModal(id) {

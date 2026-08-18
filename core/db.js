@@ -8,6 +8,11 @@ db.version(PROJECT_CONFIG.db.version).stores({
   notificaciones: '++id, tipo, titulo, mensaje, leida, creadoEn',
   historial: '++id, clienteId, tipo, descripcion, creadoEn'
 });
+// IA Jutia Full: tablas de conocimiento (aditivo, NO toca datos existentes)
+db.version(PROJECT_CONFIG.db.version + 1).stores({
+  documentos_ia: '++id, nombre, tipo, fecha, creadoEn',
+  chunks_ia: '++id, docId, idx, texto'
+});
 
 const dbLocal = {
   async getAll(table) {

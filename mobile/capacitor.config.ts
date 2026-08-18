@@ -6,6 +6,13 @@ const config: CapacitorConfig = {
   webDir: 'www',
   android: {
     allowMixedContent: false
+  },
+  plugins: {
+    LocalNotifications: {
+      smallIcon: 'ic_stat_icon_sample',
+      iconColor: '#1a6b4c',
+      presentationOptions: ['banner', 'list', 'sound']
+    }
   }
 };
 

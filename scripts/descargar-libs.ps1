@@ -16,6 +16,8 @@ $libs = @(
   @{ Name = "pako.js"; Path = "$jsDir\pako.js"; Url = "https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js" }
   @{ Name = "chart.js"; Path = "$jsDir\chart.js"; Url = "https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" }
   @{ Name = "flexsearch.js"; Path = "$jsDir\flexsearch.js"; Url = "https://cdn.jsdelivr.net/npm/flexsearch/dist/flexsearch.min.js" }
+  @{ Name = "pdf.min.js"; Path = "$jsDir\pdf.min.js"; Url = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.min.js" }
+  @{ Name = "pdf.worker.min.js"; Path = "$jsDir\pdf.worker.min.js"; Url = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.worker.min.js" }
 )
 
 $ok = 0; $fail = 0

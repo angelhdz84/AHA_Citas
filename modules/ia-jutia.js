@@ -5,11 +5,13 @@ window.mod_ia_jutia = {
 
   async render() {
     const stats = await window.iaJutia.estadisticas();
+    const kb = window.iaKb && window.iaKb.listo;
+    const backendLabel = kb ? (window.iaKb.backend === 'sqlite' ? 'SQLite FTS5' : 'Dexie + FlexSearch') : 'Inicializando...';
     return `
       <div class="space-y-6">
         <div class="flex items-center justify-between">
           <h2 class="text-lg font-semibold" style="color:#1F2937"><i class="bi bi-robot" style="color:#8B5CF6;margin-right:8px"></i> IA Jutia</h2>
-          <span class="text-xs font-medium px-2.5 py-1 rounded-full" style="background:rgba(139,92,246,0.12);color:#8B5CF6">Lite</span>
+          <span class="text-xs font-medium px-2.5 py-1 rounded-full" style="background:rgba(139,92,246,0.12);color:#8B5CF6">${kb ? 'Full' : 'Lite'} · ${backendLabel}</span>
         </div>
 
         <div class="card-ds p-5">
@@ -20,6 +22,26 @@ window.mod_ia_jutia = {
             <button class="text-sm font-medium px-3 py-1.5 rounded-lg transition-all" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:#1a6b4c;color:#fff" onclick="window.mod_ia_jutia.buscar(document.getElementById('jutia-busqueda')?.value)"><i class="bi bi-search"></i></button>
           </div>
           <div id="resultados-busqueda" class="mt-4 space-y-2"></div>
+        </div>
+
+        <div class="card-ds p-5">
+          <h3 class="text-sm font-semibold mb-4" style="color:#374151"><i class="bi bi-journal-text" style="color:#8B5CF6;margin-right:6px"></i> Base de Conocimiento <span class="text-xs font-normal" style="color:#9CA3AF">(preg\u00fantale a tus documentos)</span></h3>
+          <div class="flex flex-wrap items-center gap-2 mb-4">
+            <input type="file" id="jutia-doc-file" accept=".txt,.md,.docx,.pdf" class="text-xs" style="color:#4B5563" onchange="window.mod_ia_jutia.agregarDoc(this)">
+            <button class="text-xs font-medium px-3 py-1.5 rounded-lg transition-all" style="background:#1a6b4c;color:#fff;border:none;cursor:pointer;font-family:inherit" onclick="window.mod_ia_jutia.agregarDoc(document.getElementById('jutia-doc-file'))">Cargar documento</button>
+            <span class="text-xs" style="color:#9CA3AF">TXT · MD · DOCX · PDF</span>
+          </div>
+          <div id="lista-documentos" class="space-y-2"></div>
+        </div>
+
+        <div class="card-ds p-5">
+          <h3 class="text-sm font-semibold mb-4" style="color:#374151"><i class="bi bi-chat-dots" style="color:#8B5CF6;margin-right:6px"></i> Pregunta a tus documentos</h3>
+          <div style="position:relative">
+            <i class="bi bi-question-circle" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#9CA3AF;font-size:14px"></i>
+            <input type="text" id="jutia-pregunta" class="w-full pl-10 pr-12 py-2.5 rounded-lg text-sm" style="background:#fff;border:1px solid #E5E7EB;color:#1F2937;outline:none" placeholder="Ej: ¿Cu\u00e1l es la pol\u00edtica de cancelaci\u00f3n?" onkeydown="if(event.key==='Enter')window.mod_ia_jutia.preguntar()">
+            <button class="text-sm font-medium px-3 py-1.5 rounded-lg transition-all" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:#8B5CF6;color:#fff" onclick="window.mod_ia_jutia.preguntar()"><i class="bi bi-send"></i></button>
+          </div>
+          <div id="respuesta-pregunta" class="mt-4"></div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -117,6 +139,158 @@ window.mod_ia_jutia = {
     try { const raw = localStorage.getItem(this._historialKey); if (raw) this._historial = JSON.parse(raw); } catch {}
   },
 
+  /* ================= IA Jutia Full — Base de Conocimiento ================= */
+  async _listarDocumentos() {
+    const el = document.getElementById('lista-documentos');
+    if (!el) return;
+    if (!window.iaKb || !window.iaKb.listo) {
+      el.innerHTML = '<p class="text-xs" style="color:#9CA3AF">Inicializando base de conocimiento...</p>';
+      return;
+    }
+    try {
+      const docs = await window.iaKb.listarDocumentos();
+      if (!docs || docs.length === 0) {
+        el.innerHTML = '<p class="text-xs" style="color:#9CA3AF">Aún no hay documentos. Carga un TXT, MD, DOCX o PDF.</p>';
+        return;
+      }
+      const icon = { 'txt': 'bi-file-earmark-text', 'md': 'bi-file-earmark-richtext', 'docx': 'bi-file-earmark-word', 'pdf': 'bi-file-earmark-pdf' };
+      el.innerHTML = docs.map(d => {
+        const ext = (d.tipo || 'txt').toLowerCase();
+        const ic = icon[ext] || 'bi-file-earmark';
+        const color = ext === 'pdf' ? '#EF4444' : ext === 'docx' ? '#3B82F6' : '#8B5CF6';
+        return `<div class="flex items-center gap-2 p-2.5 rounded-lg" style="border:1px solid #F3F4F6">
+          <i class="bi ${ic}" style="color:${color}"></i>
+          <span class="text-xs truncate flex-1" style="color:#1F2937">${d.nombre || 'Documento'}</span>
+          <button class="text-xs px-2 py-1 rounded" style="background:#FEE2E2;color:#DC2626;border:none;cursor:pointer;font-family:inherit" onclick="window.mod_ia_jutia.eliminarDoc(${d.id})">Eliminar</button>
+        </div>`;
+      }).join('');
+    } catch (e) {
+      console.warn('iaKb.listar:', e);
+      el.innerHTML = '<p class="text-xs" style="color:#DC2626">Error al listar documentos.</p>';
+    }
+  },
+
+  agregarDoc(input) {
+    if (!input || !input.files || input.files.length === 0) return;
+    const file = input.files[0];
+    if (!window.iaKb || !window.iaKb.listo) {
+      mostrarToast('bi-exclamation-triangle', 'IA Jutia', 'La base de conocimiento aún se está inicializando', 'alert-warning', 3000);
+      return;
+    }
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    const permitidas = ['txt', 'md', 'docx', 'pdf'];
+    if (!permitidas.includes(ext)) {
+      mostrarToast('bi-exclamation-triangle', 'Formato no soportado', 'Usa TXT, MD, DOCX o PDF', 'alert-error', 3500);
+      return;
+    }
+    mostrarToast('bi-cloud-arrow-up', 'Cargando', file.name, 'alert-info', 2000);
+    this._procesarArchivo(file, ext);
+  },
+
+  async _procesarArchivo(file, ext) {
+    try {
+      let texto = '';
+      if (ext === 'txt' || ext === 'md') {
+        texto = await file.text();
+      } else if (ext === 'docx') {
+        texto = await this._extraerDocx(file);
+      } else if (ext === 'pdf') {
+        texto = await this._extraerPdf(file);
+      }
+      if (!texto || texto.trim().length < 20) {
+        mostrarToast('bi-exclamation-triangle', 'Sin texto útil', 'No se pudo extraer contenido del documento', 'alert-error', 4000);
+        return;
+      }
+      await window.iaKb.agregarDocumento(file.name, ext, texto);
+      mostrarToast('bi-check-circle', 'Documento agregado', `${file.name} (${(texto.length/1000).toFixed(1)}k chars)`, 'alert-success', 3500);
+      this._listarDocumentos();
+    } catch (e) {
+      console.warn('Ingesta fallida:', e);
+      mostrarToast('bi-x-circle', 'Error de ingesta', e.message || 'No se pudo procesar el archivo', 'alert-error', 4000);
+    } finally {
+      if (file) file = null;
+      const input = document.getElementById('jutia-doc-file');
+      if (input) input.value = '';
+    }
+  },
+
+  async _extraerDocx(file) {
+    if (typeof JSZip === 'undefined') throw new Error('JSZip no disponible');
+    const zip = await JSZip.loadAsync(file);
+    const xml = await zip.file('word/document.xml').async('string');
+    // Extraer texto de <w:t>...</w:t>
+    const matches = xml.match(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g) || [];
+    return matches.map(m => m.replace(/<w:t[^>]*>/g, '').replace(/<\/w:t>/g, ''))
+      .join(' ')
+      .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+  },
+
+  async _extraerPdf(file) {
+    // Lazy-load pdfjs (solo se necesita cuando hay PDFs)
+    if (typeof pdfjsLib === 'undefined') {
+      await this._cargarScript('assets/js/libs/pdf.min.js');
+    }
+    const data = await file.arrayBuffer();
+    if (typeof pdfjsLib !== 'undefined' && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'assets/js/libs/pdf.worker.min.js';
+    }
+    const doc = await pdfjsLib.getDocument({ data }).promise;
+    let texto = '';
+    const maxPag = Math.min(doc.numPages, 50);
+    for (let i = 1; i <= maxPag; i++) {
+      const page = await doc.getPage(i);
+      const tc = await page.getTextContent();
+      texto += tc.items.map(it => it.str).join(' ') + '\n';
+    }
+    doc.destroy && doc.destroy();
+    return texto;
+  },
+
+  _cargarScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error('No se pudo cargar ' + src));
+      document.head.appendChild(s);
+    });
+  },
+
+  async eliminarDoc(id) {
+    if (!window.iaKb || !window.iaKb.listo) return;
+    try {
+      await window.iaKb.eliminarDocumento(id);
+      mostrarToast('bi-check-circle', 'Documento eliminado', '', 'alert-success', 2500);
+      this._listarDocumentos();
+    } catch (e) {
+      console.warn('Eliminar doc:', e);
+      mostrarToast('bi-x-circle', 'Error', 'No se pudo eliminar', 'alert-error', 3000);
+    }
+  },
+
+  async preguntar() {
+    const input = document.getElementById('jutia-pregunta');
+    const el = document.getElementById('respuesta-pregunta');
+    if (!input || !el) return;
+    const q = input.value.trim();
+    if (!q) return;
+    if (!window.iaKb || !window.iaKb.listo) {
+      el.innerHTML = '<p class="text-xs" style="color:#9CA3AF">Inicializando base de conocimiento...</p>';
+      return;
+    }
+    el.innerHTML = '<div class="flex items-center gap-2 py-3"><div class="spinner"></div><span class="text-xs" style="color:#9CA3AF">Buscando en documentos...</span></div>';
+    const r = await window.iaKb.responder(q);
+    if (!r.respuesta) {
+      el.innerHTML = '<p class="text-xs" style="color:#DC2626">Sin respuesta.</p>';
+      return;
+    }
+    const fuentes = (r.fuentes || []).length
+      ? `<div class="mt-2 flex flex-wrap gap-1.5">${r.fuentes.slice(0, 3).map(f => `<span class="text-[10px] px-2 py-0.5 rounded-full" style="background:#F3F4F6;color:#6B7280">${f.docNombre}</span>`).join('')}</div>`
+      : '';
+    el.innerHTML = `<div class="p-3 rounded-xl" style="background:rgba(139,92,246,0.06);border:1px solid rgba(139,92,246,0.15)">
+      <p class="text-sm whitespace-pre-line" style="color:#374151">${r.respuesta}</p>${fuentes}</div>`;
+  },
+
   _guardarHistorial(q) {
     this._historial = [q, ...this._historial.filter(h => h !== q)].slice(0, 8);
     try { localStorage.setItem(this._historialKey, JSON.stringify(this._historial)); } catch {}
@@ -151,6 +325,11 @@ window.mod_ia_jutia = {
       await window.iaJutia.init();
       await window.iaJutia.indexarTodo();
     }
+    // IA Jutia Full: asegurar KB listo + listar documentos
+    if (window.iaKb && !window.iaKb.listo) {
+      await window.iaKb.init().catch(() => {});
+    }
+    this._listarDocumentos();
     const pred = await window.iaJutia.predecirOcupacion();
     const elPromedio = document.getElementById('ocupacion-promedio');
     const elBarra = document.getElementById('barra-ocupacion');

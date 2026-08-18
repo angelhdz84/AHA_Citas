@@ -2,7 +2,7 @@
 <html lang="es" data-theme="light">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=yes">
   <title>AHA Citas</title>
   <meta name="description" content="Agenda de Citas offline para negocios de servicios">
   <link rel="stylesheet" href="assets/css/inter.css">
@@ -151,7 +151,7 @@
     .noti-tab:hover { background:#E5E7EB; color:#374151; }
     .noti-tab.active { background:#1a6b4c; color:#fff; }
     /* === FAB (mobile only) === */
-    .fab { display:none; position:fixed; bottom:76px; right:16px; z-index:40; width:52px; height:52px; border-radius:16px; background:#1a6b4c; color:#fff; border:none; cursor:pointer; box-shadow:0 4px 16px rgba(26,107,76,0.35); font-size:22px; align-items:center; justify-content:center; transition:transform 0.2s; }
+    .fab { display:none; position:fixed; bottom:calc(76px + env(safe-area-inset-bottom, 0px)); right:16px; z-index:40; width:52px; height:52px; border-radius:16px; background:#1a6b4c; color:#fff; border:none; cursor:pointer; box-shadow:0 4px 16px rgba(26,107,76,0.35); font-size:22px; align-items:center; justify-content:center; transition:transform 0.2s; }
     .fab:active { transform:scale(0.92); }
     @media (max-width:1023px) { .fab { display:flex; } }
     /* === BOTTOM NAV (mobile) === */
@@ -191,17 +191,17 @@
 
     /* === MOBILE UX REFINEMENTS (<=1023px) === */
     @media (max-width: 1023px) {
-      /* E: Header compacto */
-      header { padding: 8px 12px !important; }
+      /* E: Header compacto — safe-area-top para notch/punch-hole */
+      header { padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px !important; }
       /* 28px (no 44px) a proposito: mantiene el header en ~44px; cumple WCAG 2.5.8 minimo 24px */
       header > button:first-child { display: flex; align-items: center; justify-content: center; height: 28px; }
       header > button:first-child i { font-size: 20px; line-height: 1; }
       .status-indicator { display: none; }
       .sync-btn { display: none; }
 
-      /* E: Main content padding y espacio inferior para bottom-nav */
+      /* E: Main content padding y espacio inferior para bottom-nav + barra de gestos */
       main { padding: 16px !important; }
-      .content-wrap { padding-bottom: 96px; }
+      .content-wrap { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 
       /* D: Touch targets */
       .btn-ds { height: 46px; }
@@ -457,8 +457,10 @@
   <script src="core/ui.js"></script>
   <script src="core/platform.js"></script>
   <script src="core/ia.js"></script>
+  <script src="core/ia-kb.js"></script>
   <script src="core/command-palette.js"></script>
   <script src="core/backup.js"></script>
+  <script src="core/native.js"></script>
   <script src="assets/js/libs/alpine.js"></script>
   <script src="modules/dashboard.js"></script>
   <script src="modules/clientes.js"></script>

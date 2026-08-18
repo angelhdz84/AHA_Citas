@@ -1,0 +1,284 @@
+/* ============================================================
+ * AHA Citas — IA Jutia Full · Knowledge Base (capa híbrida)
+ * ------------------------------------------------------------
+ * - APK (nativo):  SQLite FTS5 via @capacitor-community/sqlite
+ *                  (tabla virtual chunks_fts, tokenize unicode61
+ *                  remove_diacritics 2 → búsqueda sin acentos)
+ * - Web (file://): fallback Dexie (documentos_ia/chunks_ia) +
+ *                  FlexSearch en memoria
+ * La capa de negocio (Dexie original) NO se toca. Los documentos
+ * de conocimiento NO entran en backup (.ahabackup) — son
+ * regenerables por el usuario.
+ * ============================================================ */
+window.iaKb = {
+  backend: 'web',      // 'web' | 'sqlite'
+  listo: false,
+  _sqlite: null,       // plugin proxy (solo nativo)
+  _idx: null,          // FlexSearch (solo web)
+  _docs: [],           // metadata docs (solo web, para listar)
+
+  /* ---------- Init / backend detection ---------- */
+  async init() {
+    try {
+      if (window.AHA_NATIVE && window.AHA_NATIVE.esNativo() &&
+          window.Capacitor && window.Capacitor.registerPlugin) {
+        this._sqlite = window.Capacitor.registerPlugin('SQLite');
+        await this._initSqlite();
+        this.backend = 'sqlite';
+      } else {
+        await this._initWeb();
+        this.backend = 'web';
+      }
+      this.listo = true;
+      return true;
+    } catch (e) {
+      console.warn('iaKb.init fallback web:', e);
+      try { await this._initWeb(); this.backend = 'web'; this.listo = true; return true; }
+      catch (e2) { console.warn('iaKb.init web también falló:', e2); return false; }
+    }
+  },
+
+  async _initSqlite() {
+    const db = 'aha_ia_kb';
+    const isConn = (await this._sqlite.isConnection({ database: db })).result;
+    if (!isConn) {
+      await this._sqlite.createConnection({ database: db, encrypted: false, mode: 'no-encryption', version: 1 });
+    }
+    await this._sqlite.open({ database: db });
+    await this._sqlite.execute({
+      database: db,
+      statements: [
+        'CREATE TABLE IF NOT EXISTS documentos (id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT NOT NULL, tipo TEXT, fecha TEXT, creadoEn TEXT);',
+        "CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(docId, texto, tokenize='unicode61 remove_diacritics 2');"
+      ]
+    });
+  },
+
+  async _initWeb() {
+    // Tablas IA viven en Dexie (version bump aditivo en db.js)
+    if (typeof FlexSearch !== 'undefined') {
+      this._idx = new FlexSearch({
+        doc: { id: 'id', field: ['texto', 'textoNorm'] },
+        tokenize: 'forward',
+        cache: true
+      });
+    }
+    this._docs = await dbLocal.getAll('documentos_ia');
+    const chunks = await dbLocal.getAll('chunks_ia');
+    if (this._idx) { for (const c of chunks) this._idx.add(this._conNorm(c)); }
+  },
+
+  /* ---------- Documentos ---------- */
+  async listarDocumentos() {
+    if (this.backend === 'sqlite') {
+      const r = await this._sqlite.query({
+        database: 'aha_ia_kb',
+        statement: 'SELECT id, nombre, tipo, fecha, creadoEn FROM documentos ORDER BY id DESC'
+      });
+      return r.values || [];
+    }
+    return this._docs;
+  },
+
+  async agregarDocumento(nombre, tipo, texto) {
+    if (!texto || !texto.trim()) throw new Error('Documento vacío');
+    const fecha = new Date().toISOString().split('T')[0];
+    const creadoEn = new Date().toISOString();
+    const chunks = this._chunkear(texto);
+    if (chunks.length === 0) throw new Error('No se pudo extraer texto');
+
+    if (this.backend === 'sqlite') {
+      const db = 'aha_ia_kb';
+      const insDoc = await this._sqlite.run({
+        database: db,
+        statement: 'INSERT INTO documentos (nombre, tipo, fecha, creadoEn) VALUES (?, ?, ?, ?)',
+        values: [nombre, tipo, fecha, creadoEn]
+      });
+      const docId = insDoc.changes.lastId;
+      for (const t of chunks) {
+        await this._sqlite.run({
+          database: db,
+          statement: 'INSERT INTO chunks_fts (docId, texto) VALUES (?, ?)',
+          values: [docId, t]
+        });
+      }
+      return { id: docId, chunks: chunks.length };
+    }
+
+    // Web: Dexie + FlexSearch
+    const docId = await db.documentos_ia.add({ nombre, tipo, fecha, creadoEn });
+    const rows = chunks.map((t, i) => ({ docId, idx: i, texto: t }));
+    const ids = await db.chunks_ia.bulkAdd(rows);
+    if (this._idx) {
+      // Dexie devuelve número si hay 1 item, array si hay varios → normalizar
+      const idList = Array.isArray(ids) ? ids : [ids];
+      rows.forEach((r, i) => { if (idList[i] !== undefined) r.id = idList[i]; });
+      for (const r of rows) this._idx.add(this._conNorm(r));
+    }
+    this._docs.unshift({ id: docId, nombre, tipo, fecha, creadoEn });
+    return { id: docId, chunks: chunks.length };
+  },
+
+  async eliminarDocumento(id) {
+    if (this.backend === 'sqlite') {
+      const db = 'aha_ia_kb';
+      await this._sqlite.execute({
+        database: db,
+        statements: [
+          `DELETE FROM chunks_fts WHERE docId = ${Number(id)};`,
+          `DELETE FROM documentos WHERE id = ${Number(id)};`
+        ]
+      });
+      return true;
+    }
+    const chunks = await dbLocal.where('chunks_ia', 'docId', id);
+    await db.chunks_ia.bulkDelete(chunks.map(c => c.id));
+    await db.documentos_ia.delete(id);
+    this._docs = this._docs.filter(d => d.id !== id);
+    // Reindexar FlexSearch (más simple que remover del doc-index)
+    if (this._idx) {
+      this._idx = new FlexSearch({
+        doc: { id: 'id', field: ['texto', 'textoNorm'] },
+        tokenize: 'forward',
+        cache: true
+      });
+      const restantes = await dbLocal.getAll('chunks_ia');
+      for (const c of restantes) this._idx.add(this._conNorm(c));
+    }
+    return true;
+  },
+
+  /* ---------- Búsqueda / QA ---------- */
+  _STOPWORDS: new Set(['como', 'cómo', 'se', 'el', 'la', 'los', 'las', 'de', 'del', 'que', 'un', 'una', 'unos', 'unas', 'con', 'por', 'para', 'en', 'es', 'son', 'y', 'o', 'a', 'al', 'cuál', 'cual', 'cuando', 'dónde', 'donde', 'qué', 'que', 'mi', 'tu', 'su', 'sus', 'me', 'te', 'le', 'les', 'hay', 'tiene', 'tienen', 'hacer', 'hace', 'puedo', 'puede', 'pueden', 'ser', 'está', 'esta', 'estan', 'están']),
+
+  _terminosQuery(q) {
+    return (this._normalizar(q).match(/[\w]+/g) || []).filter(t => t.length > 1 && !this._STOPWORDS.has(t));
+  },
+
+  _normalizar(s) {
+    return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  },
+
+  _conNorm(chunk) {
+    // FlexSearch: añadir campo normalizado (sin acentos) para búsqueda acento-insensitive en web
+    const c = { ...chunk };
+    if (c.texto) c.textoNorm = this._normalizar(c.texto);
+    return c;
+  },
+
+  _escaparFTS(q) {
+    // Tokens alfanuméricos + acentos/ñ; cada uno entre comillas → AND implícito
+    const tokens = q.toLowerCase().match(/[\wáéíóúüñ]+/g) || [];
+    return tokens.map(t => '"' + t + '"').join(' ');
+  },
+
+  _snippet(texto, q, radio) {
+    const t = texto.replace(/\s+/g, ' ').trim();
+    radio = radio || 90;
+    const lower = t.toLowerCase();
+    const tokens = (q.toLowerCase().match(/[\wáéíóúüñ]+/g) || []);
+    let best = -1;
+    for (const tok of tokens) {
+      const i = lower.indexOf(tok);
+      if (i >= 0 && (best < 0 || i < best)) best = i;
+    }
+    if (best < 0) return t.slice(0, radio * 2) + (t.length > radio * 2 ? '…' : '');
+    const ini = Math.max(0, best - radio);
+    const fin = Math.min(t.length, best + radio);
+    return (ini > 0 ? '…' : '') + t.slice(ini, fin) + (fin < t.length ? '…' : '');
+  },
+
+  async buscar(query, limit) {
+    if (!this.listo || !query) return [];
+    limit = limit || 8;
+    if (this.backend === 'sqlite') {
+      const match = this._escaparFTS(query);
+      if (!match) return [];
+      const r = await this._sqlite.query({
+        database: 'aha_ia_kb',
+        statement: `SELECT c.docId AS docId, c.texto AS texto, bm25(chunks_fts) AS score
+                    FROM chunks_fts c
+                    WHERE chunks_fts MATCH ?
+                    ORDER BY score
+                    LIMIT ${Number(limit)}`,
+        values: [match]
+      });
+      const docs = await this.listarDocumentos();
+      const map = {};
+      for (const d of docs) map[d.id] = d;
+      return (r.values || []).map(c => ({
+        docId: c.docId,
+        docNombre: map[c.docId] ? map[c.docId].nombre : 'Documento',
+        docTipo: map[c.docId] ? map[c.docId].tipo : '',
+        texto: c.texto,
+        snippet: this._snippet(c.texto, query),
+        score: c.score
+      }));
+    }
+    // Web: FlexSearch sobre chunks (query normalizada → acento-insensitive)
+    // Filtrar stopwords → búsqueda OR entre términos significativos
+    const terminos = this._terminosQuery(query);
+    if (terminos.length === 0) return [];
+    const results = [];
+    const vistos = new Set();
+    for (const t of terminos) {
+      const hits = this._idx ? (this._idx.search(t, limit) || []) : [];
+      for (const h of hits) {
+        const k = h.docId + '-' + h.id;
+        if (vistos.has(k)) continue;
+        vistos.add(k);
+        results.push(h);
+        if (results.length >= limit) break;
+      }
+      if (results.length >= limit) break;
+    }
+    const map = {};
+    for (const d of this._docs) map[d.id] = d;
+    return results.map(c => ({
+      docId: c.docId,
+      docNombre: map[c.docId] ? map[c.docId].nombre : 'Documento',
+      docTipo: map[c.docId] ? map[c.docId].tipo : '',
+      texto: c.texto,
+      snippet: this._snippet(c.texto, query),
+      score: 0
+    }));
+  },
+
+  /* QA por pasajes: top chunks + respuesta en lenguaje natural */
+  async responder(query) {
+    if (!this.listo || !query) return { respuesta: '', fuentes: [] };
+    const resultados = await this.buscar(query, 5);
+    if (resultados.length === 0) {
+      return { respuesta: 'No encontré información relevante en tus documentos. Prueba con otras palabras o agrega más documentos al conocimiento de IA Jutia.', fuentes: [] };
+    }
+    const principal = resultados[0];
+    const fuentes = resultados.map(r => ({ docNombre: r.docNombre, docTipo: r.docTipo }));
+    const respuesta = 'Según tus documentos:\n\n“' + principal.snippet + '”';
+    return { respuesta, fuentes };
+  },
+
+  /* ---------- Utilidades ---------- */
+  _chunkear(texto, tamMax, solape) {
+    tamMax = tamMax || 600;
+    solape = solape || 100;
+    const limpio = texto.replace(/\r\n/g, '\n').replace(/[ \t]+/g, ' ').trim();
+    if (!limpio) return [];
+    // Dividir en frases conservando puntuación
+    const frases = limpio.split(/(?<=[.!?…])\s+|\n+/).map(s => s.trim()).filter(Boolean);
+    const chunks = [];
+    let actual = '';
+    let cola = '';
+    for (const f of frases) {
+      if ((actual + ' ' + f).length > tamMax && actual) {
+        chunks.push(actual.trim());
+        // solape: conserva la última frase del chunk anterior
+        cola = actual.split(/[.!?…]/).slice(-1)[0] || '';
+        actual = cola + ' ' + f;
+      } else {
+        actual = actual ? actual + ' ' + f : f;
+      }
+    }
+    if (actual.trim()) chunks.push(actual.trim());
+    return chunks;
+  }
+};
