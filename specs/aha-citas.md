@@ -126,7 +126,7 @@ Feature: Reporte Diario
 - **Búsqueda inteligente**: índices con `threshold: 20` + `resolution: 3` (tolerancia a typos: "juan lope" → "Juan López") y campos normalizados `*Norm` sin acentos (`_conNorm()`: "miguel angel" → "Miguel Ángel"); `buscar()` normaliza la query. Resultados con `_score` ponderado (nombre > telefono/email > otros; citas futuras +1) y deduplicados
 - **Búsqueda combinada**: la Búsqueda Inteligente del módulo combina BD (`iaJutia.buscar`) + documentos (`iaKb.buscar`) en tarjetas con badge "Documento" + snippet; click en documento → `preguntarDesdeBusqueda()` lanza la consulta en el chat
 - **Base de Conocimiento** (`core/ia-kb.js`): documentos TXT/MD/DOCX/PDF → chunks (600 chars, solape 100) → tabla Dexie `chunks_ia` → índice FlexSearch (campo `texto` + `textoNorm`) → QA con fuentes citadas (chips con docNombre)
-- **QA consolidado**: `responder()` consolida los top-3 chunks relevantes en una respuesta con bullets + fuentes (si solo hay 1 chunk, mantiene formato snippet único; límite ~1400 chars)
+- **QA consolidado**: `responder()` consolida los top-3 chunks **completos** (`r.texto`, no `r.snippet`) — nunca corta el inicio del pasaje — en una respuesta con bullets + fuentes (límite ~1400 chars). `buscar()` (web) rankea por nº de términos de la query coincidentes; los snippets recortados quedan solo para tarjetas de la Búsqueda Inteligente
 - Tablas Dexie extra: `documentos_ia` (++id, nombre, tipo, fecha, creadoEn) + `chunks_ia` (++id, docId, idx, texto) — version bump aditivo
 - **Indexado**: `agregarDocumento()` SIEMPRE usa `db.chunks_ia.bulkAdd(rows, { allKeys: true })` — sin `allKeys` Dexie devuelve un número y solo el chunk 1 entra al índice FlexSearch
 - **Limpieza**: `_initWeb()` elimina chunks huérfanos (docId sin documento_ia existente)
@@ -243,6 +243,10 @@ modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'con
 - **Causa**: `buscar()` del módulo solo consultaba `iaJutia.buscar()` (BD de la app); `iaKb.buscar()` existía pero no estaba integrado en la caja de búsqueda — solo en el chat QA.
 - **Solución**: `_ejecutarBusqueda()` ahora es async y combina BD + `iaKb.buscar(query, 4)`; resultados tipo documento se renderizan como tarjeta con badge "Documento" + snippet; click → `preguntarDesdeBusqueda(query)` lanza la consulta en el chat.
 
+### Bug 26: Respuesta de IA en chat se cortaba al inicio del pasaje
+- **Causa**: `responder()` usaba `r.snippet` (recortado por `_snippet()` con radio fijo de 90 chars centrado en el match). Si el término clave aparecía a mitad/final del chunk (chunks de 600 chars), el snippet empezaba con `…` a mitad de oración, perdiendo el título de sección y el contexto previo.
+- **Solución**: `responder()` usa el chunk COMPLETO (`r.texto`) en lugar del snippet — nunca corta el inicio. Además `buscar()` (web) ahora rankea chunks por nº de términos de la query coincidentes (Map contador + sort desc) para que `top[0]` sea el pasaje más relevante. Los snippets recortados se conservan solo para tarjetas de la Búsqueda Inteligente (donde la concisión es deseable). Verificado con tests de lógica en Node (6/6).
+
 ## 📦 Pre-requisitos y Checklist
 - [x] Navegador moderno (Chrome/Edge/Firefox)
 - [x] curl disponible (Win10+ incluye)
@@ -251,7 +255,7 @@ modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'con
 - [x] Archivos core generados
 - [x] Módulos generados
 - [x] Librerías descargadas (10/10)
-- [x] Bugs conocidos corregidos (25 bugs)
+- [x] Bugs conocidos corregidos (26 bugs)
 - [x] Dashboard: stats, citas hoy, acciones rápidas, chart Chart.js, próximas citas dinámicas
 - [x] Clientes: CRUD completo, búsqueda, detalle con historial
 - [x] Citas: calendario semanal/mensual con toggle, modal con selects, completar/cancelar, dots por día

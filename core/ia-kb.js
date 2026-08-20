@@ -227,19 +227,24 @@ window.iaKb = {
     // Filtrar stopwords → búsqueda OR entre términos significativos
     const terminos = this._terminosQuery(query);
     if (terminos.length === 0) return [];
-    const results = [];
-    const vistos = new Set();
+    // Ranking por coincidencias: contar cuántos términos de la query matchea cada chunk
+    // (más términos coincidentes → pasaje más relevante → top[0] en QA)
+    const porChunk = new Map();
     for (const t of terminos) {
-      const hits = this._idx ? (this._idx.search(t, limit) || []) : [];
+      const hits = this._idx ? (this._idx.search(t, limit * 3) || []) : [];
       for (const h of hits) {
         const k = h.docId + '-' + h.id;
-        if (vistos.has(k)) continue;
-        vistos.add(k);
-        results.push(h);
-        if (results.length >= limit) break;
+        const textoNorm = this._normalizar(h.texto || '');
+        if (!textoNorm.includes(t)) continue; // solo contar coincidencias reales en el texto
+        const prev = porChunk.get(k);
+        if (prev) prev.n++;
+        else porChunk.set(k, { chunk: h, n: 1 });
       }
-      if (results.length >= limit) break;
     }
+    const results = [...porChunk.values()]
+      .sort((a, b) => b.n - a.n)
+      .slice(0, limit)
+      .map(e => e.chunk);
     const map = {};
     for (const d of this._docs) map[d.id] = d;
     return results.map(c => ({
@@ -262,13 +267,14 @@ window.iaKb = {
     const fuentes = resultados.map(r => ({ docNombre: r.docNombre, docTipo: r.docTipo }));
     const top = resultados.slice(0, 3);
     if (top.length === 1) {
-      return { respuesta: 'Según tus documentos:\n\n“' + top[0].snippet + '”', fuentes };
+      // QA usa el chunk COMPLETO (no el snippet recortado): nunca pierde el inicio del pasaje
+      return { respuesta: 'Según tus documentos:\n\n“' + (top[0].texto || top[0].snippet).replace(/\s+/g, ' ').trim() + '”', fuentes };
     }
     // Consolidar hasta 3 chunks relevantes en una respuesta con puntos clave
     const puntos = [];
     let total = 0;
     for (const r of top) {
-      const txt = r.snippet.replace(/\s+/g, ' ').trim();
+      const txt = (r.texto || r.snippet).replace(/\s+/g, ' ').trim();
       if (!txt) continue;
       const restante = 1400 - total;
       if (restante <= 80) break;
