@@ -122,7 +122,11 @@ Feature: Reporte Diario
 - Perfil: Full (búsqueda inteligente + Base de Conocimiento)
 - Motor: FlexSearch v0.6.30 (búsqueda full-text client-side, tokenize forward + cache)
 - Indexa clientes (nombre, teléfono, email), profesionales, servicios y citas
+- **Reindexación automática**: `core/ia.js` se suscribe a `modulo-refresh` → `reindexarEntidad(tabla)` recrea solo el índice afectado (clientes/profesionales/servicios/citas). `_cacheado*` es por-entidad, NO global — el índice nunca queda obsoleto al crear/editar datos
+- **Búsqueda inteligente**: índices con `threshold: 20` + `resolution: 3` (tolerancia a typos: "juan lope" → "Juan López") y campos normalizados `*Norm` sin acentos (`_conNorm()`: "miguel angel" → "Miguel Ángel"); `buscar()` normaliza la query. Resultados con `_score` ponderado (nombre > telefono/email > otros; citas futuras +1) y deduplicados
+- **Búsqueda combinada**: la Búsqueda Inteligente del módulo combina BD (`iaJutia.buscar`) + documentos (`iaKb.buscar`) en tarjetas con badge "Documento" + snippet; click en documento → `preguntarDesdeBusqueda()` lanza la consulta en el chat
 - **Base de Conocimiento** (`core/ia-kb.js`): documentos TXT/MD/DOCX/PDF → chunks (600 chars, solape 100) → tabla Dexie `chunks_ia` → índice FlexSearch (campo `texto` + `textoNorm`) → QA con fuentes citadas (chips con docNombre)
+- **QA consolidado**: `responder()` consolida los top-3 chunks relevantes en una respuesta con bullets + fuentes (si solo hay 1 chunk, mantiene formato snippet único; límite ~1400 chars)
 - Tablas Dexie extra: `documentos_ia` (++id, nombre, tipo, fecha, creadoEn) + `chunks_ia` (++id, docId, idx, texto) — version bump aditivo
 - **Indexado**: `agregarDocumento()` SIEMPRE usa `db.chunks_ia.bulkAdd(rows, { allKeys: true })` — sin `allKeys` Dexie devuelve un número y solo el chunk 1 entra al índice FlexSearch
 - **Limpieza**: `_initWeb()` elimina chunks huérfanos (docId sin documento_ia existente)
@@ -231,6 +235,14 @@ modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'con
 - **Causa**: El `<input type="file">` nativo mostraba su propio botón "Seleccionar archivo" y además existía un botón "Cargar documento" que disparaba el mismo flujo.
 - **Solución**: Input oculto (`display:none`) + botón único estilizado que abre el file picker: `document.getElementById('jutia-doc-file').click()`.
 
+### Bug 24: Búsqueda Inteligente no encontraba datos nuevos/creados
+- **Causa**: `core/ia.js` construía el índice FlexSearch UNA sola vez (`_cacheado` global = true) y nunca reindexaba al crear/editar/eliminar clientes, citas, servicios o profesionales. Reproducido: cliente nuevo no aparecía en búsqueda hasta llamar `indexarTodo(true)` manualmente.
+- **Solución**: `reindexarEntidad(tabla)` recrea el índice de la entidad afectada; `core/ia.js` se suscribe a `modulo-refresh` (CustomEvent con detail = tabla) que emiten todos los módulos tras guardar/eliminar. `_cacheado*` pasa a ser por-entidad. Verificado: cliente nuevo aparece sin recargar.
+
+### Bug 25: Búsqueda Inteligente no incluía documentos de la Base de Conocimiento
+- **Causa**: `buscar()` del módulo solo consultaba `iaJutia.buscar()` (BD de la app); `iaKb.buscar()` existía pero no estaba integrado en la caja de búsqueda — solo en el chat QA.
+- **Solución**: `_ejecutarBusqueda()` ahora es async y combina BD + `iaKb.buscar(query, 4)`; resultados tipo documento se renderizan como tarjeta con badge "Documento" + snippet; click → `preguntarDesdeBusqueda(query)` lanza la consulta en el chat.
+
 ## 📦 Pre-requisitos y Checklist
 - [x] Navegador moderno (Chrome/Edge/Firefox)
 - [x] curl disponible (Win10+ incluye)
@@ -239,7 +251,7 @@ modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'con
 - [x] Archivos core generados
 - [x] Módulos generados
 - [x] Librerías descargadas (10/10)
-- [x] Bugs conocidos corregidos (23 bugs)
+- [x] Bugs conocidos corregidos (25 bugs)
 - [x] Dashboard: stats, citas hoy, acciones rápidas, chart Chart.js, próximas citas dinámicas
 - [x] Clientes: CRUD completo, búsqueda, detalle con historial
 - [x] Citas: calendario semanal/mensual con toggle, modal con selects, completar/cancelar, dots por día
@@ -249,6 +261,7 @@ modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'con
 - [x] Configuración: formulario, 4 temas, export/clear datos
 - [x] Notificaciones: lista, marcar leída/todas
 - [x] IA Jutia Full: FlexSearch búsqueda, estadísticas, predicción, Base de Conocimiento (TXT/MD/DOCX/PDF → chunks → QA con fuentes), chat con historial persistente
+- [x] IA Jutia Smarter Search: reindexación automática (modulo-refresh), búsqueda combinada BD + documentos, typos (threshold/resolution), acentos (campos Norm), ranking ponderado, QA consolidado top-3
 - [x] Seed data: 10 clientes (7 con avatares), 10 servicios, 3 profesionales, 32 citas (14 días), 12 notis, stats calculados
 - [x] Avatares: upload en formulario, fotos en assets/avatars/, helper avatarHtml(), rendering en 6 ubicaciones
 - [x] Skeleton loading en todos los módulos (8 templates)

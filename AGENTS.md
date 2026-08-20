@@ -6,7 +6,8 @@
 - Font: Inter (self-hosted, 4 pesos: 400/500/600/700 en assets/fonts/inter/)
 - Almacenamiento: Dexie 4.0.8 (IndexedDB), DB `AHA_Citas_DB` (7 tablas: clientes, citas, servicios, profesionales, configuracion, notificaciones, historial)
 - Cifrado: CryptoJS AES (campos: telefono, email, direccion), clave hardcodeada en core/db.js
-- IA Jutia: Full (FlexSearch v0.6.30) — búsqueda inteligente (clientes/profesionales/servicios/citas) + **Base de Conocimiento** (`core/ia-kb.js`: documentos TXT/MD/DOCX/PDF → chunks → índice FlexSearch, QA con fuentes citadas; tablas Dexie `documentos_ia` + `chunks_ia`)
+- IA Jutia: Full (FlexSearch v0.6.30) — búsqueda inteligente (clientes/profesionales/servicios/citas **+ documentos KB** con tarjetas) + **Base de Conocimiento** (`core/ia-kb.js`: documentos TXT/MD/DOCX/PDF → chunks → índice FlexSearch, QA con fuentes citadas; tablas Dexie `documentos_ia` + `chunks_ia`)
+- **Reindexación IA Jutia**: `core/ia.js` se suscribe a `modulo-refresh` y reindexa la entidad afectada (clientes/profesionales/servicios/citas) — el índice NUNCA queda obsoleto al crear/editar datos. `_cacheado*` es por-entidad, NO global.
 - Gráficos: Chart.js v4.4.7 (UMD, vendored en assets/js/libs/chart.js)
 - Backup/Restore: JSZip v3.10.1 (vendored en assets/js/libs/jszip.min.js) + BackupManager en core/backup.js
 - Formato backup: `.ahabackup` (ZIP con data.json + metadata.json + assets/avatars/)
@@ -21,6 +22,7 @@
 - **Módulo activo persistido** en `localStorage` (`aha_ultimo_modulo`): `app.navegar()` lo guarda; `app.init()` restaura con `this.modulo = ultimo` ANTES de `cargarModulo()` para que el sidebar (driven por `modulo`) coincida con el contenido renderizado
 - **Chat de IA Jutia persistido** en `localStorage` (`jutia_chat`): burbujas usuario (violeta #8B5CF6) / IA (gris #F3F4F6); botón "Nuevo chat" limpia; `@keyframes blink` en index.html para el indicador "escribiendo…"
 - `core/ia-kb.js` (`window.iaKb`): `agregarDocumento()` SIEMPRE usa `db.chunks_ia.bulkAdd(rows, { allKeys: true })` — sin `allKeys` Dexie devuelve un número y solo el primer chunk se indexa en FlexSearch
+- **Búsqueda IA Jutia (core/ia.js)**: índices con `threshold: 20` + `resolution: 3` (typo tolerance) y campos normalizados `*Norm` sin acentos (`_conNorm()`); `buscar()` normaliza la query. Resultados con `_score` ponderado (nombre > telefono/email > otros; citas futuras +1). La Búsqueda Inteligente del módulo combina BD + documentos (`iaKb.buscar`) en tarjetas con badge "Documento"
 - Helper globales en `core/ui.js`: mostrarToast(), mostrarToastDeshacer(), mostrarModal(), cerrarModal(), confirmarPersonalizado() (callback, no Promise), formatearFecha(), formatearHora(), formatearMoneda(), hoy(), ahora(), generarId(), cargarBtn(), **avatarHtml()**
 - Skeleton: clases `.sk-el/.sk-heading/.sk-card/.sk-row/.sk-text/.sk-badge/.sk-chart/.sk-progress/.sk-avatar` en index.html; `app.cargarModulo()` muestra `generarSkeleton(mod)` antes del render
 - Template para nuevos módulos: `modules/_template/module.js`
@@ -61,6 +63,7 @@
 17. **`./gradlew: Permission denied` en CI Linux**: El wrapper commiteado desde Windows pierde el bit de ejecución. Añadir `chmod +x ./gradlew` antes de `./gradlew assembleRelease`.
 18. **`PrintDocumentAdapter.onWrite` firma**: El primer parámetro es `PageRange[]` (`android.print.PageRange`), NO `android.media.ImageFormat` — error clásico de compilación en `AhaNativeBridge.java`.
 19. **Dexie `bulkAdd()` sin `{allKeys:true}`**: Con varias filas devuelve un **número** (la última key generada), NO un array de keys — solo la primera fila recibe su id y el resto quedan sin id. En `chunks_ia` esto rompía el indexado FlexSearch (solo el chunk 1 se indexaba). SIEMPRE pasar `{ allKeys: true }` cuando necesites los ids generados.
+20. **Índice FlexSearch obsoleto**: `core/ia.js` construía el índice UNA sola vez (`_cacheado` global) y nunca reindexaba — clientes/citas nuevos no aparecían en la Búsqueda Inteligente. Ahora `reindexarEntidad()` se dispara con `modulo-refresh`; `_cacheado*` es por entidad. Si agregas una tabla nueva al índice, suscríbela también.
 
 ## Design System
 - **Paleta**: primary #1a6b4c (Forest Clinic), sidebar #1E293B, content bg #F5F7FA, card bg #FFFFFF

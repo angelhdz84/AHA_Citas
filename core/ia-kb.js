@@ -252,16 +252,30 @@ window.iaKb = {
     }));
   },
 
-  /* QA por pasajes: top chunks + respuesta en lenguaje natural */
+  /* QA por pasajes: top chunks consolidados + respuesta en lenguaje natural */
   async responder(query) {
     if (!this.listo || !query) return { respuesta: '', fuentes: [] };
     const resultados = await this.buscar(query, 5);
     if (resultados.length === 0) {
       return { respuesta: 'No encontré información relevante en tus documentos. Prueba con otras palabras o agrega más documentos al conocimiento de IA Jutia.', fuentes: [] };
     }
-    const principal = resultados[0];
     const fuentes = resultados.map(r => ({ docNombre: r.docNombre, docTipo: r.docTipo }));
-    const respuesta = 'Según tus documentos:\n\n“' + principal.snippet + '”';
+    const top = resultados.slice(0, 3);
+    if (top.length === 1) {
+      return { respuesta: 'Según tus documentos:\n\n“' + top[0].snippet + '”', fuentes };
+    }
+    // Consolidar hasta 3 chunks relevantes en una respuesta con puntos clave
+    const puntos = [];
+    let total = 0;
+    for (const r of top) {
+      const txt = r.snippet.replace(/\s+/g, ' ').trim();
+      if (!txt) continue;
+      const restante = 1400 - total;
+      if (restante <= 80) break;
+      puntos.push('• ' + (txt.length > restante ? txt.slice(0, restante - 1).trimEnd() + '…' : txt));
+      total += txt.length;
+    }
+    const respuesta = 'Según tus documentos:\n\n' + puntos.join('\n\n');
     return { respuesta, fuentes };
   },
 

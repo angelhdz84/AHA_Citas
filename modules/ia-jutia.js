@@ -91,10 +91,17 @@ window.mod_ia_jutia = {
     this._timer = setTimeout(() => this._ejecutarBusqueda(query), 200);
   },
 
-  _ejecutarBusqueda(query) {
+  async _ejecutarBusqueda(query) {
     this._timer = null;
     this._guardarHistorial(query);
-    const resultados = window.iaJutia.buscar(query);
+    const [bd, docs] = await Promise.all([
+      window.iaJutia.buscar(query),
+      (window.iaKb && window.iaKb.listo) ? window.iaKb.buscar(query, 4) : Promise.resolve([])
+    ]);
+    const resultados = [
+      ...bd,
+      ...docs.map(d => ({ ...d, _tipo: 'documento' }))
+    ];
     const container = document.getElementById('resultados-busqueda');
     if (!container) return;
     if (resultados.length === 0) {
@@ -111,25 +118,30 @@ window.mod_ia_jutia = {
       const irFunc = r._tipo === 'cliente' ? `window.mod_ia_jutia.irA('clientes','accionVerCliente',${r.id})` :
         r._tipo === 'profesional' ? `window.mod_ia_jutia.irA('profesionales','accionVerProfesional',${r.id})` :
         r._tipo === 'servicio' ? `window.mod_ia_jutia.irA('servicios','',${r.id})` :
-        `window.mod_ia_jutia.irA('citas','',0)`;
-      const icon = r._tipo === 'cliente' ? 'bi-people' : r._tipo === 'profesional' ? 'bi-person-badge' : r._tipo === 'servicio' ? 'bi-tags' : 'bi-calendar-event';
+        r._tipo === 'cita' ? `window.mod_ia_jutia.irA('citas','',0)` :
+        `window.mod_ia_jutia.preguntarDesdeBusqueda('${query.replace(/'/g, "\\'")}')`;
+      const icon = r._tipo === 'cliente' ? 'bi-people' : r._tipo === 'profesional' ? 'bi-person-badge' : r._tipo === 'servicio' ? 'bi-tags' : r._tipo === 'cita' ? 'bi-calendar-event' : 'bi-journal-text';
       const subLine = r._tipo === 'cliente' ? `${r.telefono || ''}${r.email ? ' · ' + r.email : ''}` :
         r._tipo === 'profesional' ? `${r.especialidad || ''}` :
         r._tipo === 'servicio' ? `${r.categoria || ''} · ${formatearMoneda(r.precio || 0)}` :
-        `${r.fecha || ''} ${r.hora ? (r.hora.slice(0,5) || '') : ''}${r.clienteNombre ? ' · ' + r.clienteNombre : ''}`;
+        r._tipo === 'cita' ? `${r.fecha || ''} ${r.hora ? (r.hora.slice(0,5) || '') : ''}${r.clienteNombre ? ' · ' + r.clienteNombre : ''}` :
+        (r.snippet || r.texto || '').slice(0, 90) + ((r.snippet || r.texto || '').length > 90 ? '…' : '');
       const tag = r._tipo === 'cliente' ? '<span class="text-xs px-1.5 py-0.5 rounded" style="background:rgba(139,92,246,0.1);color:#8B5CF6;font-size:10px">Cliente</span>' :
         r._tipo === 'profesional' ? '<span class="text-xs px-1.5 py-0.5 rounded" style="background:rgba(16,185,129,0.1);color:#10B981;font-size:10px">Profesional</span>' :
         r._tipo === 'servicio' ? '<span class="text-xs px-1.5 py-0.5 rounded" style="background:rgba(245,158,11,0.1);color:#F59E0B;font-size:10px">Servicio</span>' :
-        '<span class="text-xs px-1.5 py-0.5 rounded" style="background:rgba(59,130,246,0.1);color:#3B82F6;font-size:10px">Cita</span>';
+        r._tipo === 'cita' ? '<span class="text-xs px-1.5 py-0.5 rounded" style="background:rgba(59,130,246,0.1);color:#3B82F6;font-size:10px">Cita</span>' :
+        '<span class="text-xs px-1.5 py-0.5 rounded" style="background:rgba(139,92,246,0.1);color:#7C3AED;font-size:10px">Documento</span>';
       let avatarHtml2 = '';
       if (r._tipo === 'cliente' || r._tipo === 'profesional') {
         avatarHtml2 = r.avatar ? `<img src="${r.avatar}" class="avatar-img" style="width:32px;height:32px">` : `<div class="avatar-placeholder" style="width:32px;height:32px;font-size:12px">${(r.nombre||'?')[0]}</div>`;
       } else if (r._tipo === 'servicio') {
         avatarHtml2 = `<div class="flex items-center justify-center" style="width:32px;height:32px;border-radius:50%;background:rgba(245,158,11,0.12);color:#F59E0B;font-size:16px"><i class="bi ${icon}"></i></div>`;
-      } else {
+      } else if (r._tipo === 'cita') {
         avatarHtml2 = `<div class="flex items-center justify-center" style="width:32px;height:32px;border-radius:50%;background:rgba(59,130,246,0.12);color:#3B82F6;font-size:16px"><i class="bi ${icon}"></i></div>`;
+      } else {
+        avatarHtml2 = `<div class="flex items-center justify-center" style="width:32px;height:32px;border-radius:50%;background:rgba(139,92,246,0.12);color:#7C3AED;font-size:16px"><i class="bi ${icon}"></i></div>`;
       }
-      const nombreMostrar = r._tipo === 'cita' ? `${r.clienteNombre || 'Cita'} ${r.servicioNombre ? '· ' + r.servicioNombre : ''}` : (r.nombre || '');
+      const nombreMostrar = r._tipo === 'cita' ? `${r.clienteNombre || 'Cita'} ${r.servicioNombre ? '· ' + r.servicioNombre : ''}` : r._tipo === 'documento' ? (r.docNombre || 'Documento') : (r.nombre || '');
       return `<div class="flex items-center gap-3 p-3 rounded-xl stagger-item cursor-pointer hover:bg-gray-50 transition-colors" style="animation-delay:${i*50}ms;border:1px solid #F3F4F6" onclick="${irFunc}">
         ${avatarHtml2}
         <div class="flex-1 min-w-0"><p class="font-medium text-sm truncate" style="color:#1F2937">${nombreMostrar} ${tag}</p><p class="text-xs truncate" style="color:#6B7280;margin-top:1px">${subLine}</p></div>
@@ -381,6 +393,16 @@ window.mod_ia_jutia = {
   irA(modulo, flag, id) {
     if (flag) window[flag] = id;
     navegarA(modulo);
+  },
+
+  /* Click en resultado tipo documento → responder en el chat con esa consulta */
+  preguntarDesdeBusqueda(query) {
+    const input = document.getElementById('jutia-pregunta');
+    if (!input) return;
+    input.value = query;
+    const chat = document.getElementById('chat-conversacion');
+    if (chat) chat.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    this.preguntar();
   },
 
   async postRender() {
