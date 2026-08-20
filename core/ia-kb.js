@@ -339,6 +339,99 @@ window.iaKb = {
       }
     }
 
+    // ---- Próximas citas de un cliente (nivel B) ----
+    if (q.includes('proximas')) {
+      const todas = await dbLocal.getAll('citas');
+      const clientes = await dbLocal.getAll('clientes');
+      let nombreBuscado = '';
+      // Buscar nombre de cliente mencionado en la query (normalizado)
+      for (const cl of clientes) {
+        const n = this._normalizar(cl.nombre);
+        if (n && n.length > 2 && q.includes(n)) { nombreBuscado = cl.nombre; break; }
+      }
+      const hoyStr = hoy();
+      const list = todas.filter(c =>
+        (c.clienteNombre || '').toLowerCase().includes(nombreBuscado.toLowerCase()) &&
+        c.estado === 'pendiente' && c.fecha >= hoyStr
+      ).sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.hora || '').localeCompare(b.hora || ''));
+      if (!nombreBuscado || list.length === 0) return { respuesta: 'No encontré citas próximas para ese cliente.', fuentes: [] };
+      return { respuesta: '**' + list[0].clienteNombre + '** tiene **' + list.length + ' citas próximas**: ' + list.map(c => c.fecha + ' ' + (c.hora || '')).join(', ') + '.', fuentes: [] };
+    }
+
+    // ---- Servicios por categoría (nivel B) ----
+    if (q.includes('servicio') && (q.includes('categoria') || q.includes('depilacion') || q.includes('facial') || q.includes('masaje'))) {
+      const todas = await dbLocal.getAll('servicios');
+      let categoria = '';
+      if (q.includes('depilacion')) categoria = 'Depilación';
+      else if (q.includes('facial')) categoria = 'Facial';
+      else if (q.includes('masaje')) categoria = 'Masaje';
+      const list = categoria
+        ? todas.filter(s => (s.categoria || '').toLowerCase().includes(categoria.toLowerCase()))
+        : todas;
+      if (list.length === 0) return { respuesta: 'No encontré servicios en esa categoría.', fuentes: [] };
+      const nombres = list.map(s => s.nombre).join(', ');
+      return { respuesta: 'Hay **' + list.length + ' servicios**' + (categoria ? ' de ' + categoria.toLowerCase() : '') + ': ' + nombres + '.', fuentes: [] };
+    }
+
+    // ---- Cliente con más visitas (nivel B) ----
+    if (q.includes('visitas') || (q.includes('cliente') && q.includes('mas'))) {
+      const todas = await dbLocal.getAll('citas');
+      const porCliente = {};
+      for (const c of todas) {
+        if (c.estado !== 'completada') continue;
+        if (!porCliente[c.clienteId]) porCliente[c.clienteId] = { nombre: c.clienteNombre, n: 0 };
+        porCliente[c.clienteId].n++;
+      }
+      const top = Object.values(porCliente).sort((a, b) => b.n - a.n)[0];
+      if (!top) return { respuesta: 'Aún no hay citas completadas para calcular.', fuentes: [] };
+      return { respuesta: '**' + top.nombre + '** es la cliente con más visitas (' + top.n + ').', fuentes: [] };
+    }
+
+    // ---- Predicción de ocupación / día pico / valle (nivel C) ----
+    if (q.includes('ocupacion') || q.includes('prediccion') || q.includes('pico') || q.includes('valle')) {
+      const pred = await window.iaJutia.predecirOcupacion();
+      if (pred.confianza === 'baja' || pred.numDias < 2) {
+        return { respuesta: 'Aún no tengo suficientes datos para predecir la ocupación. Registra citas durante unos días y vuelve a preguntar.', fuentes: [] };
+      }
+      return { respuesta: 'La ocupación promedio es **' + pred.promedio + ' citas/día**. El día pico es **' + pred.diaPico + '** y el valle **' + pred.diaValle + '**.', fuentes: [] };
+    }
+
+    // ---- Ingresos por profesional (nivel C) ----
+    if (q.includes('profesional') && (q.includes('ingreso') || q.includes('ganancia') || q.includes('ganado'))) {
+      const todas = await dbLocal.getAll('citas');
+      const porProf = {};
+      for (const c of todas) {
+        if (c.estado !== 'completada') continue;
+        if (!porProf[c.profesionalNombre]) porProf[c.profesionalNombre] = 0;
+        porProf[c.profesionalNombre] += c.monto || 0;
+      }
+      const top = Object.entries(porProf).sort((a, b) => b[1] - a[1])[0];
+      if (!top) return { respuesta: 'Aún no hay citas completadas para calcular.', fuentes: [] };
+      return { respuesta: '**' + top[0] + '** genera más ingresos: ' + formatearMoneda(top[1]) + '.', fuentes: [] };
+    }
+
+    // ---- Ingresos semana vs semana (nivel C) ----
+    if ((q.includes('ingreso') || q.includes('ganancia') || q.includes('ganado')) && q.includes('semana')) {
+      const todas = await dbLocal.getAll('citas');
+      const completadas = todas.filter(c => c.estado === 'completada');
+      const semanaActual = [];
+      const semanaAnterior = [];
+      const hoyD = new Date();
+      const inicioSemana = new Date(hoyD); inicioSemana.setDate(hoyD.getDate() - hoyD.getDay()); // domingo
+      const iniStr = inicioSemana.toISOString().split('T')[0];
+      const iniAnt = new Date(inicioSemana); iniAnt.setDate(inicioSemana.getDate() - 7);
+      const iniAntStr = iniAnt.toISOString().split('T')[0];
+      for (const c of completadas) {
+        if (c.fecha >= iniStr) semanaActual.push(c);
+        else if (c.fecha >= iniAntStr) semanaAnterior.push(c);
+      }
+      const suma = (arr) => arr.reduce((s, c) => s + (c.monto || 0), 0);
+      const actual = suma(semanaActual), anterior = suma(semanaAnterior);
+      const pct = anterior > 0 ? Math.round(((actual - anterior) / anterior) * 100) : (actual > 0 ? 100 : 0);
+      const signo = pct >= 0 ? '+' : '';
+      return { respuesta: 'Esta semana tienes **' + semanaActual.length + ' citas** (' + formatearMoneda(actual) + ') vs **' + semanaAnterior.length + '** la anterior (' + formatearMoneda(anterior) + '). Variación: ' + signo + pct + '%.', fuentes: [] };
+    }
+
     return { respuesta: '', fuentes: [] };
   },
 
