@@ -295,11 +295,14 @@ window.mod_ia_jutia = {
     input.value = '';
     this._appendChat('usuario', q);
     this._appendChat('ia', null, null, true); // typing
-    const r = await window.iaKb.responderChat(q);
-    this._quitarTyping();
-    if (!r.respuesta) {
-      this._appendChat('ia', 'No encontr\u00e9 informaci\u00f3n relevante en los documentos cargados. Prueba con otra pregunta o carga m\u00e1s documentos.');
-      return;
+    let r = null;
+    try {
+      r = await window.iaKb.responderChat(q);
+    } catch (e) {
+      console.warn('responderChat:', e);
+      r = { respuesta: 'Ocurrió un error al procesar tu pregunta. Intenta de nuevo.', fuentes: [] };
+    } finally {
+      this._quitarTyping();
     }
     this._appendChat('ia', r.respuesta, r.fuentes || []);
   },

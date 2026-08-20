@@ -441,28 +441,37 @@ window.iaKb = {
   },
 
   /* Router principal del chat: decide entre datos de la app o documentos */
+  _mensajeGuia() {
+    return { respuesta: 'No encontré información. Prueba preguntar por tus datos (ej: "total clientes") o por tus documentos (ej: "política de cancelación").', fuentes: [] };
+  },
+
+  // NOTA: el prefijo 'No encontré' acopla el router al copy exacto de responder()/responderDatos().
+  // Si se reformula ese mensaje, revisar esta condición.
+  async _respuestaDesdeDocs(query) {
+    const d = await this.responder(query);
+    if (d && d.respuesta && !d.respuesta.startsWith('No encontré')) return d;
+    return this._mensajeGuia();
+  },
+
   async responderChat(query) {
     if (!query) return { respuesta: '', fuentes: [] };
     const intencion = this._clasificarIntencion(query);
 
     if (intencion === 'datos') {
       const r = await this.responderDatos(query);
-      if (r && r.respuesta) return r;
-      // Keyword de datos pero sin handler → intentar documentos
-      const d = await this.responder(query);
-      if (d && d.respuesta && !d.respuesta.startsWith('No encontré')) return d;
-      return { respuesta: 'No encontré información. Prueba preguntar por tus datos (ej: "total clientes") o por tus documentos (ej: "política de cancelación").', fuentes: [] };
+      if (r && r.respuesta && !r.respuesta.startsWith('No encontré')) return r;
+      return await this._respuestaDesdeDocs(query);
     }
 
     if (intencion === 'documentos') {
       return await this.responder(query);
     }
 
-    // Ambiguo: probar ambos, priorizar documentos si hay match fuerte
+    // Ambiguo: probar ambos, priorizar datos si hay respuesta (si no, documentos)
     const [datos, docs] = await Promise.all([this.responderDatos(query), this.responder(query)]);
-    if (datos && datos.respuesta) return datos;
+    if (datos && datos.respuesta && !datos.respuesta.startsWith('No encontré')) return datos;
     if (docs && docs.respuesta && !docs.respuesta.startsWith('No encontré')) return docs;
-    return { respuesta: 'No encontré información. Prueba preguntar por tus datos (ej: "total clientes") o por tus documentos (ej: "política de cancelación").', fuentes: [] };
+    return this._mensajeGuia();
   },
 
   /* ---------- Utilidades ---------- */
