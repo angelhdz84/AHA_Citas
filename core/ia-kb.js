@@ -322,8 +322,8 @@ window.iaKb = {
       return { respuesta: 'Hay **' + stats.citasHoy + ' citas** hoy (' + pendientes + ' pendientes, ' + completadas + ' completadas).', fuentes: [] };
     }
 
-    // ---- Totales (nivel A) ----
-    if (q.includes('total') || q.includes('cuantos') || q.includes('cuantas')) {
+    // ---- Totales (nivel A) — excluye preguntas de próximas citas (nivel B) ----
+    if ((q.includes('total') || q.includes('cuantos') || q.includes('cuantas')) && !q.includes('proximas')) {
       if (q.includes('cliente')) {
         return { respuesta: 'Tienes **' + stats.totalClientes + ' clientes** registrados.', fuentes: [] };
       }
