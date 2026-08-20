@@ -247,6 +247,10 @@ modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'con
 - **Causa**: `responder()` usaba `r.snippet` (recortado por `_snippet()` con radio fijo de 90 chars centrado en el match). Si el término clave aparecía a mitad/final del chunk (chunks de 600 chars), el snippet empezaba con `…` a mitad de oración, perdiendo el título de sección y el contexto previo.
 - **Solución**: `responder()` usa el chunk COMPLETO (`r.texto`) en lugar del snippet — nunca corta el inicio. Además `buscar()` (web) ahora rankea chunks por nº de términos de la query coincidentes (Map contador + sort desc) para que `top[0]` sea el pasaje más relevante. Los snippets recortados se conservan solo para tarjetas de la Búsqueda Inteligente (donde la concisión es deseable). Verificado con tests de lógica en Node (6/6).
 
+### Bug 27: Chat respondía preguntas de datos con contenido de documentos
+- **Causa**: `preguntar()` siempre llamaba `iaKb.responder()` (solo documentos); "Total Clientes" matcheaba el chunk de promociones por la palabra "clientes" → falso positivo.
+- **Solución**: nuevo `responderChat()` con router de intención por keywords (`_clasificarIntencion()`): datos de la app → `responderDatos()` (totales, citas hoy, ingresos, próximas citas, categorías, más visitas, predicción ocupación, ingresos por profesional, comparativa semanal); documentos → QA sin cambios; ambiguo → compara ambos con regla uniforme (respuesta no vacía y sin prefijo "No encontré").
+
 ## 📦 Pre-requisitos y Checklist
 - [x] Navegador moderno (Chrome/Edge/Firefox)
 - [x] curl disponible (Win10+ incluye)
@@ -255,7 +259,7 @@ modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'con
 - [x] Archivos core generados
 - [x] Módulos generados
 - [x] Librerías descargadas (10/10)
-- [x] Bugs conocidos corregidos (26 bugs)
+- [x] Bugs conocidos corregidos (27 bugs)
 - [x] Dashboard: stats, citas hoy, acciones rápidas, chart Chart.js, próximas citas dinámicas
 - [x] Clientes: CRUD completo, búsqueda, detalle con historial
 - [x] Citas: calendario semanal/mensual con toggle, modal con selects, completar/cancelar, dots por día
