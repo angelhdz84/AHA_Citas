@@ -347,7 +347,12 @@ window.iaKb = {
       // Buscar nombre de cliente mencionado en la query (normalizado)
       for (const cl of clientes) {
         const n = this._normalizar(cl.nombre);
-        if (n && n.length > 2 && q.includes(n)) { nombreBuscado = cl.nombre; break; }
+        if (!n || n.length <= 2) continue;
+        const primerNombre = n.split(' ')[0];
+        if (q.includes(n) || (primerNombre.length > 2 && q.includes(primerNombre))) {
+          nombreBuscado = cl.nombre;
+          break;
+        }
       }
       const hoyStr = hoy();
       const list = todas.filter(c =>
