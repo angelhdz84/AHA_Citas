@@ -299,6 +299,47 @@ window.iaKb = {
     return 'ambiguo';
   },
 
+  /* Responde preguntas sobre datos de la app consultando la BD local */
+  async responderDatos(query) {
+    const q = this._normalizar(query);
+    if (!window.iaJutia) return { respuesta: '', fuentes: [] };
+    const stats = await window.iaJutia.estadisticas();
+
+    // ---- Totales (nivel A) ----
+    if (q.includes('total') || q.includes('cuantos') || q.includes('cuantas')) {
+      if (q.includes('cliente')) {
+        return { respuesta: 'Tienes **' + stats.totalClientes + ' clientes** registrados.', fuentes: [] };
+      }
+      if (q.includes('servicio')) {
+        return { respuesta: 'Tienes **' + stats.totalServicios + ' servicios** registrados.', fuentes: [] };
+      }
+      if (q.includes('cita') || q.includes('citas')) {
+        return { respuesta: 'Tienes **' + stats.totalCitas + ' citas** registradas.', fuentes: [] };
+      }
+      if (q.includes('profesional')) {
+        const profs = await dbLocal.getAll('profesionales');
+        return { respuesta: 'Tienes **' + profs.length + ' profesionales** registrados.', fuentes: [] };
+      }
+    }
+
+    // ---- Citas hoy / pendientes / completadas (nivel A) ----
+    if (q.includes('hoy')) {
+      let completadas = 0;
+      try {
+        const todas = await dbLocal.getAll('citas');
+        completadas = todas.filter(c => c.fecha === hoy() && c.estado === 'completada').length;
+      } catch (e) { /* getAll fallback seguro */ }
+      return { respuesta: 'Hay **' + stats.citasHoy + ' citas** hoy (' + (stats.citasHoy - completadas) + ' pendientes, ' + completadas + ' completadas).', fuentes: [] };
+    }
+
+    // ---- Ingresos hoy (nivel A) ----
+    if ((q.includes('ingreso') || q.includes('ganancia') || q.includes('ganado')) && q.includes('hoy')) {
+      return { respuesta: 'Los ingresos de hoy son **' + formatearMoneda(stats.ingresosHoy) + '**.', fuentes: [] };
+    }
+
+    return { respuesta: '', fuentes: [] };
+  },
+
   /* ---------- Utilidades ---------- */
   _chunkear(texto, tamMax, solape) {
     tamMax = tamMax || 600;
