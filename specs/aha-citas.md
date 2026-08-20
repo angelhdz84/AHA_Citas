@@ -249,7 +249,7 @@ modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'con
 
 ### Bug 27: Chat respondía preguntas de datos con contenido de documentos
 - **Causa**: `preguntar()` siempre llamaba `iaKb.responder()` (solo documentos); "Total Clientes" matcheaba el chunk de promociones por la palabra "clientes" → falso positivo.
-- **Solución**: nuevo `responderChat()` con router de intención por keywords (`_clasificarIntencion()`): datos de la app → `responderDatos()` (totales, citas hoy, ingresos, próximas citas, categorías, más visitas, predicción ocupación, ingresos por profesional, comparativa semanal); documentos → QA sin cambios; ambiguo → compara ambos con regla uniforme (respuesta no vacía y sin prefijo "No encontré").
+- **Solución**: nuevo `responderChat()` con router de intención por keywords (`_clasificarIntencion()`): datos de la app → `responderDatos()` (totales, citas hoy, ingresos, próximas citas, categorías, más visitas, predicción ocupación, ingresos por profesional, comparativa semanal); documentos → QA sin cambios; ambiguo → compara ambos con regla uniforme (respuesta no vacía y sin prefijo "No encontré"). Verificado con test de lógica integrado en Node (6/6).
 
 ## 📦 Pre-requisitos y Checklist
 - [x] Navegador moderno (Chrome/Edge/Firefox)
