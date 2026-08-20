@@ -285,6 +285,20 @@ window.iaKb = {
     return { respuesta, fuentes };
   },
 
+  /* ---------- Router de intención (chat con datos de la app) ---------- */
+  _KW_DATOS: ['total', 'cuantos', 'cuantas', 'clientes', 'citas', 'servicios', 'profesionales', 'hoy', 'ingresos', 'ganancia', 'ocupacion', 'prediccion', 'semana', 'mes', 'proximas', 'pendientes', 'completadas', 'visitas', 'estadisticas', 'mejor', 'peor', 'promedio', 'pico', 'valle', 'categoria', 'comparar', 'comparativa', 'ganado', 'cuanto'],
+
+  _KW_DOCS: ['politica', 'horarios', 'requisitos', 'procedimiento', 'pago', 'reembolso', 'cancelacion', 'promociones', 'documento', 'precios', 'tarifas', 'incluye', 'cuesta', 'como', 'cuales son', 'que servicios ofrecen'],
+
+  _clasificarIntencion(query) {
+    const q = this._normalizar(query);
+    const hitsDatos = this._KW_DATOS.filter(k => q.includes(k)).length;
+    const hitsDocs = this._KW_DOCS.filter(k => q.includes(k)).length;
+    if (hitsDocs > 0 && hitsDatos === 0) return 'documentos';
+    if (hitsDatos > 0 && hitsDocs === 0) return 'datos';
+    return 'ambiguo';
+  },
+
   /* ---------- Utilidades ---------- */
   _chunkear(texto, tamMax, solape) {
     tamMax = tamMax || 600;
