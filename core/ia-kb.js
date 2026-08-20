@@ -440,6 +440,31 @@ window.iaKb = {
     return { respuesta: '', fuentes: [] };
   },
 
+  /* Router principal del chat: decide entre datos de la app o documentos */
+  async responderChat(query) {
+    if (!query) return { respuesta: '', fuentes: [] };
+    const intencion = this._clasificarIntencion(query);
+
+    if (intencion === 'datos') {
+      const r = await this.responderDatos(query);
+      if (r && r.respuesta) return r;
+      // Keyword de datos pero sin handler → intentar documentos
+      const d = await this.responder(query);
+      if (d && d.respuesta && !d.respuesta.startsWith('No encontré')) return d;
+      return { respuesta: 'No encontré información. Prueba preguntar por tus datos (ej: "total clientes") o por tus documentos (ej: "política de cancelación").', fuentes: [] };
+    }
+
+    if (intencion === 'documentos') {
+      return await this.responder(query);
+    }
+
+    // Ambiguo: probar ambos, priorizar documentos si hay match fuerte
+    const [datos, docs] = await Promise.all([this.responderDatos(query), this.responder(query)]);
+    if (datos && datos.respuesta) return datos;
+    if (docs && docs.respuesta && !docs.respuesta.startsWith('No encontré')) return docs;
+    return { respuesta: 'No encontré información. Prueba preguntar por tus datos (ej: "total clientes") o por tus documentos (ej: "política de cancelación").', fuentes: [] };
+  },
+
   /* ---------- Utilidades ---------- */
   _chunkear(texto, tamMax, solape) {
     tamMax = tamMax || 600;

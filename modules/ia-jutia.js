@@ -295,7 +295,7 @@ window.mod_ia_jutia = {
     input.value = '';
     this._appendChat('usuario', q);
     this._appendChat('ia', null, null, true); // typing
-    const r = await window.iaKb.responder(q);
+    const r = await window.iaKb.responderChat(q);
     this._quitarTyping();
     if (!r.respuesta) {
       this._appendChat('ia', 'No encontr\u00e9 informaci\u00f3n relevante en los documentos cargados. Prueba con otra pregunta o carga m\u00e1s documentos.');
