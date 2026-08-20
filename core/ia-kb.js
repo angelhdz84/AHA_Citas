@@ -305,6 +305,23 @@ window.iaKb = {
     if (!window.iaJutia) return { respuesta: '', fuentes: [] };
     const stats = await window.iaJutia.estadisticas();
 
+    // ---- Ingresos hoy (nivel A) — ANTES del bloque genérico 'hoy' ----
+    if ((q.includes('ingreso') || q.includes('ganancia') || q.includes('ganado')) && q.includes('hoy')) {
+      return { respuesta: 'Los ingresos de hoy son **' + formatearMoneda(stats.ingresosHoy) + '**.', fuentes: [] };
+    }
+
+    // ---- Citas hoy / pendientes / completadas (nivel A) ----
+    if (q.includes('hoy')) {
+      let pendientes = 0, completadas = 0;
+      try {
+        const todas = await dbLocal.getAll('citas');
+        const hoyStr = hoy();
+        pendientes = todas.filter(c => c.fecha === hoyStr && c.estado === 'pendiente').length;
+        completadas = todas.filter(c => c.fecha === hoyStr && c.estado === 'completada').length;
+      } catch (e) { /* getAll fallback seguro */ }
+      return { respuesta: 'Hay **' + stats.citasHoy + ' citas** hoy (' + pendientes + ' pendientes, ' + completadas + ' completadas).', fuentes: [] };
+    }
+
     // ---- Totales (nivel A) ----
     if (q.includes('total') || q.includes('cuantos') || q.includes('cuantas')) {
       if (q.includes('cliente')) {
@@ -320,21 +337,6 @@ window.iaKb = {
         const profs = await dbLocal.getAll('profesionales');
         return { respuesta: 'Tienes **' + profs.length + ' profesionales** registrados.', fuentes: [] };
       }
-    }
-
-    // ---- Citas hoy / pendientes / completadas (nivel A) ----
-    if (q.includes('hoy')) {
-      let completadas = 0;
-      try {
-        const todas = await dbLocal.getAll('citas');
-        completadas = todas.filter(c => c.fecha === hoy() && c.estado === 'completada').length;
-      } catch (e) { /* getAll fallback seguro */ }
-      return { respuesta: 'Hay **' + stats.citasHoy + ' citas** hoy (' + (stats.citasHoy - completadas) + ' pendientes, ' + completadas + ' completadas).', fuentes: [] };
-    }
-
-    // ---- Ingresos hoy (nivel A) ----
-    if ((q.includes('ingreso') || q.includes('ganancia') || q.includes('ganado')) && q.includes('hoy')) {
-      return { respuesta: 'Los ingresos de hoy son **' + formatearMoneda(stats.ingresosHoy) + '**.', fuentes: [] };
     }
 
     return { respuesta: '', fuentes: [] };
