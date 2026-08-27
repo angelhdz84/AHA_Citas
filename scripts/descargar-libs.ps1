@@ -33,6 +33,14 @@ foreach ($lib in $libs) {
     $fail++
   }
 }
+# ONNX Runtime Web (para embeddings IA Jutia)
+Write-Host "Descargando onnxruntime-web..." -ForegroundColor Yellow
+Invoke-WebRequest -Uri "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.1/dist/ort.min.js" -OutFile "$jsDir\ort.min.js" -UseBasicParsing
+Invoke-WebRequest -Uri "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.1/dist/ort-wasm-simd-threaded.wasm" -OutFile "$jsDir\ort-wasm.wasm" -UseBasicParsing
+Push-Location "$PSScriptRoot\.."; node scripts/gen-ort-wasm-data.mjs; Pop-Location
+Remove-Item "$jsDir\ort-wasm.wasm"
+Write-Host "  onnxruntime-web OK" -ForegroundColor Green
+
 Write-Host ""; Write-Host "  Librerias descargadas: $ok/$($libs.Count)" -ForegroundColor $(if ($fail -eq 0) { "Green" } else { "Yellow" })
 if ($fail -gt 0) { Write-Host "  Fallos: $fail" -ForegroundColor Red }
 Write-Host ""; Write-Host "Presiona una tecla para salir..." -NoNewline; $null = $Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown")
