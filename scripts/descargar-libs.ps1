@@ -34,11 +34,11 @@ foreach ($lib in $libs) {
   }
 }
 # ONNX Runtime Web (para embeddings IA Jutia)
+# Build WASM-only (ort.wasm.min.js) que resuelve el WASM relativo a su URL.
 Write-Host "Descargando onnxruntime-web..." -ForegroundColor Yellow
-Invoke-WebRequest -Uri "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.1/dist/ort.min.js" -OutFile "$jsDir\ort.min.js" -UseBasicParsing
-Invoke-WebRequest -Uri "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.1/dist/ort-wasm-simd-threaded.wasm" -OutFile "$jsDir\ort-wasm.wasm" -UseBasicParsing
-Push-Location "$PSScriptRoot\.."; node scripts/gen-ort-wasm-data.mjs; Pop-Location
-Remove-Item "$jsDir\ort-wasm.wasm"
+Invoke-WebRequest -Uri "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.1/dist/ort.wasm.min.js" -OutFile "$jsDir\ort.min.js" -UseBasicParsing
+Invoke-WebRequest -Uri "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.1/dist/ort-wasm-simd-threaded.mjs" -OutFile "$jsDir\ort-wasm-simd-threaded.mjs" -UseBasicParsing
+Invoke-WebRequest -Uri "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.1/dist/ort-wasm-simd-threaded.wasm" -OutFile "$jsDir\ort-wasm-simd-threaded.wasm" -UseBasicParsing
 Write-Host "  onnxruntime-web OK" -ForegroundColor Green
 
 Write-Host ""; Write-Host "  Librerias descargadas: $ok/$($libs.Count)" -ForegroundColor $(if ($fail -eq 0) { "Green" } else { "Yellow" })

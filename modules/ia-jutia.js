@@ -419,6 +419,12 @@ window.mod_ia_jutia = {
     if (window.iaKb && !window.iaKb.listo) {
       await window.iaKb.init().catch(() => {});
     }
+    // Estado de búsqueda: semántica (ONNX) si embeddings listos, si no keyword
+    if (window.embeddings && window.embeddings.isReady()) {
+      console.log('[ia-jutia] Búsqueda semántica activa (ONNX MiniLM, 384d)');
+    } else {
+      console.log('[ia-jutia] Embeddings aún no listos → búsqueda keyword (se activará en background)');
+    }
     this._listarDocumentos();
     const pred = await window.iaJutia.predecirOcupacion();
     const elPromedio = document.getElementById('ocupacion-promedio');

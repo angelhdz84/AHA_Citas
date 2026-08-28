@@ -30,12 +30,25 @@ window.iaKb = {
         this.backend = 'web';
       }
       this.listo = true;
+      // Init embeddings en background (NO bloquea el init del KB): carga el modelo
+      // ONNX (~2-5s primera vez). Si falla, `buscar()` usa fallback keyword.
+      this._initEmbeddingsBg();
       return true;
     } catch (e) {
       console.warn('iaKb.init fallback web:', e);
       try { await this._initWeb(); this.backend = 'web'; this.listo = true; return true; }
       catch (e2) { console.warn('iaKb.init web también falló:', e2); return false; }
     }
+  },
+
+  _initEmbeddingsBg() {
+    if (!window.embeddings) return;
+    // setTimeout 50 para no competir con el primer render; luego init en background.
+    setTimeout(() => {
+      window.embeddings.init().then(ok => {
+        console.log('[iaKb] Embeddings semánticos: ' + (ok ? 'ACTIVOS (ONNX MiniLM)' : 'NO disponibles → búsqueda keyword'));
+      });
+    }, 50);
   },
 
   async _initSqlite() {
@@ -115,6 +128,17 @@ window.iaKb = {
     // Web: Dexie + FlexSearch
     const docId = await db.documentos_ia.add({ nombre, tipo, fecha, creadoEn });
     const rows = chunks.map((t, i) => ({ docId, idx: i, texto: t }));
+    // Embeddings semánticos (si disponibles): se vectoriza cada chunk al ingestar.
+    // Se almacena como Float32Array (IndexedDB structured-clone lo soporta nativo).
+    if (window.embeddings && window.embeddings.isReady()) {
+      try {
+        console.log(`[iaKb] Generando embeddings para ${rows.length} chunks...`);
+        const vectors = await window.embeddings.batchVectorize(chunks);
+        for (let i = 0; i < rows.length; i++) if (vectors[i]) rows[i].embedding = vectors[i];
+      } catch (e) {
+        console.warn('[iaKb] Embeddings no generados (continúa sin semántica):', e);
+      }
+    }
     // IMPORTANTE: bulkAdd() con {allKeys:true} SIEMPRE devuelve array de keys
     // (sin él, Dexie devuelve un número = última key y los chunks 2+ no reciben id)
     const ids = await db.chunks_ia.bulkAdd(rows, { allKeys: true });
@@ -196,6 +220,41 @@ window.iaKb = {
     return (ini > 0 ? '…' : '') + t.slice(ini, fin) + (fin < t.length ? '…' : '');
   },
 
+  /* Búsqueda semántica por cosine sobre embeddings almacenados.
+     Devuelve null si no disponible o sin resultados (→ fallback keyword). */
+  async _buscarSemantico(query, limit) {
+    if (!window.embeddings || !window.embeddings.isReady()) return null;
+    try {
+      const qVec = await window.embeddings.vectorize(query);
+      const all = await dbLocal.getAll('chunks_ia');
+      if (!all.length) return null;
+      const scored = [];
+      for (const c of all) {
+        if (!c.embedding || !c.embedding.length) continue;
+        scored.push({
+          chunk: c,
+          sim: window.embeddings.cosine(qVec, c.embedding)
+        });
+      }
+      if (!scored.length) return null;
+      scored.sort((a, b) => b.sim - a.sim);
+      const map = {};
+      for (const d of this._docs) map[d.id] = d;
+      return scored.slice(0, limit).map(o => ({
+        docId: o.chunk.docId,
+        docNombre: map[o.chunk.docId] ? map[o.chunk.docId].nombre : 'Documento',
+        docTipo: map[o.chunk.docId] ? map[o.chunk.docId].tipo : '',
+        texto: o.chunk.texto,
+        snippet: this._snippet(o.chunk.texto, query),
+        score: o.sim,
+        _metodo: 'semantico'
+      }));
+    } catch (e) {
+      console.warn('[iaKb] Búsqueda semántica falló, fallback keyword:', e);
+      return null;
+    }
+  },
+
   async buscar(query, limit) {
     if (!this.listo || !query) return [];
     limit = limit || 8;
@@ -223,6 +282,10 @@ window.iaKb = {
         score: c.score
       }));
     }
+    // Web: intentar búsqueda semántica (cosine) si embeddings disponibles
+    const sem = await this._buscarSemantico(query, limit);
+    if (sem && sem.length) return sem;
+
     // Web: FlexSearch sobre chunks (query normalizada → acento-insensitive)
     // Filtrar stopwords → búsqueda OR entre términos significativos
     const terminos = this._terminosQuery(query);

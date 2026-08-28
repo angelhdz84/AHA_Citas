@@ -117,6 +117,8 @@ Feature: Reporte Diario
 ## 📚 Librerías Adicionales
 - FlexSearch.js → `assets/js/libs/flexsearch.js` (IA Jutia Full — búsqueda + Base de Conocimiento)
 - JSZip v3.10.1 → `assets/js/libs/jszip.min.js` (Backup/Restore ZIP .ahabackup)
+- ONNX Runtime Web v1.21.1 → `assets/js/libs/ort.min.js` (WASM-only) + `ort-wasm-simd-threaded.mjs/.wasm` (RAG semántico — embeddings)
+- Modelo embeddings `Xenova/paraphrase-multilingual-MiniLM-L12-v2` int8 ONNX → `assets/models/minilm-l12-v2-int8.onnx` (113 MB) + tokenizer `minilm-l12-v2-tokenizer.json` (16 MB)
 
 ## 🧠 IA Jutia
 - Perfil: Full (búsqueda inteligente + Base de Conocimiento)
@@ -125,9 +127,10 @@ Feature: Reporte Diario
 - **Reindexación automática**: `core/ia.js` se suscribe a `modulo-refresh` → `reindexarEntidad(tabla)` recrea solo el índice afectado (clientes/profesionales/servicios/citas). `_cacheado*` es por-entidad, NO global — el índice nunca queda obsoleto al crear/editar datos
 - **Búsqueda inteligente**: índices con `threshold: 20` + `resolution: 3` (tolerancia a typos: "juan lope" → "Juan López") y campos normalizados `*Norm` sin acentos (`_conNorm()`: "miguel angel" → "Miguel Ángel"); `buscar()` normaliza la query. Resultados con `_score` ponderado (nombre > telefono/email > otros; citas futuras +1) y deduplicados
 - **Búsqueda combinada**: la Búsqueda Inteligente del módulo combina BD (`iaJutia.buscar`) + documentos (`iaKb.buscar`) en tarjetas con badge "Documento" + snippet; click en documento → `preguntarDesdeBusqueda()` lanza la consulta en el chat
-- **Base de Conocimiento** (`core/ia-kb.js`): documentos TXT/MD/DOCX/PDF → chunks (600 chars, solape 100) → tabla Dexie `chunks_ia` → índice FlexSearch (campo `texto` + `textoNorm`) → QA con fuentes citadas (chips con docNombre)
-- **QA consolidado**: `responder()` consolida los top-3 chunks **completos** (`r.texto`, no `r.snippet`) — nunca corta el inicio del pasaje — en una respuesta con bullets + fuentes (límite ~1400 chars). `buscar()` (web) rankea por nº de términos de la query coincidentes; los snippets recortados quedan solo para tarjetas de la Búsqueda Inteligente
-- Tablas Dexie extra: `documentos_ia` (++id, nombre, tipo, fecha, creadoEn) + `chunks_ia` (++id, docId, idx, texto) — version bump aditivo
+- **Base de Conocimiento** (`core/ia-kb.js`): documentos TXT/MD/DOCX/PDF → chunks (600 chars, solape 100) → tabla Dexie `chunks_ia` (con `embedding` Float32Array 384d, property no indexada => sin bump de schema) → índice FlexSearch (campo `texto` + `textoNorm`) → QA con fuentes citadas (chips con docNombre)
+- **RAG semántico** (`core/embeddings.js`, `window.embeddings`): ONNX Runtime Web (build WASM-only) + `paraphrase-multilingual-MiniLM-L12-v2` int8 (384d). Tokenizer SentencePiece **UNIGRAM** (no WordPiece) + Viterbi; inputs ONNX `input_ids`/`attention_mask`/`token_type_ids` → `last_hidden_state` → MEAN pooling sobre attention_mask + L2 normalize. `agregarDocumento()` vectoriza cada chunk (batch); `buscar()`/`responder()` intenta **cosine similarity primero** (`_buscarSemantico`) y hace **fallback a FlexSearch keyword** si embeddings no están listos o fallan. Init lazy en background (`_initEmbeddingsBg()`), nunca bloquea `iaKb.init()`. **Contexto**: funciona en HTTP y Capacitor APK; en `file://` Chrome bloquea `import()`/XHR locales → degrada a keyword automáticamente
+- **QA consolidado**: `responder()` consolida los top-3 chunks **completos** (`r.texto`, no `r.snippet`) — nunca corta el inicio del pasaje — en una respuesta con bullets + fuentes (límite ~1400 chars). `buscar()` (web) usa cosine primero y rankea por semejanza; fallback keyword por nº de términos de la query coincidentes; los snippets recortados quedan solo para tarjetas de la Búsqueda Inteligente
+- Tablas Dexie extra: `documentos_ia` (++id, nombre, tipo, fecha, creadoEn) + `chunks_ia` (++id, docId, idx, texto) — version bump aditivo. `embedding` es property NO indexada en `chunks_ia` (no requiere bump de schema)
 - **Indexado**: `agregarDocumento()` SIEMPRE usa `db.chunks_ia.bulkAdd(rows, { allKeys: true })` — sin `allKeys` Dexie devuelve un número y solo el chunk 1 entra al índice FlexSearch
 - **Limpieza**: `_initWeb()` elimina chunks huérfanos (docId sin documento_ia existente)
 - **Chat**: burbujas usuario (violeta #8B5CF6) / IA (gris #F3F4F6) con historial persistente en localStorage (`jutia_chat`), indicador "escribiendo…" (`@keyframes blink`), preguntas sugeridas al inicio, botón "Nuevo chat", fuentes citadas como chips
@@ -251,6 +254,10 @@ modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'con
 - **Causa**: `preguntar()` siempre llamaba `iaKb.responder()` (solo documentos); "Total Clientes" matcheaba el chunk de promociones por la palabra "clientes" → falso positivo.
 - **Solución**: nuevo `responderChat()` con router de intención por keywords (`_clasificarIntencion()`): datos de la app → `responderDatos()` (totales, citas hoy, ingresos, próximas citas, categorías, más visitas, predicción ocupación, ingresos por profesional, comparativa semanal); documentos → QA sin cambios; ambiguo → compara ambos con regla uniforme (respuesta no vacía y sin prefijo "No encontré"). Verificado con test de lógica integrado en Node (6/6).
 
+### Bug 28: Embeddings ONNX disponibles solo en HTTP/APK (no file://)
+- **Causa**: el RAG semántico (`core/embeddings.js`) carga el modelo ONNX por XHR y ORT hace `import()` ESM eager del `.mjs` del WASM; en web `file://` (origin null) Chrome bloquea ambos → `_initSession()` lanza error.
+- **Solución**: `iaKb.init()` lanza embeddings en background (`_initEmbeddingsBg()`, setTimeout) y `buscar()`/`responder()` hacen **fallback a FlexSearch keyword** cuando `embeddings.isReady()` es falso (`_metodo: 'keyword'`). En HTTP (localhost/server) y Capacitor APK las embeddings SÍ funcionan. No es un bug de código sino una limitación del sandbox `file://`; la app nunca se rompe, solo degrada la búsqueda a léxica.
+
 ## 📦 Pre-requisitos y Checklist
 - [x] Navegador moderno (Chrome/Edge/Firefox)
 - [x] curl disponible (Win10+ incluye)
@@ -259,7 +266,7 @@ modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'con
 - [x] Archivos core generados
 - [x] Módulos generados
 - [x] Librerías descargadas (10/10)
-- [x] Bugs conocidos corregidos (27 bugs)
+- [x] Bugs conocidos corregidos (28 bugs)
 - [x] Dashboard: stats, citas hoy, acciones rápidas, chart Chart.js, próximas citas dinámicas
 - [x] Clientes: CRUD completo, búsqueda, detalle con historial
 - [x] Citas: calendario semanal/mensual con toggle, modal con selects, completar/cancelar, dots por día
@@ -268,7 +275,7 @@ modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'con
 - [x] Reportes: 3 stats, 2 charts (Chart.js doughnut + bar), Excel (XLS HTML), PDF, avatares embebidos
 - [x] Configuración: formulario, 4 temas, export/clear datos
 - [x] Notificaciones: lista, marcar leída/todas
-- [x] IA Jutia Full: FlexSearch búsqueda, estadísticas, predicción, Base de Conocimiento (TXT/MD/DOCX/PDF → chunks → QA con fuentes), chat con historial persistente
+- [x] IA Jutia Full: FlexSearch búsqueda, estadísticas, predicción, Base de Conocimiento (TXT/MD/DOCX/PDF → chunks → QA con fuentes), chat con historial persistente, **RAG semántico (embeddings ONNX MiniLM + cosine, fallback keyword)**
 - [x] IA Jutia Smarter Search: reindexación automática (modulo-refresh), búsqueda combinada BD + documentos, typos (threshold/resolution), acentos (campos Norm), ranking ponderado, QA consolidado top-3
 - [x] Seed data: 10 clientes (7 con avatares), 10 servicios, 3 profesionales, 32 citas (14 días), 12 notis, stats calculados
 - [x] Avatares: upload en formulario, fotos en assets/avatars/, helper avatarHtml(), rendering en 6 ubicaciones

@@ -24,6 +24,7 @@
 - `core/ia-kb.js` (`window.iaKb`): `agregarDocumento()` SIEMPRE usa `db.chunks_ia.bulkAdd(rows, { allKeys: true })` — sin `allKeys` Dexie devuelve un número y solo el primer chunk se indexa en FlexSearch. `buscar()` (web) rankea chunks por nº de términos de la query coincidentes (Map contador + sort desc) → `top[0]` de `responder()` es el pasaje más relevante. `responder()` usa chunks COMPLETOS (`r.texto`, no `r.snippet`) para no cortar el inicio del pasaje; los snippets recortados quedan solo para tarjetas de la Búsqueda Inteligente
 - **Chat con datos de la app (core/ia-kb.js)**: `responderChat()` es el router del chat — clasifica la intención por keywords (`_clasificarIntencion()`): datos de la app → `responderDatos()` (totales, citas hoy, ingresos, próximas citas, categorías, más visitas, predicción ocupación, ingresos por profesional, comparativa semanal — consultas Dexie + `iaJutia.estadisticas()`/`predecirOcupacion()`), documentos → `responder()` (QA), ambiguo → compara ambos. `modules/ia-jutia.js` `preguntar()` delega en `responderChat()`.
 - **Búsqueda IA Jutia (core/ia.js)**: índices con `threshold: 20` + `resolution: 3` (typo tolerance) y campos normalizados `*Norm` sin acentos (`_conNorm()`); `buscar()` normaliza la query. Resultados con `_score` ponderado (nombre > telefono/email > otros; citas futuras +1). La Búsqueda Inteligente del módulo combina BD + documentos (`iaKb.buscar`) en tarjetas con badge "Documento"
+- **Embeddings semánticos (core/embeddings.js, `window.embeddings`)**: ONNX Runtime Web (build WASM-only) + paraphrase-multilingual-MiniLM-L12-v2 int8 (384d). `vectorize(text)` → Float32Array(384) con MEAN pooling sobre attention_mask + normalización L2 (equivalente a sentence-transformers); `cosine(a,b)`. Al ingestar chunks, `agregarDocumento()` guarda `embedding` (Float32Array, property no indexada en `chunks_ia` — no requiere bump de schema Dexie). `iaKb.buscar()` **intenta cosine primero** (`_buscarSemantico`) y hace fallback a FlexSearch keyword si embeddings no están listos o fallan. `init()` lazy en background (`_initEmbeddingsBg()`) tras `iaKb.init()`; nunca bloquea el init del KB. **Tokenizer SentencePiece UNIGRAM** (¡NO WordPiece!): vocab de 250k pares `[token, score]` en tokenizer.json; ids `<s>`=0, `<pad>`=1, `</s>`=2, `<unk>`=3; normalización NFD + pre-tokenize Metaspace (`▁`, add_prefix_space) + **Viterbi** sobre scores; inputs ONNX `input_ids`/`attention_mask`/`token_type_ids`, output `last_hidden_state`. **Contexto de ejecución**: funciona en HTTP y Capacitor (APK); en web `file://` Chrome bloquea `import()`/XHR de archivos locales → fallback keyword automático ('Embeddings no disponibles'). Uso proyecto: el modelo ONNX (113 MB) + tokenizer (16 MB) + WASM (10.5 MB) hacen NUEVA la descarga; NO meter `Mejoras_IA/` ni docs sueltos en los commits.
 - Helper globales en `core/ui.js`: mostrarToast(), mostrarToastDeshacer(), mostrarModal(), cerrarModal(), confirmarPersonalizado() (callback, no Promise), formatearFecha(), formatearHora(), formatearMoneda(), hoy(), ahora(), generarId(), cargarBtn(), **avatarHtml()**
 - Skeleton: clases `.sk-el/.sk-heading/.sk-card/.sk-row/.sk-text/.sk-badge/.sk-chart/.sk-progress/.sk-avatar` en index.html; `app.cargarModulo()` muestra `generarSkeleton(mod)` antes del render
 - Template para nuevos módulos: `modules/_template/module.js`
@@ -106,7 +107,8 @@
 - `core/app.js` — Alpine shell, routing, postRender hook, generarSkeleton()
 - `core/db.js` — Dexie schema, dbLocal helper (solo-lectura), cifrado helpers
 - `core/ia.js` — IA Jutia wrapper (FlexSearch v0.6)
-- `core/ia-kb.js` — Base de Conocimiento: documentos → chunks → índice FlexSearch, QA con fuentes; `agregarDocumento()` con `bulkAdd(..., {allKeys:true})`, limpieza de chunks huérfanos en `_initWeb()`
+- `core/embeddings.js` — Embeddings semánticos: ONNX MiniLM-L12 (384d), tokenizer Unigram, cosine, init lazy
+- `core/ia-kb.js` — Base de Conocimiento: documentos → chunks → índice FlexSearch, QA con fuentes; `agregarDocumento()` con `bulkAdd(..., {allKeys:true})`, limpieza de chunks huérfanos en `_initWeb()`, `buscar()` semántico con fallback keyword
 - `core/ui.js` — Global helpers (toast, modal, confirm, formatear*, **avatarHtml**)
 - `core/command-palette.js` — Ctrl+K command palette
 - `core/backup.js` — BackupManager: exportar/importar backup .ahabackup (ZIP con datos + avatares)
@@ -115,6 +117,10 @@
 - `modules/*.js` — 9 módulos (dashboard, clientes, citas, servicios, profesionales, reportes, configuracion, notificaciones, ia-jutia)
 - `project.config.js` — Config: tema, cifrado, tablas DB, módulos activos
 - `scripts/descargar-libs.ps1` — Descarga todas las libs a assets/
+- `assets/models/minilm-l12-v2-int8.onnx` — Modelo ONNX MiniLM-L12 int8 (~113 MB, NUEVA descarga)
+- `assets/models/minilm-l12-v2-tokenizer.json` — Tokenizer SentencePiece/Unigram 250k vocab (~16 MB, NUEVA descarga)
+- `assets/js/libs/ort.min.js` — ONNX Runtime Web WASM-only (v1.21.1)
+- `assets/js/libs/ort-wasm-simd-threaded.mjs` / `.wasm` — WASM de ORT (10.5 MB, vendored; ORT lo carga lazy relativo a su URL)
 - `scripts/build-web.mjs` — Copia la app a `mobile/www`; con `AHA_PROD=1` inyecta `aha-prod.js` (demo off)
 - `scripts/generar-icono.mjs` — Genera icono/splash PNG Forest Clinic en `mobile/assets/`
 - `core/platform.js` — `esNativo()`/`exportarArchivo()`: share sheet en APK, Blob download en web

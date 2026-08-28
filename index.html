@@ -452,8 +452,12 @@
   <script src="assets/js/libs/flexsearch.js"></script>
   <script src="assets/js/libs/chart.js"></script>
   <script src="assets/js/libs/jszip.min.js"></script>
+  <!-- ONNX Runtime (embeddings semánticos IA Jutia). WASM (.mjs/.wasm) se
+       carga perezosamente por ORT al iniciar desde assets/js/libs/. -->
+  <script src="assets/js/libs/ort.min.js"></script>
   <script src="project.config.js"></script>
   <script src="core/db.js"></script>
+  <script src="core/embeddings.js"></script>
   <script src="core/app.js"></script>
   <script src="core/ui.js"></script>
   <script src="core/platform.js"></script>

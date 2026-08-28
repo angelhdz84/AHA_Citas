@@ -386,6 +386,31 @@ PREGUNTA: {query}
 
 **Vendoring:** igual que el resto de libs — descargar `onnxruntime-web` + modelo ONNX a `assets/` (el proyecto no usa CDN ni internet en runtime; ver `scripts/descargar-libs.ps1` como patrón).
 
+### 7.6 Estado de implementación (RAG semántico activo)
+
+Los pasos **1 y 2** de la tabla anterior están **implementados** y funcionando (`core/embeddings.js` + integración en `core/ia-kb.js`):
+
+| Paso | Estado |
+|---|---|
+| 1. Embeber chunks al ingestar (`agregarDocumento`) | ✅ **Hecho** — `chunks_ia.embedding` (Float32Array), property no indexada (sin bump de schema Dexie) |
+| 2. Embeber pregunta + coseno top-k en `buscar()`/`responder()` | ✅ **Hecho** — `_buscarSemantico()` intenta cosine primero; fallback a FlexSearch keyword |
+| 3. Clasificador de intención por embeddings | ⬜ Futuro |
+| 4. LLM generativo (WebLLM) | ⬜ Futuro (fase 2) |
+| 5. Memoria conversacional | ⬜ Futuro |
+
+**Detalles técnicos implementados:**
+- Modelo: `assets/models/minilm-l12-v2-int8.onnx` (Xenova, **113 MB** int8) + `minilm-l12-v2-tokenizer.json` (**16 MB**, SentencePiece/Unigram 250k vocab).
+- Runtime: `assets/js/libs/ort.min.js` (onnxruntime-web **1.21.1**, build WASM-only) + `ort-wasm-simd-threaded.mjs/.wasm` (10.5 MB) cargados lazy por ORT.
+- Tokenizer correcto: **Unigram + Viterbi** (no WordPiece). `▁` Metaspace, ids `<s>`=0/`<pad>`=1/`</s>`=2/`<unk>`=3, normalización NFD, pre-tokenize WhitespaceSplit+Metaspace, Viterbi máximo-score, post-process `<s>+seq+</s>` (MAX_SEQ 128).
+- Pipeline: inputs ONNX `input_ids`/`attention_mask`/`token_type_ids` → output `last_hidden_state` → **MEAN pooling** sobre attention_mask → **L2 normalize** → Float32Array(384) (equivalente a sentence-transformers).
+- Init **lazy en background** (`_initEmbeddingsBg()`); nunca bloquea `iaKb.init()`; si falla embeds → `buscar()` usa keyword sin romper nada.
+
+**Limitación importante (contexto de ejecución):**
+- ✅ **HTTP** (localhost, GitHub Pages, servidor) y **Capacitor APK** (sirve como `https://localhost`/`capacitor://`): embeddings **funcionan** — XHR del modelo y `import()` del `.mjs` están permitidos.
+- ❌ **`file://` web** (Chrome): `import()` del `.mjs` y XHR de archivos locales los bloquea CORS (origin `null`) → IA Jutia degrada a búsqueda **keyword** automáticamente (log `[embeddings] Init falló...`). Para usar semántica en el navegador, servir la app por HTTP (o usar el APK).
+
+
+
 ### 7.5 Consideraciones específicas de AHA Citas
 
 - **Peso del APK:** cada MB cuenta — el modelo de embeddings int8 (~23 MB) es aceptable; un LLM de 1 GB probablemente no (revisar límite de Play Store / descarga).
