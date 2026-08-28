@@ -41,6 +41,32 @@ Invoke-WebRequest -Uri "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.1/dist
 Invoke-WebRequest -Uri "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.1/dist/ort-wasm-simd-threaded.wasm" -OutFile "$jsDir\ort-wasm-simd-threaded.wasm" -UseBasicParsing
 Write-Host "  onnxruntime-web OK" -ForegroundColor Green
 
+# Modelos ONNX + tokenizer de embeddings (IA Jutia Full) — NO se commitean al repo.
+# Se descargan aquí para reproducir los assets en cualquier entorno (sin git).
+# Fuente: Xenova/paraphrase-multilingual-MiniLM-L12-v2 (HuggingFace).
+$modelDir = "$base\models"
+if (!(Test-Path $modelDir)) { New-Item -ItemType Directory -Force -Path $modelDir | Out-Null }
+$models = @(
+  @{ Name = "minilm-l12-v2-int8.onnx";       Out = "$modelDir\minilm-l12-v2-int8.onnx";       Url = "https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/onnx/model_quantized.onnx" }
+  @{ Name = "minilm-l12-v2-tokenizer.json";  Out = "$modelDir\minilm-l12-v2-tokenizer.json";  Url = "https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer.json" }
+)
+Write-Host "Descargando modelos de embeddings (miniML-L12-v2)..." -ForegroundColor Yellow
+foreach ($m in $models) {
+  try {
+    Write-Host "  [$($m.Name)]..." -NoNewline
+    # curl.exe con resume (robusto en descargas grandes ~113 MB); retry con -C -
+    & curl.exe -L -C - --fail --silent --show-error -o $m.Out $m.Url
+    if ($LASTEXITCODE -ne 0) { throw "curl falló (exit $LASTEXITCODE)" }
+    $mb = [math]::Round((Get-Item $m.Out).Length / 1MB, 1)
+    Write-Host " OK ($mb MB)" -ForegroundColor Green
+  } catch {
+    Write-Host " FAIL" -ForegroundColor Red
+    Write-Host "    $_" -ForegroundColor DarkRed
+    $fail++
+  }
+}
+Write-Host "  modelos OK" -ForegroundColor Green
+
 Write-Host ""; Write-Host "  Librerias descargadas: $ok/$($libs.Count)" -ForegroundColor $(if ($fail -eq 0) { "Green" } else { "Yellow" })
 if ($fail -gt 0) { Write-Host "  Fallos: $fail" -ForegroundColor Red }
 Write-Host ""; Write-Host "Presiona una tecla para salir..." -NoNewline; $null = $Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown")

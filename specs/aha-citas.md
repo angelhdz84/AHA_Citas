@@ -117,8 +117,8 @@ Feature: Reporte Diario
 ## 📚 Librerías Adicionales
 - FlexSearch.js → `assets/js/libs/flexsearch.js` (IA Jutia Full — búsqueda + Base de Conocimiento)
 - JSZip v3.10.1 → `assets/js/libs/jszip.min.js` (Backup/Restore ZIP .ahabackup)
-- ONNX Runtime Web v1.21.1 → `assets/js/libs/ort.min.js` (WASM-only) + `ort-wasm-simd-threaded.mjs/.wasm` (RAG semántico — embeddings)
-- Modelo embeddings `Xenova/paraphrase-multilingual-MiniLM-L12-v2` int8 ONNX → `assets/models/minilm-l12-v2-int8.onnx` (113 MB) + tokenizer `minilm-l12-v2-tokenizer.json` (16 MB)
+- ONNX Runtime Web v1.21.1 → `assets/js/libs/ort.min.js` (WASM-only, commiteado ~45 KB); WASM `ort-wasm-simd-threaded.mjs/.wasm` (10.5 MB) NO commiteado — se descarga con `scripts/descargar-libs.ps1` (RAG semántico — embeddings)
+- Modelo embeddings `Xenova/paraphrase-multilingual-MiniLM-L12-v2` int8 ONNX → `assets/models/minilm-l12-v2-int8.onnx` (~113 MB) + tokenizer `minilm-l12-v2-tokenizer.json` (~16 MB). **NO commiteados al repo** (superan límite y son descargas pesadas) — se descargan con `scripts/descargar-libs.ps1` (curl con resume desde HuggingFace)
 
 ## 🧠 IA Jutia
 - Perfil: Full (búsqueda inteligente + Base de Conocimiento)

@@ -6,4 +6,15 @@ _list_dirs.js
 # Artefactos de release local (keystore + APK) — NO subir a GitHub
 _release/
 
+# Documentos de mejora internos (notas de IA) — NO públicos
+Mejoras_IA/
+docs/Qwen3.8 IA mejor.md
+docs/superpowers/plans/
+
+# Modelos ONNX + tokenizer de embeddings (se descargan con scripts/descargar-libs.ps1)
+assets/models/
+
+# WASM de ONNX Runtime (se descarga con scripts/descargar-libs.ps1)
+assets/js/libs/ort-wasm-simd-threaded.*
+
 .superpowers/
