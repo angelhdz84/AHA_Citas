@@ -362,6 +362,21 @@ window.iaKb = {
     return 'ambiguo';
   },
 
+  /* Devuelve el cliente cuyo nombre (completo o primer nombre) aparece en la
+     query normalizada, o null. Usado por las consultas de citas por cliente. */
+  async _encontrarClientePorNombre(q) {
+    const clientes = await dbLocal.getAll('clientes');
+    for (const cl of clientes) {
+      const n = this._normalizar(cl.nombre);
+      if (!n || n.length <= 2) continue;
+      const primerNombre = n.split(' ')[0];
+      if (q.includes(n) || (primerNombre.length > 2 && q.includes(primerNombre))) {
+        return cl;
+      }
+    }
+    return null;
+  },
+
   /* Responde preguntas sobre datos de la app consultando la BD local */
   async responderDatos(query) {
     const q = this._normalizar(query);
@@ -385,6 +400,26 @@ window.iaKb = {
       return { respuesta: 'Hay **' + stats.citasHoy + ' citas** hoy (' + pendientes + ' pendientes, ' + completadas + ' completadas).', fuentes: [] };
     }
 
+    // ---- Citas de un cliente por nombre (ej: "citas de maria", "maria citas",
+    //      "cuantas citas tiene maria") (nivel B) — ANTES de Totales para dar
+    //      prioridad a la consulta específica de un cliente sobre el total global ----
+    if (q.includes('cita') && !q.includes('proximas')) {
+      const cliente = await this._encontrarClientePorNombre(q);
+      if (cliente) {
+        const todas = await dbLocal.getAll('citas');
+        const delCliente = todas.filter(c => (c.clienteNombre || '').toLowerCase().includes(cliente.nombre.toLowerCase()));
+        const hoyStr = hoy();
+        const proximas = delCliente.filter(c => c.estado === 'pendiente' && c.fecha >= hoyStr).sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.hora || '').localeCompare(b.hora || ''));
+        const pasadas = delCliente.filter(c => !(c.estado === 'pendiente' && c.fecha >= hoyStr)).sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.hora || '').localeCompare(a.hora || ''));
+        let txt = '**' + cliente.nombre + '** tiene **' + delCliente.length + ' citas**';
+        if (q.includes('cuantas') || q.includes('total')) return { respuesta: txt + '.', fuentes: [] };
+        txt += ':\n\n';
+        if (proximas.length) txt += '• Próximas (' + proximas.length + '): ' + proximas.map(c => c.fecha + ' ' + (c.hora || '')).join(', ') + '\n\n';
+        if (pasadas.length) txt += '• Anteriores (' + pasadas.length + '): ' + pasadas.slice(0, 5).map(c => c.fecha + ' ' + (c.hora || '') + ' [' + c.estado + ']').join(', ') + (pasadas.length > 5 ? '…' : '');
+        return { respuesta: txt.trim(), fuentes: [] };
+      }
+    }
+
     // ---- Totales (nivel A) — excluye preguntas de próximas citas (nivel B) ----
     if ((q.includes('total') || q.includes('cuantos') || q.includes('cuantas')) && !q.includes('proximas')) {
       if (q.includes('cliente')) {
@@ -402,28 +437,27 @@ window.iaKb = {
       }
     }
 
-    // ---- Próximas citas de un cliente (nivel B) ----
+    // ---- Próximas citas (generales o de un cliente nombrado) (nivel B) ----
     if (q.includes('proximas')) {
       const todas = await dbLocal.getAll('citas');
-      const clientes = await dbLocal.getAll('clientes');
-      let nombreBuscado = '';
-      // Buscar nombre de cliente mencionado en la query (normalizado)
-      for (const cl of clientes) {
-        const n = this._normalizar(cl.nombre);
-        if (!n || n.length <= 2) continue;
-        const primerNombre = n.split(' ')[0];
-        if (q.includes(n) || (primerNombre.length > 2 && q.includes(primerNombre))) {
-          nombreBuscado = cl.nombre;
-          break;
-        }
-      }
+      const cliente = await this._encontrarClientePorNombre(q);
       const hoyStr = hoy();
-      const list = todas.filter(c =>
-        (c.clienteNombre || '').toLowerCase().includes(nombreBuscado.toLowerCase()) &&
-        c.estado === 'pendiente' && c.fecha >= hoyStr
-      ).sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.hora || '').localeCompare(b.hora || ''));
-      if (!nombreBuscado || list.length === 0) return { respuesta: 'No encontré citas próximas para ese cliente.', fuentes: [] };
-      return { respuesta: '**' + list[0].clienteNombre + '** tiene **' + list.length + ' citas próximas**: ' + list.map(c => c.fecha + ' ' + (c.hora || '')).join(', ') + '.', fuentes: [] };
+      let list = todas.filter(c => c.estado === 'pendiente' && c.fecha >= hoyStr);
+      let etiqueta = 'Próximas citas';
+      if (cliente) {
+        list = list.filter(c => (c.clienteNombre || '').toLowerCase().includes(cliente.nombre.toLowerCase()));
+        etiqueta = 'Próximas citas de **' + cliente.nombre + '**';
+      }
+      list.sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.hora || '').localeCompare(b.hora || ''));
+      if (list.length === 0) {
+        if (cliente) {
+          const todas = await dbLocal.getAll('citas');
+          const total = todas.filter(c => (c.clienteNombre || '').toLowerCase().includes(cliente.nombre.toLowerCase())).length;
+          return { respuesta: '**' + cliente.nombre + '** no tiene citas próximas registradas' + (total ? ' (' + total + ' en total).' : '.'), fuentes: [] };
+        }
+        return { respuesta: 'No hay citas próximas registradas.', fuentes: [] };
+      }
+      return { respuesta: etiqueta + ': ' + list.map(c => c.fecha + ' ' + (c.hora || '')).join(', ') + '.', fuentes: [] };
     }
 
     // ---- Servicios por categoría (nivel B) ----
@@ -498,6 +532,19 @@ window.iaKb = {
       const pct = anterior > 0 ? Math.round(((actual - anterior) / anterior) * 100) : (actual > 0 ? 100 : 0);
       const signo = pct >= 0 ? '+' : '';
       return { respuesta: 'Esta semana tienes **' + semanaActual.length + ' citas** (' + formatearMoneda(actual) + ') vs **' + semanaAnterior.length + '** la anterior (' + formatearMoneda(anterior) + '). Variación: ' + signo + pct + '%.', fuentes: [] };
+    }
+
+    // ---- Nombre de cliente mencionado sin otra intención (nivel B, fallback "maria") ----
+    const clienteBare = await this._encontrarClientePorNombre(q);
+    if (clienteBare) {
+      const todas = await dbLocal.getAll('citas');
+      const delCliente = todas.filter(c => (c.clienteNombre || '').toLowerCase().includes(clienteBare.nombre.toLowerCase()));
+      const hoyStr = hoy();
+      const proximas = delCliente.filter(c => c.estado === 'pendiente' && c.fecha >= hoyStr);
+      let txt = '**' + clienteBare.nombre + '** tiene **' + delCliente.length + ' citas** registradas';
+      if (proximas.length) txt += ' (' + proximas.length + ' próximas)';
+      txt += '.';
+      return { respuesta: txt, fuentes: [] };
     }
 
     return { respuesta: '', fuentes: [] };

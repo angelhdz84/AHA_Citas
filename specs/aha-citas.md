@@ -258,6 +258,10 @@ modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'con
 - **Causa**: el RAG semántico (`core/embeddings.js`) carga el modelo ONNX por XHR y ORT hace `import()` ESM eager del `.mjs` del WASM; en web `file://` (origin null) Chrome bloquea ambos → `_initSession()` lanza error.
 - **Solución**: `iaKb.init()` lanza embeddings en background (`_initEmbeddingsBg()`, setTimeout) y `buscar()`/`responder()` hacen **fallback a FlexSearch keyword** cuando `embeddings.isReady()` es falso (`_metodo: 'keyword'`). En HTTP (localhost/server) y Capacitor APK las embeddings SÍ funcionan. No es un bug de código sino una limitación del sandbox `file://`; la app nunca se rompe, solo degrada la búsqueda a léxica.
 
+### Bug 29: Chat de datos no respondía consultas por nombre de cliente ("citas de maria")
+- **Causa**: en `responderDatos()`, la búsqueda de cliente por nombre solo se disparaba si la query traía "próximas". "citas de maria" / "maria" caían al final vacío → "No encontré información". Además "cuantas citas tiene maria" era capturada por el bloque Totales (devolvía el total global en vez del del cliente) y el caso "sin próximas" empezaba con "No encontré", haciendo que el router cayera a documentos con un resultado irrelevante.
+- **Solución**: helper `_encontrarClientePorNombre(q)` (match por nombre completo normalizado o primer nombre, len>2) reutilizado en los branches; el bloque "Citas de un cliente por nombre" se movió ANTES de Totales para priorizar la consulta específica; el mensaje "sin próximas" ya no usa el prefijo "No encontré". Verificado en navegador real (HTTP con embeddings semánticos activos, DIM 384).
+
 ## 📦 Pre-requisitos y Checklist
 - [x] Navegador moderno (Chrome/Edge/Firefox)
 - [x] curl disponible (Win10+ incluye)
