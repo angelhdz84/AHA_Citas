@@ -48,7 +48,7 @@ window.mod_profesionales = {
                   <p class="text-sm font-semibold truncate" style="color:#1F2937">${p.nombre || 'Sin nombre'}</p>
                   <p class="text-xs" style="color:#4B5563">${p.especialidad || 'Sin especialidad'}${ct > 0 ? ' · <span style="color:#1a6b4c;font-weight:500">' + ct + ' citas este mes</span>' : ''}</p>
                 </div>
-                <span class="text-xs font-medium px-2 py-0.5 rounded-full ${p.activo ? 'bg-success/10 text-success' : 'bg-gray-100 text-gray-400'}">${p.activo ? 'Activo' : 'Inactivo'}</span>
+                <span class="text-xs font-medium px-2 py-0.5 rounded-full ${p.activo ? 'badge-ok' : 'bg-gray-100 text-gray-400'}">${p.activo ? 'Activo' : 'Inactivo'}</span>
               </div>
               <div class="flex gap-2 pt-3" style="border-top:1px solid #F3F4F6">
                 <button class="flex-1 text-xs font-medium py-1.5 rounded-md transition-colors" style="color:#8B5CF6;background:rgba(139,92,246,0.08)" onclick="window.mod_profesionales.editar(${p.id})"><i class="bi bi-pencil"></i> Editar</button>

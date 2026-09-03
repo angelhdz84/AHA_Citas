@@ -300,7 +300,7 @@
                       <td style="padding:10px 12px;color:#4B5563">${c.fecha || '—'}</td>
                       <td style="padding:10px 12px;color:#4B5563">${c.hora ? c.hora.slice(0,5) : '—'}</td>
                       <td style="padding:10px 12px;font-weight:500">${c.monto ? formatearMoneda(c.monto) : '—'}</td>
-                      <td style="padding:10px 12px"><span class="text-xs font-medium px-2 py-0.5 rounded-full ${c.estado === 'completada' ? 'bg-success/10 text-success' : c.estado === 'cancelada' ? 'bg-error/10 text-error' : 'bg-warning/10 text-warning'}">${c.estado || 'pendiente'}</span></td>
+                      <td style="padding:10px 12px"><span class="text-xs font-medium px-2 py-0.5 rounded-full ${c.estado === 'completada' ? 'badge-ok' : c.estado === 'cancelada' ? 'badge-err' : 'badge-warn'}">${c.estado || 'pendiente'}</span></td>
                     </tr>
                   `).join('');
                 })()}

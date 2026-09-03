@@ -1,5 +1,5 @@
 window.mod_dashboard = {
-  _profColors: ['#1a6b4c','#2563EB','#D97706','#7C3AED','#DC2626','#0891B2','#16A34A','#E11D48','#0D9488','#9333EA'],
+  _profColors: ['#1a6b4c','#7C3AED','#D97706','#0284C7','#DC2626','#0891B2','#16A34A','#E11D48','#0D9488','#6D28D9'],
   _viewCitas: [],
   _viewProfesionales: [],
   _viewShowAll: false,
@@ -9,66 +9,57 @@ window.mod_dashboard = {
     const citasHoy = await dbLocal.where('citas', 'fecha', hoy());
     return `
       <div class="space-y-6">
-        <div class="flex items-center justify-between mb-2">
+        <div class="mb-2">
           <h2 class="text-lg font-semibold" style="color:#1F2937"><i class="bi bi-speedometer2" style="color:#1a6b4c;margin-right:8px"></i> Dashboard</h2>
-          <div class="dashboard-actions flex flex-wrap items-center gap-2">
-            <button class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all hover:-translate-y-0.5" style="background:rgba(26,107,76,0.1);color:#1a6b4c;border:none;font-family:inherit;cursor:pointer" onclick="window.accionPendiente='nuevaCita'; navegarA('citas')"><i class="bi bi-plus-circle"></i> Nueva Cita</button>
-            <button class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all hover:-translate-y-0.5" style="background:rgba(139,92,246,0.1);color:#8B5CF6;border:none;font-family:inherit;cursor:pointer" onclick="window.accionPendiente='nuevoCliente'; navegarA('clientes')"><i class="bi bi-person-plus"></i> Nuevo Cliente</button>
-            <button class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all hover:-translate-y-0.5" style="background:rgba(16,185,129,0.1);color:#10B981;border:none;font-family:inherit;cursor:pointer" onclick="window.accionPendiente='nuevoServicio'; navegarA('servicios')"><i class="bi bi-tags"></i> Nuevo Servicio</button>
-            <button class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all hover:-translate-y-0.5" style="background:rgba(139,92,246,0.1);color:#8B5CF6;border:none;font-family:inherit;cursor:pointer" onclick="window.accionPendiente='nuevoProfesional'; navegarA('profesionales')"><i class="bi bi-person-plus"></i> Nuevo Profesional</button>
+          <button class="btn-ds btn-ds-primary w-full mt-3" onclick="window.accionPendiente='nuevaCita'; navegarA('citas')"><i class="bi bi-plus-circle"></i> Nueva Cita</button>
+          <div class="grid grid-cols-3 gap-2 mt-2">
+            <button class="qa-card qa-card-purple" onclick="window.accionPendiente='nuevoCliente'; navegarA('clientes')"><i class="bi bi-person-plus"></i><span>Cliente</span></button>
+            <button class="qa-card qa-card-amber" onclick="window.accionPendiente='nuevoServicio'; navegarA('servicios')"><i class="bi bi-tags"></i><span>Servicio</span></button>
+            <button class="qa-card qa-card-blue" onclick="window.accionPendiente='nuevoProfesional'; navegarA('profesionales')"><i class="bi bi-person-badge"></i><span>Profesional</span></button>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
-          <div class="card-ds p-5">
-            <div class="flex items-center justify-between mb-1">
-              <span class="kpi-label">Citas Hoy</span>
-              <i class="bi bi-calendar-check text-primary" style="font-size:20px"></i>
-            </div>
-            <span class="kpi-value" style="color:var(--p)">${citasHoy.length}</span>
+        <div class="card-ds kpi-hero p-4 flex items-center justify-between">
+          <div>
+            <span class="kpi-label">Citas Hoy</span>
+            <span class="kpi-value block" style="color:var(--p);font-size:32px;line-height:1.1">${citasHoy.length}</span>
           </div>
-          <div class="card-ds p-5">
-            <div class="flex items-center justify-between mb-1">
-              <span class="kpi-label">Clientes</span>
-              <i class="bi bi-people" style="font-size:20px;color:#8B5CF6"></i>
-            </div>
-            <span class="kpi-value" style="color:#8B5CF6" id="kpi-clientes">...</span>
+          <div class="kpi-hero-icon"><i class="bi bi-calendar-check"></i></div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="card-ds kpi-mini p-3 text-center">
+            <i class="bi bi-people block mb-1" style="font-size:18px;color:#7C3AED"></i>
+            <span class="kpi-mini-value block" style="color:#7C3AED" id="kpi-clientes">...</span>
+            <span class="kpi-mini-label">Clientes</span>
           </div>
-          <div class="card-ds p-5">
-            <div class="flex items-center justify-between mb-1">
-              <span class="kpi-label">Ingresos Hoy</span>
-              <i class="bi bi-cash-stack" style="font-size:20px;color:#10B981"></i>
-            </div>
-            <span class="kpi-value" style="color:#10B981" id="kpi-ingresos">...</span>
+          <div class="card-ds kpi-mini p-3 text-center">
+            <i class="bi bi-cash-stack block mb-1" style="font-size:18px;color:#059669"></i>
+            <span class="kpi-mini-value block" style="color:#059669" id="kpi-ingresos">...</span>
+            <span class="kpi-mini-label">Ingresos</span>
           </div>
-          <div class="card-ds p-5">
-            <div class="flex items-center justify-between mb-1">
-              <span class="kpi-label">Ocupación</span>
-              <i class="bi bi-graph-up" style="font-size:20px;color:#F59E0B"></i>
-            </div>
-            <span class="kpi-value" style="color:#F59E0B" id="kpi-ocupacion">...</span>
+          <div class="card-ds kpi-mini p-3 text-center">
+            <i class="bi bi-graph-up block mb-1" style="font-size:18px;color:#D97706"></i>
+            <span class="kpi-mini-value block" style="color:#D97706" id="kpi-ocupacion">...</span>
+            <span class="kpi-mini-label">Ocupación</span>
           </div>
         </div>
 
         <div class="card-ds p-5">
           <div class="flex items-center justify-between mb-3">
-            <div class="flex items-center gap-4">
-              <h3 class="text-sm font-semibold text-gray-700 flex items-center gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+              <h3 class="text-sm font-semibold text-gray-700 flex items-center gap-2 shrink-0">
                 <i class="bi bi-calendar-week" style="color:#1a6b4c;font-size:16px"></i>
-                <span id="mini-cal-title">Mini Calendario Semanal</span>
+                <span id="mini-cal-title">Calendario Semanal</span>
               </h3>
-              <div class="flex gap-1" style="background:#F3F4F6;border-radius:8px;padding:2px">
-                <button class="px-3 py-1 text-xs font-medium rounded-md transition-all" id="tab-vista-semana" style="background:#fff;color:#1a6b4c;font-weight:600;border:none;font-family:inherit;cursor:pointer" onclick="window.mod_dashboard._cambiarVista('week')">Semana</button>
-                <button class="px-3 py-1 text-xs font-medium rounded-md transition-all" id="tab-vista-mes" style="background:transparent;color:#6B7280;font-weight:500;border:none;font-family:inherit;cursor:pointer" onclick="window.mod_dashboard._cambiarVista('month')">Mes</button>
+              <div class="flex gap-1 shrink-0" style="background:#F3F4F6;border-radius:8px;padding:2px">
+                <button class="px-2 py-1 text-xs font-medium rounded-md transition-all" id="tab-vista-semana" style="background:#fff;color:#1a6b4c;font-weight:600;border:none;font-family:inherit;cursor:pointer" onclick="window.mod_dashboard._cambiarVista('week')">Sem</button>
+                <button class="px-2 py-1 text-xs font-medium rounded-md transition-all" id="tab-vista-mes" style="background:transparent;color:#6B7280;font-weight:500;border:none;font-family:inherit;cursor:pointer" onclick="window.mod_dashboard._cambiarVista('month')">Mes</button>
               </div>
             </div>
-            <span class="text-xs font-medium text-gray-400" id="mini-cal-range">...</span>
+            <span class="text-xs font-medium text-gray-400 shrink-0" id="mini-cal-range">...</span>
           </div>
-          <table class="mini-cal" id="mini-cal-tbl">
-            <thead id="mini-cal-thead"></thead>
-            <tbody id="mini-cal-tbody"></tbody>
-          </table>
-          <div class="mt-2 flex items-center gap-3">
+          <div id="mini-cal-cards" class="space-y-2"></div>
+          <div class="mt-3 flex items-center gap-3">
             <span class="text-xs text-gray-400" id="mini-cal-subtitle"></span>
             <button class="text-xs font-medium px-3 py-1 rounded-full transition-all" id="btn-ver-todos" style="display:none;background:#F3F4F6;color:#1a6b4c;border:none;font-family:inherit;cursor:pointer" onclick="window.mod_dashboard._alternarVerTodos()"></button>
           </div>
@@ -81,12 +72,12 @@ window.mod_dashboard = {
             </h3>
             <div class="space-y-3" id="citas-hoy-list">
               ${citasHoy.length === 0 ? '<div class="text-center py-6"><i class="bi bi-calendar-check" style="font-size:32px;color:#D1D5DB;display:block;margin-bottom:8px"></i><p class="text-sm" style="color:#9CA3AF">Sin citas para hoy</p><p class="text-xs" style="color:#D1D5DB">Un día libre — ¡aprovéchalo!</p></div>' : citasHoy.slice(0, 5).map((c, i) => `
-                <div class="flex items-center justify-between p-3 rounded-lg stagger-item" style="background:#F9FAFB;animation-delay:${i*70}ms">
+                <div class="cite-row stagger-item" style="animation-delay:${i*70}ms">
                   <div class="flex items-center gap-3">
                     ${avatarHtml(c.clienteNombre, c.clienteAvatar, 36)}
                     <div><p class="text-sm font-medium" style="color:#1F2937">${c.clienteNombre || 'Sin nombre'}</p><p class="text-xs" style="color:#4B5563">${c.hora} — ${c.servicioNombre || ''}</p></div>
                   </div>
-                  <span class="text-xs font-medium px-2.5 py-1 rounded-full ${c.estado === 'completada' ? 'bg-success/10 text-success' : c.estado === 'cancelada' ? 'bg-error/10 text-error' : 'bg-warning/10 text-warning'}">${c.estado || 'pendiente'}</span>
+                  <span class="text-xs font-medium px-2.5 py-1 rounded-full ${c.estado === 'completada' ? 'badge-ok' : c.estado === 'cancelada' ? 'badge-err' : 'badge-warn'}">${c.estado || 'pendiente'}</span>
                 </div>
               `).join('')}
             </div>
@@ -258,37 +249,28 @@ window.mod_dashboard = {
       }
     }
 
-    const thead = document.getElementById('mini-cal-thead');
+    const thead = document.getElementById('mini-cal-cards');
     if (thead) {
-      const colWidth = isMonth ? 90 : 72;
-      const totalColHtml = isMonth ? '<th style="text-align:center;padding:0 4px 6px;font-weight:600;color:#1a6b4c;font-size:11px;border-bottom:1px solid #E5E7EB;min-width:50px">Total</th>' : '';
-      thead.innerHTML = '<tr><th style="width:130px;text-align:left;font-weight:600;color:#374151;padding-bottom:6px;font-size:12px;">Profesional</th>' +
-        dataCols.map(col => {
-          const hide = col.hideMobile ? ' hide-mobile' : '';
-          return `<th class="${hide}" style="text-align:center;padding:0 3px 6px;font-weight:500;color:#6B7280;font-size:10px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #E5E7EB;min-width:${colWidth}px">${col.label}</th>`;
-        }).join('') + totalColHtml + '</tr>';
-    }
-
-    const tbody = document.getElementById('mini-cal-tbody');
-    if (tbody) {
-      const totalColHtml = isMonth ? (n) => `<td style="text-align:center;padding:3px 2px;font-weight:700;color:#1a6b4c;font-size:13px">${n}</td>` : () => '';
-      tbody.innerHTML = displayed.map(p => {
+      thead.innerHTML = displayed.map(p => {
         const profId = String(p.id);
-        return '<tr>' +
-          `<td style="padding:4px 0;vertical-align:middle"><div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#1E293B;white-space:nowrap">
-            ${avatarHtml(p.nombre, p.avatar, 22)}
-            <span class="prof-name">${p.nombre}</span>
-          </div></td>` +
-          dataCols.map(col => {
-            const n = counts[profId + '|' + col.key] || 0;
-            const hide = col.hideMobile ? ' hide-mobile' : '';
-            if (n === 0) return `<td class="${hide}" style="text-align:center;padding:2px 1px"><span style="color:#D1D5DB;font-size:12px">—</span></td>`;
-            const bg = ['#D1FAE5','#A7F3D0','#6EE7B7','#34D399','#10B981'][Math.min(n-1,4)];
-            const fg = ['#065F46','#065F46','#064E3B','#064E3B','#FFFFFF'][Math.min(n-1,4)];
-            return `<td class="${hide}" style="text-align:center;padding:2px 1px"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;background:${bg};color:${fg};transition:all .15s" onclick="abrirModalCitasProfesional(${p.id},'${col.key}')" title="${n} cita${n>1?'s':''}">${n}</span></td>`;
-          }).join('') +
-          (isMonth ? `<td style="text-align:center;padding:3px 2px;font-weight:700;color:#1a6b4c;font-size:13px">${totalsPorProf[profId] || 0}</td>` : '') +
-        '</tr>';
+        const total = totalsPorProf[profId] || 0;
+        const daysHtml = dataCols.map(col => {
+          const n = counts[profId + '|' + col.key] || 0;
+          const hide = col.hideMobile ? ' hide-mobile' : '';
+          if (n === 0) return `<span class="${hide} cal-day-cell cal-day-empty" onclick="abrirModalCitasProfesional(${p.id},'${col.key}')">—</span>`;
+          const bg = ['#D1FAE5','#A7F3D0','#6EE7B7','#34D399','#10B981'][Math.min(n-1,4)];
+          const fg = ['#065F46','#065F46','#064E3B','#064E3B','#FFFFFF'][Math.min(n-1,4)];
+          return `<span class="${hide} cal-day-cell" style="background:${bg};color:${fg}" onclick="abrirModalCitasProfesional(${p.id},'${col.key}')" title="${n} cita${n>1?'s':''}">${n}</span>`;
+        }).join('');
+        const totalHtml = isMonth ? `<span class="cal-total">${total}</span>` : '';
+        return `<div class="cal-prof-card">
+          <div class="cal-prof-header">
+            ${avatarHtml(p.nombre, p.avatar, 28)}
+            <span class="cal-prof-name">${p.nombre}</span>
+            ${totalHtml}
+          </div>
+          <div class="cal-days-row">${daysHtml}</div>
+        </div>`;
       }).join('');
     }
   },

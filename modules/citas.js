@@ -227,7 +227,7 @@ window.mod_citas = {
                       <p class="text-xs truncate" style="color:#4B5563">${c.servicioNombre || ''}${c.profesionalNombre ? ' · ' + c.profesionalNombre : ''}</p>
                     </div>
                   </div>
-                  <span class="text-xs font-medium px-2.5 py-1 rounded-full ${c.estado === 'completada' ? 'bg-success/10 text-success' : c.estado === 'cancelada' ? 'bg-error/10 text-error' : 'bg-warning/10 text-warning'}">${c.estado || 'pendiente'}</span>
+                  <span class="text-xs font-medium px-2.5 py-1 rounded-full ${c.estado === 'completada' ? 'badge-ok' : c.estado === 'cancelada' ? 'badge-err' : 'badge-warn'}">${c.estado || 'pendiente'}</span>
                 </div>
                 ${this._renderAcciones(c)}
               </div>

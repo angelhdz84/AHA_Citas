@@ -71,14 +71,22 @@ Feature: Reporte Diario
 - Import: reemplaza todos los datos, restaura avatares como Object URLs en file://
 
 ## 🎨 UI/UX y Animaciones
-- Tono visual: Vibrante/Salud (#0ea5e9 primary, #14b8a6 secondary, #f97316 accent)
+- **Paleta unificada**: teal primario (#1a6b4c), violeta secundario (#7C3AED), ámbar servicios (#D97706), azul reportes (#0284C7). Success (#10B981), warning (#F59E0B), error (#EF4444)
 - Fondo verde muy claro (#f0fdf4) y superficies blancas
 - Esquinas redondeadas (rounded-2xl), sombras suaves
 - Skeleton loading en todos los módulos
 - Animate.css para transiciones suaves entre módulos
 - Toast notifications para feedback de acciones
-- Badges de estado para citas (pendiente/completada/cancelada)
+- **Badges de estado CSS** (`.badge-ok`, `.badge-err`, `.badge-warn`, `.badge-info`, `.badge-muted`) — reemplazan `bg-success/10` que no existen en Tailwind precompilado
 - **Avatares de clientes**: Upload de foto en formulario, guardada como base64 en IndexedDB. Fallback a initial del nombre. Helper `avatarHtml()` en `core/ui.js`. Seed data con 5 fotos pre-cargadas en `assets/avatars/`. Avatares visibles en: tarjetas clientes, detalle cliente, búsqueda, citas, dashboard, IA Jutia.
+- **Header mobile**: Logo "A" + nombre módulo + indicador estado (dot pulsante), hamburguesa con estilo propio (`.app-header-menu`)
+- **Dashboard mobile**: KPI hero (`.kpi-hero`) con borde teal + KPIs mini (`.kpi-mini`), acciones rápidas en grid 3 columnas (`.qa-card-*`), calendario por cards (`.cal-prof-card`, `.cal-day-cell`) reemplaza tabla
+- **CSS classes del sistema** (agregadas en `<style>` de index.html):
+  - Badges: `.badge-ok`, `.badge-err`, `.badge-warn`, `.badge-info`, `.badge-muted`
+  - KPI: `.kpi-hero`, `.kpi-hero-icon`, `.kpi-mini-value`, `.kpi-mini-label`
+  - Dashboard: `.qa-card`, `.qa-card-purple`, `.qa-card-amber`, `.qa-card-blue`, `.cite-row`
+  - Calendario: `.cal-prof-card`, `.cal-prof-header`, `.cal-prof-name`, `.cal-total`, `.cal-days-row`, `.cal-day-cell`, `.cal-day-empty`
+  - Header: `.app-header`, `.app-header-menu`, `.app-header-brand`, `.app-header-logo`, `.app-header-title`, `.app-header-dot`
 
 ## 🧭 User Journeys
 
@@ -133,7 +141,7 @@ Feature: Reporte Diario
 - Tablas Dexie extra: `documentos_ia` (++id, nombre, tipo, fecha, creadoEn) + `chunks_ia` (++id, docId, idx, texto) — version bump aditivo. `embedding` es property NO indexada en `chunks_ia` (no requiere bump de schema)
 - **Indexado**: `agregarDocumento()` SIEMPRE usa `db.chunks_ia.bulkAdd(rows, { allKeys: true })` — sin `allKeys` Dexie devuelve un número y solo el chunk 1 entra al índice FlexSearch
 - **Limpieza**: `_initWeb()` elimina chunks huérfanos (docId sin documento_ia existente)
-- **Chat**: burbujas usuario (violeta #8B5CF6) / IA (gris #F3F4F6) con historial persistente en localStorage (`jutia_chat`), indicador "escribiendo…" (`@keyframes blink`), preguntas sugeridas al inicio, botón "Nuevo chat", fuentes citadas como chips
+- **Chat**: burbujas usuario (teal #1a6b4c) / IA (gris #F3F4F6) con historial persistente en localStorage (`jutia_chat`), indicador "escribiendo…" (`@keyframes blink`), preguntas sugeridas al inicio, botón "Nuevo chat", fuentes citadas como chips
 - Estadísticas: totales, citas hoy, ingresos, ocupación
 - Predicción: promedio de citas/día con nivel de confianza (día pico/valle por día de semana)
 
@@ -262,6 +270,10 @@ modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'con
 - **Causa**: en `responderDatos()`, la búsqueda de cliente por nombre solo se disparaba si la query traía "próximas". "citas de maria" / "maria" caían al final vacío → "No encontré información". Además "cuantas citas tiene maria" era capturada por el bloque Totales (devolvía el total global en vez del del cliente) y el caso "sin próximas" empezaba con "No encontré", haciendo que el router cayera a documentos con un resultado irrelevante.
 - **Solución**: helper `_encontrarClientePorNombre(q)` (match por nombre completo normalizado o primer nombre, len>2) reutilizado en los branches; el bloque "Citas de un cliente por nombre" se movió ANTES de Totales para priorizar la consulta específica; el mensaje "sin próximas" ya no usa el prefijo "No encontré". Verificado en navegador real (HTTP con embeddings semánticos activos, DIM 384).
 
+### Bug 30: Badges de estado invisibles en APK (bg-success/10 no existe)
+- **Causa**: `bg-success/10`, `bg-error/10`, `bg-warning/10` son clases de Tailwind v3+ (opacity modifiers) que no existen en el CSS precompilado de DaisyUI v3 / Tailwind v2. Los badges solo mostraban texto coloreado sin fondo. Afectaba: dashboard.js, citas.js, reportes.js, profesionales.js, ia-jutia.js.
+- **Solución**: Definir clases CSS custom en `<style>` de index.html: `.badge-ok` (bg #D1FAE5, color #065F46), `.badge-err` (bg #FEE2E2, color #991B1B), `.badge-warn` (bg #FEF3C7, color #92400E), `.badge-info` (bg #DBEAFE, color #1E40AF), `.badge-muted` (bg #F3F4F6, color #9CA3AF). Reemplazar todas las instancias en los 5 módulos.
+
 ## 📦 Pre-requisitos y Checklist
 - [x] Navegador moderno (Chrome/Edge/Firefox)
 - [x] curl disponible (Win10+ incluye)
@@ -270,7 +282,7 @@ modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'con
 - [x] Archivos core generados
 - [x] Módulos generados
 - [x] Librerías descargadas (10/10)
-- [x] Bugs conocidos corregidos (28 bugs)
+- [x] Bugs conocidos corregidos (30 bugs)
 - [x] Dashboard: stats, citas hoy, acciones rápidas, chart Chart.js, próximas citas dinámicas
 - [x] Clientes: CRUD completo, búsqueda, detalle con historial
 - [x] Citas: calendario semanal/mensual con toggle, modal con selects, completar/cancelar, dots por día
@@ -284,6 +296,7 @@ modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'con
 - [x] Seed data: 10 clientes (7 con avatares), 10 servicios, 3 profesionales, 32 citas (14 días), 12 notis, stats calculados
 - [x] Avatares: upload en formulario, fotos en assets/avatars/, helper avatarHtml(), rendering en 6 ubicaciones
 - [x] Skeleton loading en todos los módulos (8 templates)
+- [x] UI Mobile redesign: badges con fondo real, header con logo+brand, KPI hero, calendario cards, quick-actions grid 3 cols, paleta unificada (teal/violeta/ámbar/azul), CSS classes (.badge-*, .kpi-*, .qa-card-*, .cal-*, .app-header-*)
 - [x] Abrir `index.html` en navegador
 - [x] Backup/Restore: .ahabackup ZIP con datos + avatares (JSZip)
 - [x] PDF: avatares visibles como columna en reportes

@@ -319,7 +319,7 @@ window.mod_ia_jutia = {
     } catch { this._chat = []; }
     if (!this._chat || this._chat.length === 0) {
       el.innerHTML = `<div class="text-center py-6">
-        <div class="flex items-center justify-center mb-3"><i class="bi bi-robot" style="font-size:32px;color:#8B5CF6"></i></div>
+        <div class="flex items-center justify-center mb-3"><i class="bi bi-robot" style="font-size:32px;color:#1a6b4c"></i></div>
         <p class="text-sm font-medium mb-1" style="color:#374151">Hazme una pregunta sobre tus documentos</p>
         <p class="text-xs mb-4" style="color:#9CA3AF">Por ejemplo: pol\u00edticas, precios, horarios o requisitos</p>
         <div class="flex flex-wrap justify-center gap-1.5">
@@ -335,7 +335,7 @@ window.mod_ia_jutia = {
 
   _burbujaHtml(m) {
     if (m.rol === 'usuario') {
-      return `<div class="flex justify-end mb-2"><div class="px-3.5 py-2.5 rounded-xl text-sm whitespace-pre-line" style="background:#8B5CF6;color:#fff;max-width:80%;border-bottom-right-radius:4px">${m.texto}</div></div>`;
+      return `<div class="flex justify-end mb-2"><div class="px-3.5 py-2.5 rounded-xl text-sm whitespace-pre-line" style="background:#1a6b4c;color:#fff;max-width:80%;border-bottom-right-radius:4px">${m.texto}</div></div>`;
     }
     const fuentes = (m.fuentes || []).length
       ? `<div class="mt-2 flex flex-wrap gap-1.5">${m.fuentes.slice(0, 3).map(f => `<span style="font-size:10px;padding:2px 8px;border-radius:9999px;background:rgba(139,92,246,0.1);color:#7C3AED">${f.docNombre}</span>`).join('')}</div>`
@@ -434,7 +434,7 @@ window.mod_ia_jutia = {
     if (elBarra) elBarra.style.width = Math.min(pred.promedio * 10, 100) + '%';
     if (elConfianza) {
       elConfianza.textContent = pred.confianza;
-      elConfianza.className = 'text-xs font-medium px-2.5 py-1 rounded-full ' + (pred.confianza === 'alta' ? 'bg-success/10 text-success' : pred.confianza === 'media' ? 'bg-warning/10 text-warning' : 'bg-gray-100 text-gray-400');
+      elConfianza.className = 'text-xs font-medium px-2.5 py-1 rounded-full ' + (pred.confianza === 'alta' ? 'badge-ok' : pred.confianza === 'media' ? 'badge-warn' : 'bg-gray-100 text-gray-400');
     }
     const elPred = document.getElementById('predicciones');
     if (pred.diaPico && pred.diaValle && elPred) {

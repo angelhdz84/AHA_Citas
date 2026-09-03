@@ -8,7 +8,7 @@ App de agenda **offline-first** (100% `file://`, sin backend) para spas/clínica
 - **Lecturas** vía `dbLocal` (solo-lectura: getAll/get/where/first). **Escrituras** directo `db[tabla]` (`put`/`bulkAdd`/`update`/`clear`) o `guardarConCifrado()` para tablas con campos cifrados.
 - **`db[tabla].bulkAdd(rows, { allKeys: true })` SIEMPRE** que necesites los ids generados; sin `{allKeys:true}` Dexie devuelve un número y solo la primera fila queda indexada.
 - **FlexSearch v0.6**: `new FlexSearch({ doc: { id, field } })` (NO `FlexSearch.Document`). `index.search()` devuelve documentos completos.
-- **DaisyUI v3 (NO v4/v5)** — v4+ no incluye utilidades Tailwind. CSS precompilado: **sin arbitrary values** (`bg-[hsl(...)]`, `min-w-[4rem]` no funcionan); usa clases estándar.
+- **DaisyUI v3 (NO v4/v5)** — v4+ no incluye utilidades Tailwind. CSS precompilado: **sin arbitrary values** (`bg-[hsl(...)]`, `min-w-[4rem]` no funcionan); usa clases estándar. **Sin opacity modifiers** (`bg-success/10`, `text-error/80` no existen) — usa clases CSS custom (`.badge-ok`, `.badge-err`, `.badge-warn`).
 - **Alpine**: shell con `window.appShell = () => ({...})` (NO `Alpine.data`). Las directivas Alpine (`x-text`, `@click`, `x-model`) NO funcionan en contenido inyectado vía `x-html` → usa `onclick`/`oninput`/`onchange` estándar.
 - **Chart.js v4**: container con `style="height:260px"` + `maintainAspectRatio:false`; destruir instancia anterior (`this._chart.destroy()`) antes de recrear; `<canvas>` explícito en el template.
 - **IA Jutia — índice no obsoleto**: `core/ia.js` se suscribe a `modulo-refresh` y reindexa por entidad (`_cacheado*` por-entidad). Si agregas una tabla nueva al índice, suscríbela.
@@ -18,9 +18,16 @@ App de agenda **offline-first** (100% `file://`, sin backend) para spas/clínica
 - **Commits**: solo con petición explícita. **NO commitear binarios grandes** (gitignored: `assets/models/`, `ort-wasm-simd-threaded.*`); se reproducen con `scripts/descargar-libs.ps1`. `syncData()` y el indicador Online/Offline son cosméticos (no hay sync real).
 
 ## Estructura
-- `index.html` — entry point; el orden de `<script>` es la fuente de verdad.
+- `index.html` — entry point; el orden de `<script>` es la fuente de verdad. Bloque `<style>` contiene todas las CSS classes del sistema (badges, KPI, dashboard, calendario, header, empty states, skeletons).
 - `core/` — `db.js` (Dexie + `dbLocal` + cifrado), `embeddings.js` (ONNX), `app.js` (shell Alpine, routing, `postRender()`, `generarSkeleton()`), `ui.js` (toast/modal/`confirmarPersonalizado(callback)`/formatear*/`avatarHtml()`), `platform.js` (esNativo/exportarArchivo), `ia.js` (búsqueda), `ia-kb.js` (KB + chat), `command-palette.js`, `backup.js`, `native.js` (bridge Android).
 - `modules/*.js` — uno por módulo; exportan `render()` async que retorna HTML; `cargarModulo()` usa rAF poll esperando `window[modName].render`. Plantilla: `modules/_template/module.js`.
+- **CSS classes del sistema** (en `<style>` de index.html — usar estas, NO inline styles):
+  - Badges: `.badge-ok` (success), `.badge-err` (error), `.badge-warn` (warning), `.badge-info` (info), `.badge-muted` (inactivo)
+  - KPI: `.kpi-hero` (métrica principal), `.kpi-hero-icon`, `.kpi-mini` (métricas secundarias), `.kpi-mini-value`, `.kpi-mini-label`
+  - Dashboard: `.qa-card` + `.qa-card-purple/amber/blue` (acciones rápidas), `.cite-row` (fila de cita)
+  - Calendario: `.cal-prof-card`, `.cal-prof-header`, `.cal-days-row`, `.cal-day-cell` + `.cal-day-empty`
+  - Header: `.app-header`, `.app-header-menu`, `.app-header-brand`, `.app-header-logo`, `.app-header-title`, `.app-header-dot`
+- **Paleta de colores**: teal #1a6b4c (brand primario), #7C3AED (violeta secundario), #D97706 (ámbar servicios), #0284C7 (azul reportes), #10B981 (success), #F59E0B (warning), #EF4444 (error)
 - `admin/index.js` — seed (primera ejecución, flag `seed_done`) + `appRouter.init()` + `navegarA()`.
 - `project.config.js` — tema, cifrado, tablas, módulos activos.
 - `mobile/` — wrapper Capacitor; `mobile/www/` es staging de `scripts/build-web.mjs` (no se commitea).

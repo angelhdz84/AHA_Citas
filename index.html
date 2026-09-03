@@ -174,19 +174,54 @@
     /* === TOAST UNDO === */
     .toast-undo-btn { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); color: #fff; padding: 2px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600; cursor: pointer; margin-left: 8px; white-space: nowrap; }
     .toast-undo-btn:hover { background: rgba(255,255,255,0.3); }
+    /* === STATUS BADGES (reemplaza bg-success/10 etc. que no existen en precompiled) === */
+    .badge-ok { background: #D1FAE5; color: #065F46; }
+    .badge-err { background: #FEE2E2; color: #991B1B; }
+    .badge-warn { background: #FEF3C7; color: #92400E; }
+    .badge-info { background: #DBEAFE; color: #1E40AF; }
+    .badge-muted { background: #F3F4F6; color: #9CA3AF; }
+    /* === APP HEADER (mobile) === */
+    .app-header { display:flex; align-items:center; gap:10px; background:#fff; border-bottom:1px solid #F3F4F6; padding:10px 16px; padding-top:calc(10px + env(safe-area-inset-top, 0px)); }
+    .app-header-menu { display:flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:10px; background:#F3F4F6; color:#374151; border:none; cursor:pointer; font-size:20px; transition:background .15s; }
+    .app-header-menu:active { background:#E5E7EB; }
+    .app-header-brand { display:flex; align-items:center; gap:8px; flex:1; min-width:0; }
+    .app-header-logo { width:30px; height:30px; border-radius:8px; background:#1a6b4c; color:#fff; font-weight:700; font-size:14px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .app-header-title { font-size:15px; font-weight:600; color:#1F2937; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .app-header-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+    .app-header-dot[style*="10B981"] { animation:pulse-dot 2s ease-in-out infinite; }
+    /* === KPI HERO (primary metric) === */
+    .kpi-hero { background:linear-gradient(135deg, rgba(26,107,76,0.06) 0%, rgba(26,107,76,0.02) 100%); border-left:3px solid #1a6b4c; }
+    .kpi-hero-icon { width:44px; height:44px; border-radius:12px; background:rgba(26,107,76,0.12); color:#1a6b4c; display:flex; align-items:center; justify-content:center; font-size:20px; }
+    .kpi-mini-value { font-size:18px; font-weight:700; line-height:1.2; }
+    .kpi-mini-label { font-size:10px; color:#9CA3AF; font-weight:500; text-transform:uppercase; letter-spacing:.04em; }
+    /* === DASHBOARD UTILITIES === */
+    .qa-card { display:flex; flex-direction:column; align-items:center; gap:4px; padding:10px 4px; border-radius:12px; text-align:center; transition:all .15s; border:none; font-family:inherit; cursor:pointer; }
+    .qa-card:active { transform:scale(0.97); }
+    .qa-card i { font-size:18px; }
+    .qa-card span { font-size:11px; font-weight:500; }
+    .qa-card-purple { background:rgba(124,58,237,0.08); color:#7C3AED; }
+    .qa-card-amber { background:rgba(217,119,6,0.08); color:#D97706; }
+    .qa-card-blue { background:rgba(2,132,199,0.08); color:#0284C7; }
+    .cite-row { display:flex; align-items:center; justify-content:space-between; padding:10px 12px; border-radius:8px; background:#F9FAFB; transition:background .15s; }
+    .cite-row:active { background:#F3F4F6; }
     /* === EMPTY STATES === */
     .empty-state { text-align: center; padding: 48px 24px; }
     .empty-state-icon { width: 80px; height: 80px; border-radius: 20px; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; }
     .empty-state-icon i { font-size: 36px; }
     .empty-state-title { font-size: 16px; font-weight: 600; color: #374151; margin-bottom: 4px; }
     .empty-state-desc { font-size: 13px; color: #6B7280; margin-bottom: 16px; }
-    /* === MINI CALENDARIO === */
-    .mini-cal { width:100%; border-collapse:separate; border-spacing:0 2px; table-layout:auto; }
-    .mini-cal td, .mini-cal th { vertical-align:middle; }
-    .hide-mobile { display:table-cell; }
+    /* === MINI CALENDARIO (cards layout) === */
+    .cal-prof-card { background:#F9FAFB; border-radius:10px; padding:10px 12px; transition:background .15s; }
+    .cal-prof-card:hover { background:#F3F4F6; }
+    .cal-prof-header { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+    .cal-prof-name { font-size:12px; font-weight:600; color:#1F2937; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .cal-total { font-size:11px; font-weight:700; color:#1a6b4c; background:rgba(26,107,76,0.1); border-radius:9999px; padding:1px 8px; }
+    .cal-days-row { display:flex; gap:4px; }
+    .cal-day-cell { display:inline-flex; align-items:center; justify-content:center; min-width:28px; height:28px; border-radius:6px; font-size:11px; font-weight:600; background:#E5E7EB; color:#6B7280; cursor:pointer; transition:all .15s; }
+    .cal-day-cell:active { transform:scale(0.95); }
+    .cal-day-empty { background:transparent; color:#D1D5DB; }
+    .hide-mobile { display:inline-flex; }
     @media (max-width:1023px) { .hide-mobile { display:none; } }
-    @media (max-width:520px) { .mini-cal .prof-name { display:none; } }
-    @media (max-width:640px) { .mini-cal { font-size:11px; } }
     .sk-chart { height:260px; width:100%; border-radius:0.75rem; }
     .sk-progress { height:0.75rem; width:100%; border-radius:9999px; }
 
@@ -194,9 +229,8 @@
     @media (max-width: 1023px) {
       /* E: Header compacto — safe-area-top para notch/punch-hole */
       header { padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px !important; }
-      /* 28px (no 44px) a proposito: mantiene el header en ~44px; cumple WCAG 2.5.8 minimo 24px */
-      header > button:first-child { display: flex; align-items: center; justify-content: center; height: 28px; }
-      header > button:first-child i { font-size: 20px; line-height: 1; }
+      /* Header mobile: brand-visible, status-dot-only */
+      .app-header { padding:8px 12px; padding-top:calc(8px + env(safe-area-inset-top, 0px)); }
       .status-indicator { display: none; }
       .sync-btn { display: none; }
 
@@ -241,10 +275,7 @@
         padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
       }
 
-      /* B: Quick actions del dashboard en móvil */
-      .dashboard-actions button { font-size: 11px; padding: 6px 10px; }
-
-      /* A: Calendario táctil */
+      /* B: Calendario táctil */
       #calendario-dias button { min-height: 44px; }
       .cal-dot { width: 8px !important; height: 8px !important; }
       .cal-header-dias { font-size: 10px; }
@@ -343,12 +374,16 @@
     <!-- MAIN CONTENT -->
     <div class="flex-1 flex flex-col min-w-0 pb-16 lg:pb-0 content-wrap">
       <!-- HEADER -->
-      <header class="bg-white border-b border-gray-100 px-6 py-3 flex items-center gap-4 shrink-0 lg:pl-6" style="padding-left:16px">
-        <button class="text-gray-500 hover:text-gray-700 lg:hidden" @click="toggleDrawer" aria-label="Menú">
-          <i class="bi bi-list text-2xl"></i>
+      <header class="app-header">
+        <button class="app-header-menu lg:hidden" @click="toggleDrawer" aria-label="Menú">
+          <i class="bi bi-list"></i>
         </button>
-        <div class="flex-1 flex items-center gap-3">
-          <h2 class="text-sm font-semibold text-gray-700" x-text="moduloLabels[modulo] || modulo"></h2>
+        <div class="app-header-brand lg:hidden">
+          <span class="app-header-logo">A</span>
+          <span class="app-header-title" x-text="moduloLabels[modulo] || modulo"></span>
+        </div>
+        <h2 class="hidden lg:block text-sm font-semibold text-gray-700" x-text="moduloLabels[modulo] || modulo"></h2>
+        <div class="flex-1 hidden lg:flex items-center gap-3">
           <template x-if="!offline">
             <span class="status-indicator inline-flex items-center gap-1.5 text-xs font-medium" style="color:#10B981">
               <span class="w-2 h-2 rounded-full inline-block" style="background:#10B981;animation:pulse-dot 2s ease-in-out infinite"></span> En vivo
@@ -360,9 +395,17 @@
             </span>
           </template>
         </div>
-        <button class="sync-btn text-gray-400 hover:text-gray-600 text-lg" @click="syncData" x-show="!offline && pendingSync > 0" aria-label="Sincronizar">
-          <i class="bi bi-arrow-repeat" :class="{'animate-spin': syncing}"></i>
-        </button>
+        <div class="flex items-center gap-2">
+          <template x-if="!offline">
+            <span class="app-header-dot" style="background:#10B981" title="En vivo"></span>
+          </template>
+          <template x-if="offline">
+            <span class="app-header-dot" style="background:#F59E0B" title="Sin conexión"></span>
+          </template>
+          <button class="sync-btn text-gray-400 hover:text-gray-600 text-lg lg:block" @click="syncData" x-show="!offline && pendingSync > 0" aria-label="Sincronizar">
+            <i class="bi bi-arrow-repeat" :class="{'animate-spin': syncing}"></i>
+          </button>
+        </div>
       </header>
 
       <!-- MODULE CONTENT with transition -->
