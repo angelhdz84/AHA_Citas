@@ -50,7 +50,7 @@ window.mod_servicios = {
 
   async render() {
     await this.getCatIconosDB();
-    const servicios = await dbLocal.getAll('servicios');
+    const servicios = (await dbLocal.getAll('servicios')).sort((a, b) => (b.id || 0) - (a.id || 0));
     const categorias = [...new Set(servicios.map(s => s.categoria).filter(Boolean))];
     return `
       <div class="space-y-6">
@@ -61,6 +61,12 @@ window.mod_servicios = {
           </button>
         </div>
 
+        <div style="position:relative">
+          <i class="bi bi-search" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#9CA3AF;font-size:14px"></i>
+          <input type="text" id="buscar-servicio" class="w-full pl-10 pr-4 py-2.5 rounded-lg text-sm" style="background:#fff;border:1px solid #E5E7EB;color:#1F2937;outline:none" placeholder="Buscar servicio..." oninput="window.mod_servicios.buscar(this.value)">
+        </div>
+
+        <div id="servicios-items">
         ${categorias.length > 0 ? categorias.map(cat => `
           <div>
             <h3 class="text-sm font-semibold mb-3 flex items-center gap-2" style="color:#374151"><i class="bi ${this.getCatIcon(cat)}" style="color:#1a6b4c"></i> ${cat} <button class="text-xs px-2 py-1 rounded-full transition-colors" style="color:#6B7280;background:rgba(0,0,0,0.04);border:none;cursor:pointer" onclick="window.mod_servicios.editarCategoria('${cat}')" title="Editar categoría"><i class="bi bi-pencil" style="font-size:11px"></i></button></h3>
@@ -89,6 +95,7 @@ window.mod_servicios = {
   <p style="color:#4B5563;font-size:14px;font-weight:500">Define lo que ofreces</p>
   <p style="color:#9CA3AF;font-size:12px;margin-top:4px">Agrega servicios como "Corte de Cabello" o "Manicure"</p>
 </div>`}
+        </div>
       </div>
 
       <dialog id="modal-servicio" class="modal">
@@ -367,5 +374,47 @@ window.mod_servicios = {
       window.accionPendiente = null;
       this.nuevo();
     }
+  },
+
+  async buscar(query) {
+    const container = document.getElementById('servicios-items');
+    if (!container) return;
+    if (!query || query.length < 2) {
+      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'servicios' }));
+      return;
+    }
+    const servicios = (await dbLocal.getAll('servicios')).sort((a, b) => (b.id || 0) - (a.id || 0));
+    const q = query.toLowerCase();
+    const filtrados = servicios.filter(s =>
+      (s.nombre || '').toLowerCase().includes(q) ||
+      (s.categoria || '').toLowerCase().includes(q)
+    );
+    const categorias = [...new Set(filtrados.map(s => s.categoria).filter(Boolean))];
+    if (categorias.length === 0) {
+      container.innerHTML = '<div class="text-center py-8"><p style="color:#9CA3AF;font-size:14px">Sin resultados</p></div>';
+      return;
+    }
+    container.innerHTML = categorias.map(cat => `
+      <div>
+        <h3 class="text-sm font-semibold mb-3 flex items-center gap-2" style="color:#374151"><i class="bi ${this.getCatIcon(cat)}" style="color:#1a6b4c"></i> ${cat}</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          ${filtrados.filter(s => s.categoria === cat).map((s, i) => `
+            <div class="card-ds p-4 flex items-center justify-between stagger-item" style="animation-delay:${i*70}ms">
+              <div>
+                <p class="text-sm font-semibold" style="color:#1F2937">${s.nombre}</p>
+                <p class="text-xs" style="color:#4B5563">${s.duracion} min</p>
+              </div>
+              <div class="text-right">
+                <p class="text-sm font-bold" style="color:#10B981">${formatearMoneda(s.precio)}</p>
+                <div class="flex gap-1 mt-1">
+                  <button class="text-xs px-2 py-1 rounded transition-colors" style="color:#4B5563;background:#F3F4F6" onclick="window.mod_servicios.editar(${s.id})"><i class="bi bi-pencil"></i></button>
+                  <button class="text-xs px-2 py-1 rounded transition-colors" style="color:#EF4444;background:rgba(239,68,68,0.08)" onclick="window.mod_servicios.eliminar(${s.id})"><i class="bi bi-trash"></i></button>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `).join('');
   }
 };

@@ -14,18 +14,35 @@ db.version(PROJECT_CONFIG.db.version + 1).stores({
   chunks_ia: '++id, docId, idx, texto'
 });
 
+// Helper: decrypt encrypted fields on an object (read path)
+async function _descifrarObjeto(obj) {
+  if (!obj) return obj;
+  const campos = PROJECT_CONFIG.cifrado && PROJECT_CONFIG.cifrado.campos;
+  if (!campos) return obj;
+  for (const campo of campos) {
+    if (obj[campo]) obj[campo] = await descifrar(obj[campo]);
+  }
+  return obj;
+}
+
+// Helper: decrypt an array of objects
+async function _descifrarArray(arr) {
+  if (!arr || !arr.length) return arr;
+  return Promise.all(arr.map(_descifrarObjeto));
+}
+
 const dbLocal = {
   async getAll(table) {
-    return db[table].toArray();
+    return _descifrarArray(await db[table].toArray());
   },
   async get(table, id) {
-    return db[table].get(id);
+    return _descifrarObjeto(await db[table].get(id));
   },
   async where(table, field, value) {
-    return db[table].where(field).equals(value).toArray();
+    return _descifrarArray(await db[table].where(field).equals(value).toArray());
   },
   async first(table, field, value) {
-    return db[table].where(field).equals(value).first();
+    return _descifrarObjeto(await db[table].where(field).equals(value).first());
   }
 };
 

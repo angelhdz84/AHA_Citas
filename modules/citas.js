@@ -36,7 +36,11 @@ window.mod_citas = {
         </div>
 
         <div class="space-y-3" id="lista-citas">
-          ${this._renderLista(citas)}
+          <div style="position:relative">
+            <i class="bi bi-search" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#9CA3AF;font-size:14px"></i>
+            <input type="text" id="buscar-cita" class="w-full pl-10 pr-4 py-2.5 rounded-lg text-sm" style="background:#fff;border:1px solid #E5E7EB;color:#1F2937;outline:none" placeholder="Buscar por cliente, servicio o profesional..." oninput="window.mod_citas.buscar(this.value)">
+          </div>
+          <div id="citas-items">${this._renderLista(citas)}</div>
         </div>
       </div>
 
@@ -248,7 +252,7 @@ window.mod_citas = {
     // Regenerar calendario para señalar visualmente el día seleccionado
     const cal = document.getElementById('calendario-dias');
     const titulo = document.getElementById('calendario-titulo');
-    const lista = document.getElementById('lista-citas');
+    const lista = document.getElementById('citas-items');
     const citas = await dbLocal.where('citas', 'fecha', dia);
     if (cal) cal.innerHTML = await this._generarCalendario();
     if (titulo) titulo.textContent = this._tituloPeriodo();
@@ -277,7 +281,7 @@ window.mod_citas = {
     this.diaSeleccionado = hoy();
     const cal = document.getElementById('calendario-dias');
     const titulo = document.getElementById('calendario-titulo');
-    const lista = document.getElementById('lista-citas');
+    const lista = document.getElementById('citas-items');
     Promise.all([
       cal ? this._generarCalendario() : '',
       dbLocal.where('citas', 'fecha', this.diaSeleccionado)
@@ -299,7 +303,7 @@ window.mod_citas = {
     this.diaSeleccionado = d.toISOString().split('T')[0];
     const cal = document.getElementById('calendario-dias');
     const titulo = document.getElementById('calendario-titulo');
-    const lista = document.getElementById('lista-citas');
+    const lista = document.getElementById('citas-items');
     if (cal) { cal.innerHTML = await this._generarCalendario(); }
     if (titulo) { titulo.textContent = this._tituloPeriodo(); }
     if (lista) { const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado); lista.innerHTML = this._renderLista(citas); }
@@ -488,7 +492,7 @@ window.mod_citas = {
       window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
     });
     const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado);
-    const lista = document.getElementById('lista-citas');
+    const lista = document.getElementById('citas-items');
     if (lista) { lista.innerHTML = this._renderLista(citas); }
   },
 
@@ -504,7 +508,7 @@ window.mod_citas = {
       window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
     });
     const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado);
-    const lista = document.getElementById('lista-citas');
+    const lista = document.getElementById('citas-items');
     if (lista) { lista.innerHTML = this._renderLista(citas); }
   },
 
@@ -545,7 +549,25 @@ window.mod_citas = {
 
   async _refreshLista() {
     const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado);
-    const lista = document.getElementById('lista-citas');
+    const lista = document.getElementById('citas-items');
     if (lista) { lista.innerHTML = this._renderLista(citas); }
+  },
+
+  async buscar(query) {
+    const container = document.getElementById('citas-items');
+    if (!container) return;
+    if (!query || query.length < 2) {
+      const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado);
+      container.innerHTML = this._renderLista(citas);
+      return;
+    }
+    const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado);
+    const q = query.toLowerCase();
+    const filtradas = citas.filter(c =>
+      (c.clienteNombre || '').toLowerCase().includes(q) ||
+      (c.servicioNombre || '').toLowerCase().includes(q) ||
+      (c.profesionalNombre || '').toLowerCase().includes(q)
+    );
+    container.innerHTML = this._renderLista(filtradas);
   }
 };

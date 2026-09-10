@@ -3,10 +3,11 @@ window.mod_profesionales = {
   _avatarData: null,
 
   async render() {
-    const [profesionales, citas] = await Promise.all([
+    const [allProfesionales, citas] = await Promise.all([
       dbLocal.getAll('profesionales'),
       dbLocal.getAll('citas')
     ]);
+    const profesionales = allProfesionales.sort((a, b) => (b.id || 0) - (a.id || 0));
     const monthStart = new Date();
     monthStart.setDate(1);
     const ms = monthStart.toISOString().split('T')[0];
@@ -30,6 +31,12 @@ window.mod_profesionales = {
           </button>
         </div>
 
+        <div style="position:relative">
+          <i class="bi bi-search" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#9CA3AF;font-size:14px"></i>
+          <input type="text" id="buscar-profesional" class="w-full pl-10 pr-4 py-2.5 rounded-lg text-sm" style="background:#fff;border:1px solid #E5E7EB;color:#1F2937;outline:none" placeholder="Buscar profesional..." oninput="window.mod_profesionales.buscar(this.value)">
+        </div>
+
+        <div id="profesionales-items">
         ${profesionales.length === 0 ? `<div class="text-center py-12">
           <div style="width:64px;height:64px;border-radius:12px;background:rgba(139,92,246,0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
             <i class="bi bi-person-badge" style="font-size:28px;color:#8B5CF6"></i>
@@ -57,7 +64,8 @@ window.mod_profesionales = {
               </div>
             </div>`;
           }).join('')}
-        </div>`}
+          </div>`}
+        </div>
       </div>
 
       <dialog id="modal-profesional" class="modal">
@@ -191,5 +199,62 @@ window.mod_profesionales = {
       window.accionPendiente = null;
       this.nuevo();
     }
+  },
+
+  async buscar(query) {
+    const container = document.getElementById('profesionales-items');
+    if (!container) return;
+    if (!query || query.length < 2) {
+      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'profesionales' }));
+      return;
+    }
+    const [allProfesionales, citas] = await Promise.all([
+      dbLocal.getAll('profesionales'),
+      dbLocal.getAll('citas')
+    ]);
+    const profesionales = allProfesionales.sort((a, b) => (b.id || 0) - (a.id || 0));
+    const q = query.toLowerCase();
+    const filtrados = profesionales.filter(p =>
+      (p.nombre || '').toLowerCase().includes(q) ||
+      (p.especialidad || '').toLowerCase().includes(q)
+    );
+    const monthStart = new Date();
+    monthStart.setDate(1);
+    const ms = monthStart.toISOString().split('T')[0];
+    const monthEnd = new Date();
+    monthEnd.setMonth(monthEnd.getMonth() + 1);
+    monthEnd.setDate(0);
+    const me = monthEnd.toISOString().split('T')[0];
+    const citasMes = {};
+    for (const c of citas) {
+      if (c.fecha >= ms && c.fecha <= me) {
+        const k = String(c.profesionalId);
+        citasMes[k] = (citasMes[k] || 0) + 1;
+      }
+    }
+    if (filtrados.length === 0) {
+      container.innerHTML = '<div class="text-center py-8"><p style="color:#9CA3AF;font-size:14px">Sin resultados</p></div>';
+      return;
+    }
+    container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      ${filtrados.map((p, i) => {
+        const ct = citasMes[String(p.id)] || 0;
+        return `<div class="card-ds p-4 stagger-item" style="animation-delay:${i*70}ms">
+          <div class="flex items-center gap-3 mb-3">
+            ${avatarHtml(p.nombre, p.avatar, 48)}
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-semibold truncate" style="color:#1F2937">${p.nombre || 'Sin nombre'}</p>
+              <p class="text-xs" style="color:#4B5563">${p.especialidad || 'Sin especialidad'}${ct > 0 ? ' · <span style="color:#1a6b4c;font-weight:500">' + ct + ' citas este mes</span>' : ''}</p>
+            </div>
+            <span class="text-xs font-medium px-2 py-0.5 rounded-full ${p.activo ? 'badge-ok' : 'bg-gray-100 text-gray-400'}">${p.activo ? 'Activo' : 'Inactivo'}</span>
+          </div>
+          <div class="flex gap-2 pt-3" style="border-top:1px solid #F3F4F6">
+            <button class="flex-1 text-xs font-medium py-1.5 rounded-md transition-colors" style="color:#8B5CF6;background:rgba(139,92,246,0.08)" onclick="window.mod_profesionales.editar(${p.id})"><i class="bi bi-pencil"></i> Editar</button>
+            <button class="flex-1 text-xs font-medium py-1.5 rounded-md transition-colors" style="color:#EF4444;background:rgba(239,68,68,0.08)" onclick="window.mod_profesionales.eliminar(${p.id})"><i class="bi bi-trash"></i></button>
+            <button class="flex-1 text-xs font-medium py-1.5 rounded-md transition-colors" style="color:#1a6b4c;background:rgba(26,107,76,0.08)" onclick="abrirModalCitasProfesional(${p.id})"><i class="bi bi-calendar-week"></i> Citas</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
   }
 };

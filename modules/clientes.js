@@ -2,7 +2,7 @@ window.mod_clientes = {
   editandoId: null,
 
   async render() {
-    const clientes = await dbLocal.getAll('clientes');
+    const clientes = (await dbLocal.getAll('clientes')).sort((a, b) => (b.creadoEn || '').localeCompare(a.creadoEn || ''));
     return `
       <div class="space-y-6">
         <div class="flex items-center justify-between">
