@@ -2,6 +2,8 @@ window.mod_citas = {
   diaSeleccionado: hoy(),
   vista: 'semana',
   _dropdownOpen: null,
+  ordenAsc: true,
+  busquedaActual: '',
 
   async render() {
     const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado);
@@ -9,9 +11,17 @@ window.mod_citas = {
       <div class="space-y-6">
         <div class="flex items-center justify-between">
           <h2 class="text-lg font-semibold" style="color:#1F2937"><i class="bi bi-calendar-event-fill" style="color:#1a6b4c;margin-right:8px"></i> Agenda</h2>
-          <button class="btn-ds btn-ds-primary" onclick="window.mod_citas.nuevaCita()">
-            <i class="bi bi-plus-lg"></i> Nueva Cita
-          </button>
+          <div class="flex items-center gap-2 flex-wrap justify-end">
+            <button class="btn-ds btn-ds-ghost" onclick="window.mod_citas.abrirConfirmacion()" title="Leer QR o confirmar por nombre">
+              <i class="bi bi-qr-code-scan"></i> Llegadas
+            </button>
+            <button class="sort-toggle ${this.ordenAsc ? 'active' : ''}" onclick="window.mod_citas.toggleOrden()" title="Cambiar orden de hora">
+              <i class="bi ${this.ordenAsc ? 'bi-sort-up' : 'bi-sort-down'}"></i> Hora
+            </button>
+            <button class="btn-ds btn-ds-primary" onclick="window.mod_citas.nuevaCita()">
+              <i class="bi bi-plus-lg"></i> Nueva Cita
+            </button>
+          </div>
         </div>
 
         <div class="card-ds p-4">
@@ -93,6 +103,18 @@ window.mod_citas = {
                 <span id="error-cita-hora" class="field-error"></span>
               </div>
             </div>
+            <div class="flex gap-3">
+              <div class="flex-1">
+                <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-percent" style="margin-right:6px;color:#1a6b4c"></i> Propina %</label>
+                <input type="number" id="cita-propina" class="input-ds w-full" value="0" min="0" step="1">
+                <span class="text-xs" style="color:#6B7280">% sobre el monto de la cita</span>
+              </div>
+              <div class="flex-1">
+                <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-discount" style="margin-right:6px;color:#1a6b4c"></i> Descuento %</label>
+                <input type="number" id="cita-descuento" class="input-ds w-full" value="0" min="0" step="1">
+                <span class="text-xs" style="color:#6B7280">% sobre el monto de la cita</span>
+              </div>
+            </div>
           </div>
           <div class="flex items-center justify-end gap-3 mt-6 pt-4" style="border-top:1px solid #F3F4F6">
             <button class="btn-ds btn-ds-ghost" onclick="document.getElementById('modal-cita').close()">Cancelar</button>
@@ -127,6 +149,45 @@ window.mod_citas = {
             <button class="btn-ds btn-ds-ghost" onclick="document.getElementById('modal-posponer').close()">Cancelar</button>
             <button class="btn-ds btn-ds-primary" style="background:#F59E0B" onclick="window.mod_citas.guardarPosponer()"><i class="bi bi-check-lg" style="margin-right:4px"></i> Guardar</button>
           </div>
+        </div>
+        <form method="dialog" class="modal-backdrop"><button>cerrar</button></form>
+      </dialog>
+
+      <dialog id="modal-escanear" class="modal">
+        <div class="modal-box" style="border-radius:16px;padding:24px;max-width:520px">
+          <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></form>
+          <h3 class="text-lg font-semibold mb-1" style="color:#1F2937"><i class="bi bi-qr-code-scan" style="color:#1a6b4c;margin-right:8px"></i> Llegadas</h3>
+          <p class="text-xs mb-4" style="color:#9CA3AF">Escanea el QR, teclea el código de 6 caracteres o confirma por nombre.</p>
+
+          <label for="scan-input" class="block text-sm font-medium mb-1.5" style="color:#374151">
+            <i class="bi bi-upc-scan" style="margin-right:6px;color:#1a6b4c"></i> Código del QR
+          </label>
+          <input type="text" id="scan-input" class="input-ds w-full" autocomplete="off" autocapitalize="characters"
+                 placeholder="Escanea o escribe el código…" aria-describedby="scan-ayuda">
+          <p id="scan-ayuda" class="text-xs mt-1.5" style="color:#9CA3AF">El lector USB escribe aquí. Enter para confirmar. Un QR solo sirve una vez.</p>
+          <div id="scan-resultado" class="mt-3" role="status" aria-live="polite"></div>
+
+          <div class="mt-5 pt-4" style="border-top:1px solid #F3F4F6">
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="text-sm font-semibold" style="color:#374151"><i class="bi bi-people" style="margin-right:6px;color:#1a6b4c"></i>Confirmar por nombre</h4>
+              <span class="text-xs" style="color:#9CA3AF">citas de hoy sin confirmar</span>
+            </div>
+            <div id="scan-nombres" class="space-y-2"></div>
+          </div>
+
+          <div class="flex justify-end mt-5">
+            <button class="btn-ds btn-ds-ghost" onclick="document.getElementById('modal-escanear').close()">Cerrar</button>
+          </div>
+        </div>
+        <form method="dialog" class="modal-backdrop"><button>cerrar</button></form>
+      </dialog>
+
+      <dialog id="modal-qr" class="modal">
+        <div class="modal-box" style="border-radius:16px;padding:24px;max-width:420px">
+          <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></form>
+          <h3 class="text-lg font-semibold mb-1" style="color:#1F2937"><i class="bi bi-qr-code" style="color:#1a6b4c;margin-right:8px"></i> QR de la cita</h3>
+          <div id="qr-contexto" class="text-xs mb-4" style="color:#6B7280"></div>
+          <div id="qr-contenido"></div>
         </div>
         <form method="dialog" class="modal-backdrop"><button>cerrar</button></form>
       </dialog>`;
@@ -209,7 +270,7 @@ window.mod_citas = {
     return html;
   },
 
-  _renderLista(citas) {
+  _renderLista(citas, query) {
     if (citas.length === 0) return `<div class="text-center py-12">
   <i class="bi bi-calendar-plus" style="font-size:36px;color:#D1D5DB;display:block;margin-bottom:8px"></i>
   <p style="color:#4B5563;font-size:14px;font-weight:500">Sin citas para este d\u00eda</p>
@@ -218,7 +279,7 @@ window.mod_citas = {
     <i class="bi bi-plus-lg"></i> Agendar ahora
   </button>
 </div>`;
-    return citas.sort((a, b) => (a.hora || '').localeCompare(b.hora || '')).map((c, i) => `
+    return [...citas].sort((a, b) => this.ordenAsc ? (a.hora || '').localeCompare(b.hora || '') : (b.hora || '').localeCompare(a.hora || '')).map((c, i) => `
               <div class="card-ds p-4 stagger-item" style="animation-delay:${i*70}ms${c.estado !== 'pendiente' ? ';opacity:0.7' : ''}">
                 <div class="flex items-center gap-4 mb-2">
                   <div class="text-center" style="min-width:56px">
@@ -227,24 +288,55 @@ window.mod_citas = {
                   <div class="flex items-center gap-3 flex-1 min-w-0">
                     ${avatarHtml(c.clienteNombre, c.clienteAvatar, 36)}
                     <div class="min-w-0">
-                      <p class="text-sm font-semibold truncate" style="color:#1F2937">${c.clienteNombre || 'Cliente'}</p>
-                      <p class="text-xs truncate" style="color:#4B5563">${c.servicioNombre || ''}${c.profesionalNombre ? ' · ' + c.profesionalNombre : ''}</p>
+                      <p class="text-sm font-semibold truncate" style="color:#1F2937">${resaltarCoincidencia(c.clienteNombre, query) || 'Cliente'}</p>
+                      <p class="text-xs truncate" style="color:#4B5563">${resaltarCoincidencia(c.servicioNombre, query) || ''}${c.profesionalNombre ? ' · ' + resaltarCoincidencia(c.profesionalNombre, query) : ''}</p>
                     </div>
                   </div>
-                  <span class="text-xs font-medium px-2.5 py-1 rounded-full ${c.estado === 'completada' ? 'badge-ok' : c.estado === 'cancelada' ? 'badge-err' : 'badge-warn'}">${c.estado || 'pendiente'}</span>
+                  <span class="text-xs font-medium px-2.5 py-1 rounded-full ${this._badgeEstado(c.estado)}">${this._etiquetaEstado(c.estado)}</span>
                 </div>
                 ${this._renderAcciones(c)}
               </div>
             `).join('');
   },
 
+  _etiquetaEstado(estado) {
+    const mapa = {
+      pendiente: 'Por confirmar', confirmada: 'Confirmada', completada: 'Completada',
+      cancelada: 'Cancelada', no_asistio: 'No asistió'
+    };
+    return mapa[estado] || 'Pendiente';
+  },
+
+  _badgeEstado(estado) {
+    if (estado === 'completada') return 'badge-ok';
+    if (estado === 'cancelada' || estado === 'no_asistio') return 'badge-err';
+    if (estado === 'confirmada') return 'badge-info';
+    return 'badge-warn';
+  },
+
   _renderAcciones(c) {
-    if (c.estado !== 'pendiente') return '';
-    return `<div class="flex items-center gap-2 pt-2.5" style="border-top:1px solid #F3F4F6">
-      <button class="btn-action-primary" onclick="window.mod_citas.completar(${c.id})"><i class="bi bi-check-lg"></i> Completar</button>
-      <button class="btn-action-icon btn-posponer" data-tip="Reprogramar" onclick="window.mod_citas.posponer(${c.id})"><i class="bi bi-calendar-plus"></i></button>
-      <button class="btn-action-icon btn-cancelar-icon" data-tip="Cancelar" onclick="window.mod_citas.cancelar(${c.id})"><i class="bi bi-x-lg"></i></button>
-    </div>`;
+    const puedeQR = c.estado === 'pendiente' || c.estado === 'confirmada';
+    const puedePagar = c.estado === 'completada';
+    const puedeReembolsar = c.estado === 'completada';
+    const botones = [];
+    if (c.estado === 'pendiente') {
+      botones.push(`<button class="btn-action-primary" onclick="window.mod_citas.confirmarManual(${c.id})"><i class="bi bi-check2-circle"></i> Confirmar</button>`);
+    } else if (c.estado === 'confirmada') {
+      botones.push(`<button class="btn-action-primary" onclick="window.mod_citas.completar(${c.id})"><i class="bi bi-check-lg"></i> Completar</button>`);
+    }
+    // Botón QR (solo si estado permite QR)
+    if (puedeQR) {
+      botones.push(`<button class="btn-action-icon" data-tip="QR" onclick="window.mod_citas.abrirQR(${c.id})"><i class="bi bi-qr-code"></i></button>`);
+    }
+    // Acciones para cita completada: reembolsar y ver detalles de pago
+    if (puedePagar) {
+      botones.push(`<button class="btn-action-icon btn-reembolsar" data-tip="Reembolsar" onclick="window.mod_citas.reembolsar(${c.id})"><i class="bi bi-arrow-undo"></i> Reembolsar</button>`);
+    }
+    if (c.estado === 'pendiente') {
+      botones.push(`<button class="btn-action-icon btn-posponer" data-tip="Reprogramar" onclick="window.mod_citas.posponer(${c.id})"><i class="bi bi-calendar-plus"></i></button>`);
+      botones.push(`<button class="btn-action-icon btn-cancelar-icon" data-tip="Cancelar" onclick="window.mod_citas.cancelar(${c.id})"><i class="bi bi-x-lg"></i></button>`);
+    }
+    return `<div class="flex items-center gap-2 pt-2.5" style="border-top:1px solid #F3F4F6">${botones.join('')}</div>`;
   },
 
   async seleccionarDia(dia) {
@@ -257,7 +349,7 @@ window.mod_citas = {
     if (cal) cal.innerHTML = await this._generarCalendario();
     if (titulo) titulo.textContent = this._tituloPeriodo();
     if (lista) { lista.innerHTML = this._renderLista(citas); return; }
-    window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
+    document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
   },
 
   async cambiarVista(v) {
@@ -411,6 +503,13 @@ window.mod_citas = {
       const servicio = await dbLocal.get('servicios', servicioId);
       const profesionalId = parseInt(document.getElementById('cita-profesional')?.value);
       const profesional = profesionalId ? await dbLocal.get('profesionales', profesionalId) : null;
+      const montoBase = (servicio?.precio || 0) * 100; // precio en centavos
+      const propinaPct = parseInt(document.getElementById('cita-propina')?.value) || 0;
+      const descuentoPct = parseInt(document.getElementById('cita-descuento')?.value) || 0;
+      const propinaCentavos = Math.round(montoBase * propinaPct / 100);
+      const descuentoCentavos = Math.round(montoBase * descuentoPct / 100);
+      const montoTotalCentavos = montoBase + propinaCentavos - descuentoCentavos;
+
       const cita = {
         clienteId,
         clienteNombre: cliente?.nombre || '',
@@ -422,14 +521,31 @@ window.mod_citas = {
         fecha,
         hora,
         duracion: servicio?.duracion || 60,
-        monto: servicio?.precio || 0,
+        montoCentavos: montoTotalCentavos,
+        descuentoCentavos: descuentoCentavos,
         estado: 'pendiente',
         creadoEn: new Date().toISOString()
       };
       await db.citas.put(cita);
+
+      // Registrar pago al agendar (anticipo) si el monto total > 0
+      if (montoTotalCentavos > 0) {
+        await db.pagos.put({
+          citaId: cita.id,
+          tipo: 'anticipo',
+          montoCentavos: montoTotalCentavos,
+          propinaCentavos: propinaCentavos,
+          metodo: 'efectivo',
+          empleadoId: window.AHA_SESION?.id || null,
+          empleadoNombre: window.AHA_SESION?.nombre || '',
+          fechaOperativa: fecha,
+          creadoEn: Date.now(),
+          nota: 'Anticipo al agendar cita'
+        });
+      }
       document.getElementById('modal-cita')?.close();
       mostrarToast('bi-check-circle', 'Cita agendada', `${cliente?.nombre} - ${hora}`, 'alert-success');
-      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
+      document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
     } finally { cargarBtn('btn-guardar-cita', false); }
   },
 
@@ -473,23 +589,54 @@ window.mod_citas = {
     const cita = await dbLocal.get('citas', id);
     if (!cita) return;
     const estadoAnterior = cita.estado;
+    const montoTotal = Number(cita.montoCentavos || 0);
+    const propinaDeLaCita = Number(cita.descuentoCentavos || 0); // lo que ya venía de descuento
+
+    // Crear registro de pago (ingreso neto): tipo 'pago', monto total incluye propina menos descuento
+    await db.pagos.put({
+      citaId: cita.id,
+      tipo: 'pago',
+      montoCentavos: montoTotal,
+      propinaCentavos: 0, // la propina ya quedó incluida en montoCentavos al guardar
+      metodo: 'efectivo', // se puede mejorar para preguntar al usuario
+      empleadoId: window.AHA_SESION?.id || null,
+      empleadoNombre: window.AHA_SESION?.nombre || '',
+      fechaOperativa: cita.fecha || hoy(),
+      creadoEn: Date.now(),
+      nota: 'Cita completada'
+    });
+
     cita.estado = 'completada';
     await db.citas.put(cita);
     const cliente = await dbLocal.get('clientes', cita.clienteId);
     if (cliente) {
       cliente.totalVisitas = (cliente.totalVisitas || 0) + 1;
-      cliente.totalGastado = (cliente.totalGastado || 0) + (cita.monto || 0);
       await db.clientes.put(cliente);
     }
+    // El dinero sale de pagos (Fase 4-5): completar no registra ingreso como tal,
+    // el ingreso ya salió al crear el pago arriba. El toast deshacer revierte el pago.
     mostrarToastDeshacer('bi-check-circle-fill', 'Cita completada', `${cita.clienteNombre || ''} - ${cita.hora || ''}`, 'alert-success', 5000, async () => {
       cita.estado = estadoAnterior || 'pendiente';
       await db.citas.put(cita);
+      // Rever el pago creado
+      await db.pagos.put({
+        citaId: cita.id,
+        tipo: 'pago',
+        montoCentavos: 0,
+        propinaCentavos: 0,
+        metodo: 'efectivo',
+        empleadoId: window.AHA_SESION?.id || null,
+        empleadoNombre: window.AHA_SESION?.nombre || '',
+        fechaOperativa: cita.fecha || hoy(),
+        anuladoEn: Date.now(),
+        anuladoPor: window.AHA_SESION?.nombre || '',
+        nota: 'Anulado por deshacer cita completada'
+      });
       if (cliente) {
         cliente.totalVisitas = Math.max(0, (cliente.totalVisitas || 0) - 1);
-        cliente.totalGastado = Math.max(0, (cliente.totalGastado || 0) - (cita.monto || 0));
         await db.clientes.put(cliente);
       }
-      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
+      document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
     });
     const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado);
     const lista = document.getElementById('citas-items');
@@ -505,7 +652,7 @@ window.mod_citas = {
     mostrarToastDeshacer('bi-x-circle-fill', 'Cita cancelada', `${cita.clienteNombre || ''} - ${cita.hora || ''}`, 'alert-error', 5000, async () => {
       cita.estado = estadoAnterior || 'pendiente';
       await db.citas.put(cita);
-      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
+      document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
     });
     const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado);
     const lista = document.getElementById('citas-items');
@@ -542,9 +689,35 @@ window.mod_citas = {
       cita.fecha = fechaOrig;
       cita.hora = horaOrig;
       await db.citas.put(cita);
-      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
+      document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
     });
     this._refreshLista();
+  },
+
+  async reembolsar(id) {
+    const cita = await dbLocal.get('citas', id);
+    if (!cita) return;
+    if (confirm(`¿Confirmar reembolso de ${formatearMoneda(Number(cita.montoCentavos) / 100)} a ${cita.clienteNombre || 'cliente'}?`)) {
+      await db.pagos.put({
+        citaId: cita.id,
+        tipo: 'reembolso',
+        montoCentavos: Number(cita.montoCentavos || 0),
+        propinaCentavos: 0,
+        metodo: 'efectivo',
+        empleadoId: window.AHA_SESION?.id || null,
+        empleadoNombre: window.AHA_SESION?.nombre || '',
+        fechaOperativa: hoy(),
+        creadoEn: Date.now(),
+        nota: `Reembolso solicitado por ${this._empleado()}`
+      });
+      // Actualizar estado de la cita a 'pendiente' o 'reembolsado'
+      cita.estado = 'pendiente';
+      await db.citas.put(cita);
+      mostrarToast('bi-arrow-undo', 'Reembolsado', `${cita.clienteNombre || ''} - ${cita.hora || ''}`, 'alert-success');
+      const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado);
+      const lista = document.getElementById('citas-items');
+      if (lista) { lista.innerHTML = this._renderLista(citas); }
+    }
   },
 
   async _refreshLista() {
@@ -554,6 +727,7 @@ window.mod_citas = {
   },
 
   async buscar(query) {
+    this.busquedaActual = query;
     const container = document.getElementById('citas-items');
     if (!container) return;
     if (!query || query.length < 2) {
@@ -568,6 +742,350 @@ window.mod_citas = {
       (c.servicioNombre || '').toLowerCase().includes(q) ||
       (c.profesionalNombre || '').toLowerCase().includes(q)
     );
-    container.innerHTML = this._renderLista(filtradas);
+    container.innerHTML = this._renderLista(filtradas, query);
+  },
+
+  toggleOrden() {
+    this.ordenAsc = !this.ordenAsc;
+    const btn = document.querySelector('button.sort-toggle');
+    if (btn) {
+      btn.className = 'sort-toggle' + (this.ordenAsc ? ' active' : '');
+      btn.innerHTML = `<i class="bi ${this.ordenAsc ? 'bi-sort-up' : 'bi-sort-down'}"></i> Hora`;
+    }
+    if (this.busquedaActual && this.busquedaActual.length >= 2) {
+      this.buscar(this.busquedaActual);
+    } else {
+      this._refreshLista();
+    }
+  },
+
+  /* ============================================================
+   * Llegadas: QR de un solo uso + confirmación manual por nombre
+   * ============================================================ */
+  _qrCitaId: null,
+  _qrDataUrl: null,
+
+  _empleado() {
+    return (window.AHA_SESION && window.AHA_SESION.nombre) || 'Mostrador';
+  },
+
+  _esc(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  },
+
+  _fechaHoraMs(ms) {
+    if (!ms) return '—';
+    return new Date(Number(ms)).toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).replace(/\.$/, '');
+  },
+
+  async abrirConfirmacion() {
+    const modal = document.getElementById('modal-escanear');
+    if (!modal) return;
+    await this._pintarLlegadas();
+    const res = document.getElementById('scan-resultado');
+    if (res) res.innerHTML = '';
+    const input = document.getElementById('scan-input');
+    if (input) {
+      input.value = '';
+      if (!this._scanInit) {
+        this._scanInit = true;
+        input.addEventListener('keydown', (e) => {
+          if (e.key !== 'Enter') return;
+          e.preventDefault();
+          const valor = input.value;
+          input.value = '';
+          this.procesarEscaneo(valor);
+        });
+      }
+    }
+    modal.showModal();
+    setTimeout(() => { this._enfocarScan(); }, 80);
+  },
+
+  _enfocarScan() {
+    const input = document.getElementById('scan-input');
+    const modal = document.getElementById('modal-escanear');
+    if (!input || !modal || !modal.open) return;
+    try { input.focus(); input.select(); } catch (e) {}
+  },
+
+  async _pintarLlegadas() {
+    const cont = document.getElementById('scan-nombres');
+    if (!cont) return;
+    const citas = (await dbLocal.where('citas', 'fecha', hoy()))
+      .filter((c) => c.estado === 'pendiente' || !c.estado)
+      .sort((a, b) => (a.hora || '').localeCompare(b.hora || ''));
+    if (!citas.length) {
+      cont.innerHTML = '<p class="text-xs" style="color:#6B7280">No hay citas pendientes por confirmar hoy.</p>';
+      return;
+    }
+    cont.innerHTML = citas.map((c) => `
+      <div class="card-ds p-3 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-sm font-medium truncate" style="color:#1F2937">${this._esc(c.hora)} · ${this._esc(c.clienteNombre || 'Cliente')}</p>
+          <p class="text-xs truncate" style="color:#6B7280">${this._esc(c.servicioNombre || '')}</p>
+        </div>
+        <button class="btn-ds btn-ds-primary btn-ds-sm" onclick="window.mod_citas.confirmarManual(${c.id})">
+          <i class="bi bi-check2-circle"></i> Confirmar
+        </button>
+      </div>`).join('');
+  },
+
+  _mostrarResultadoLlegada(r) {
+    const caja = document.getElementById('scan-resultado');
+    if (!caja) return;
+    const cita = r.cita;
+    let icono = 'bi-check-circle-fill';
+    let color = '#059669';
+    let titulo = 'Cita confirmada';
+    let detalle = '';
+    if (r.ok) {
+      detalle = `${cita.clienteNombre || 'Cliente'} · ${cita.hora || ''} · ${cita.servicioNombre || ''}`;
+    } else {
+      icono = 'bi-exclamation-triangle-fill';
+      color = '#B45309';
+      if (r.motivo === 'vacio') { titulo = 'Sin código'; detalle = 'Escanea o escribe el código de la cita.'; }
+      else if (r.motivo === 'no_existe') { titulo = 'QR no reconocido'; detalle = 'Ninguna cita tiene ese código. Revisa o confirma por nombre.'; }
+      else if (r.motivo === 'usado') {
+        titulo = 'QR ya utilizado';
+        detalle = `${cita.clienteNombre || 'Cliente'} · usado ${this._fechaHoraMs(cita.qrUsadoEn)}${cita.qrUsadoPor ? ' por ' + cita.qrUsadoPor : ''}. Un QR solo sirve una vez.`;
+      }
+      else if (r.motivo === 'expirado') {
+        titulo = 'QR vencido';
+        detalle = `${cita.clienteNombre || 'Cliente'} · venció ${this._fechaHoraMs(cita.qrExpira)}. Reenvía el QR desde la agenda o confirma por nombre.`;
+      }
+      else if (r.motivo === 'sin_qr') { titulo = 'Cita sin QR emitido'; detalle = 'Genera el QR desde la cita o confirma por nombre.'; }
+      else { titulo = 'No se pudo confirmar'; detalle = ''; }
+    }
+    caja.innerHTML = `
+      <div class="flex items-start gap-3 p-3 rounded-xl" style="background:${r.ok ? '#ECFDF5' : '#FFFBEB'};border:1px solid ${r.ok ? '#A7F3D0' : '#FDE68A'}">
+        <i class="bi ${icono}" style="color:${color};font-size:18px;margin-top:1px"></i>
+        <div class="min-w-0">
+          <p class="text-sm font-semibold" style="color:#1F2937">${this._esc(titulo)}</p>
+          <p class="text-xs mt-0.5" style="color:#4B5563">${this._esc(detalle)}</p>
+        </div>
+      </div>`;
+  },
+
+  async procesarEscaneo(entrada) {
+    const r = await window.AHA_QR.consumir(entrada, this._empleado());
+    this._mostrarResultadoLlegada(r);
+    this._enfocarScan();
+    if (!r.ok) return;
+    await this._pintarLlegadas();
+    if (r.cita && r.cita.fecha === this.diaSeleccionado) await this._refreshLista();
+    this._enfocarScan();
+  },
+
+  async confirmarManual(id) {
+    const r = await window.AHA_QR.confirmarManual(id, this._empleado());
+    if (!r.ok) {
+      mostrarToast('bi-exclamation-triangle', 'No se pudo confirmar', 'La cita ya no está pendiente', 'alert-warning');
+      return;
+    }
+    mostrarToast('bi-check2-circle', 'Cita confirmada', `${r.cita.clienteNombre || ''} · ${r.cita.hora || ''}`, 'alert-success');
+    const modalScan = document.getElementById('modal-escanear');
+    if (modalScan && modalScan.open) {
+      this._mostrarResultadoLlegada({ ok: true, cita: r.cita });
+      await this._pintarLlegadas();
+      if (r.cita.fecha === this.diaSeleccionado) await this._refreshLista();
+      this._enfocarScan();
+    } else if (r.cita.fecha === this.diaSeleccionado) {
+      await this._refreshLista();
+    } else {
+      document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
+    }
+  },
+
+  /* ============================================================
+   * Modal de QR: imagen, código corto, compartir, imprimir, expirar
+   * ============================================================ */
+  async abrirQR(id) {
+    let cita = await dbLocal.get('citas', id);
+    if (!cita) return;
+    const ahora = Date.now();
+    const puedeEmitir = cita.estado === 'pendiente' || cita.estado === 'confirmada';
+    const vigente = cita.qrToken && !cita.qrUsadoEn && Number(cita.qrExpira || 0) > ahora;
+
+    // Si no hay QR vigente (nuevo, vencido o ya consumido) se emite uno nuevo
+    if (puedeEmitir && !vigente) {
+      await window.AHA_QR.emitir(id);
+      cita = await dbLocal.get('citas', id);
+    }
+
+    this._qrCitaId = id;
+    const modal = document.getElementById('modal-qr');
+    if (!modal) return;
+    this._pintarQR(cita);
+    modal.showModal();
+  },
+
+  _pintarQR(cita) {
+    const ctx = document.getElementById('qr-contexto');
+    const cont = document.getElementById('qr-contenido');
+    if (!cont) return;
+
+    if (ctx) {
+      ctx.innerHTML = `<i class="bi bi-person" style="margin-right:4px"></i>${this._esc(cita.clienteNombre || 'Cliente')} · ${this._esc(cita.hora || '')} · ${this._esc(cita.servicioNombre || '')}`;
+    }
+
+    const ahora = Date.now();
+    const tieneQR = !!cita.qrToken;
+    const usado = !!cita.qrUsadoEn;
+    const expirado = tieneQR && !usado && Number(cita.qrExpira || 0) <= ahora;
+    const vigente = tieneQR && !usado && !expirado;
+    const puedeEmitir = cita.estado === 'pendiente' || cita.estado === 'confirmada';
+
+    const estadoHtml = usado
+      ? `<div class="p-3 rounded-xl mb-4 text-xs" style="background:#F3F4F6;color:#4B5563">
+           <i class="bi bi-check2-all" style="color:#059669;margin-right:6px"></i>
+           QR usado ${this._esc(this._fechaHoraMs(cita.qrUsadoEn))}${cita.qrUsadoPor ? ' por ' + this._esc(cita.qrUsadoPor) : ''}. Ya no sirve para confirmar.
+         </div>`
+      : expirado
+        ? `<div class="p-3 rounded-xl mb-4 text-xs" style="background:#FFFBEB;border:1px solid #FDE68A;color:#92400E">
+             <i class="bi bi-clock-history" style="margin-right:6px"></i>
+             El QR venció ${this._esc(this._fechaHoraMs(cita.qrExpira))}. Reemítelo para enviarlo de nuevo.
+           </div>`
+        : !tieneQR
+          ? `<div class="p-3 rounded-xl mb-4 text-xs" style="background:#F3F4F6;color:#4B5563">
+               <i class="bi bi-qr-code" style="margin-right:6px"></i>
+               Sin QR vigente. Emite uno para compartir la cita.
+             </div>`
+          : '';
+
+    let cuerpo = '';
+    if (vigente) {
+      const dataUrl = window.AHA_QR.imagen(window.AHA_QR.contenido(cita.qrToken), 512);
+      this._qrDataUrl = dataUrl;
+      const expLocal = this._aInputLocal(cita.qrExpira);
+      cuerpo = `
+        <div class="text-center">
+          <img src="${dataUrl}" alt="Código QR de la cita de ${this._esc(cita.clienteNombre || 'cliente')}"
+               style="width:220px;height:220px;background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:8px;display:block;margin:0 auto">
+          <p class="text-xs mt-3" style="color:#6B7280">Código para dictar o teclear</p>
+          <p class="font-bold" style="font-size:26px;letter-spacing:4px;color:#1F2937;font-variant-numeric:tabular-nums">${this._esc(cita.qrCodigo || '')}</p>
+          <p class="text-xs mt-1" style="color:#6B7280">
+            <i class="bi bi-clock" style="margin-right:4px"></i>Vence ${this._esc(this._fechaHoraMs(cita.qrExpira))}
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 mt-4">
+          <button class="btn-ds btn-ds-primary justify-center" onclick="window.mod_citas.compartirQR()">
+            <i class="bi bi-share"></i> Compartir
+          </button>
+          <button class="btn-ds btn-ds-ghost justify-center" onclick="window.mod_citas.copiarQR()">
+            <i class="bi bi-clipboard"></i> Copiar imagen
+          </button>
+          <button class="btn-ds btn-ds-ghost justify-center" onclick="window.mod_citas.imprimirQR()">
+            <i class="bi bi-printer"></i> Imprimir ticket
+          </button>
+          <button class="btn-ds btn-ds-ghost justify-center" onclick="window.mod_citas.reemitirQR()">
+            <i class="bi bi-arrow-repeat"></i> Reemitir
+          </button>
+        </div>
+
+        <div class="mt-4 pt-4" style="border-top:1px solid #F3F4F6">
+          <label for="qr-expira-input" class="block text-xs font-medium mb-1.5" style="color:#374151">
+            <i class="bi bi-calendar-event" style="margin-right:4px;color:#1a6b4c"></i> Vence en (fecha y hora)
+          </label>
+          <div class="flex gap-2">
+            <input type="datetime-local" id="qr-expira-input" class="input-ds flex-1" value="${expLocal}" min="${expLocal}">
+            <button class="btn-ds btn-ds-ghost" onclick="window.mod_citas.aplicarExpiracionQR()">Aplicar</button>
+          </div>
+          <button class="text-xs mt-2" style="color:#B91C1C;background:none;border:none;padding:0;cursor:pointer;font-family:inherit" onclick="window.mod_citas.expirarQR()">
+            <i class="bi bi-slash-circle" style="margin-right:4px"></i>Expirar ahora
+          </button>
+        </div>`;
+    } else {
+      const acciones = [];
+      if (puedeEmitir) {
+        acciones.push(`<button class="btn-ds btn-ds-primary justify-center" onclick="window.mod_citas.reemitirQR()"><i class="bi bi-qr-code"></i> ${tieneQR ? 'Emitir nuevo QR' : 'Emitir QR'}</button>`);
+      }
+      acciones.push(`<button class="btn-ds btn-ds-ghost justify-center" onclick="window.mod_citas.imprimirQR()"><i class="bi bi-printer"></i> Imprimir comprobante</button>`);
+      cuerpo = `<div class="grid grid-cols-1 gap-2 mt-4">${acciones.join('')}</div>`;
+    }
+
+    cont.innerHTML = estadoHtml + cuerpo;
+  },
+
+  /* datetime-local espera 'YYYY-MM-DDTHH:MM' en hora local */
+  _aInputLocal(ms) {
+    const d = new Date(Number(ms) || Date.now());
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  },
+
+  async _recargarCitaQR() {
+    if (!this._qrCitaId) return null;
+    return dbLocal.get('citas', this._qrCitaId);
+  },
+
+  async _refrescarTrasQR(cita) {
+    this._pintarQR(cita);
+    if (cita && cita.fecha === this.diaSeleccionado) await this._refreshLista();
+  },
+
+  async compartirQR() {
+    const cita = await this._recargarCitaQR();
+    if (!cita || !cita.qrToken) return;
+    try {
+      const ok = await window.AHA_QR.compartirImagen(cita);
+      if (ok) mostrarToast('bi-share', 'QR listo para compartir', cita.qrCodigo || '', 'alert-success');
+      else mostrarToast('bi-exclamation-triangle', 'Compartir no disponible', 'Usa Copiar imagen', 'alert-warning');
+    } catch (e) {
+      mostrarToast('bi-exclamation-triangle', 'No se pudo compartir', '', 'alert-error');
+    }
+  },
+
+  async copiarQR() {
+    const cita = await this._recargarCitaQR();
+    if (!cita || !cita.qrToken) return;
+    try {
+      const que = await window.AHA_QR.copiarAlPortapapeles(cita);
+      if (que === 'imagen') mostrarToast('bi-clipboard-check', 'Imagen copiada', 'Pégala en WhatsApp u otra app', 'alert-success');
+      else if (que === 'texto') mostrarToast('bi-clipboard-check', 'Código copiado', window.AHA_QR.contenido(cita.qrToken), 'alert-success');
+      else mostrarToast('bi-exclamation-triangle', 'Portapapeles no disponible', '', 'alert-warning');
+    } catch (e) {
+      mostrarToast('bi-exclamation-triangle', 'No se pudo copiar', '', 'alert-error');
+    }
+  },
+
+  async imprimirQR() {
+    const cita = await this._recargarCitaQR();
+    if (!cita) return;
+    try {
+      await window.AHA_TICKET.imprimirCita(cita);
+    } catch (e) {
+      mostrarToast('bi-exclamation-triangle', 'No se pudo imprimir', e.message || '', 'alert-error');
+    }
+  },
+
+  async reemitirQR() {
+    if (!this._qrCitaId) return;
+    await window.AHA_QR.emitir(this._qrCitaId);
+    const cita = await this._recargarCitaQR();
+    await this._refrescarTrasQR(cita);
+    mostrarToast('bi-arrow-repeat', 'QR emitido', 'El código anterior queda inválido', 'alert-success');
+  },
+
+  async expirarQR() {
+    if (!this._qrCitaId) return;
+    await window.AHA_QR.cambiarExpiracion(this._qrCitaId, Date.now());
+    const cita = await this._recargarCitaQR();
+    await this._refrescarTrasQR(cita);
+    mostrarToast('bi-slash-circle', 'QR expirado', '', 'alert-warning');
+  },
+
+  async aplicarExpiracionQR() {
+    const input = document.getElementById('qr-expira-input');
+    if (!input || !input.value) return;
+    const ms = new Date(input.value).getTime();
+    if (isNaN(ms)) { mostrarToast('bi-exclamation-triangle', 'Fecha inválida', '', 'alert-warning'); return; }
+    await window.AHA_QR.cambiarExpiracion(this._qrCitaId, ms);
+    const cita = await this._recargarCitaQR();
+    await this._refrescarTrasQR(cita);
+    mostrarToast('bi-clock-history', 'Vencimiento actualizado', this._fechaHoraMs(ms), 'alert-success');
   }
 };
+

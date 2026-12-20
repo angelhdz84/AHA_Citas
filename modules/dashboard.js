@@ -1,152 +1,544 @@
+/* ============================================================
+ * AHA Citas — Dashboard
+ * ------------------------------------------------------------
+ * Centro de control del flujo: cita → QR → cobro → caja.
+ * Ya no depende de la IA: todos los números salen de SQLite.
+ *
+ * Regla de dinero: lo cobrado son PAGOS, no citas completadas.
+ * ============================================================ */
 window.mod_dashboard = {
-  _profColors: ['#1a6b4c','#7C3AED','#D97706','#0284C7','#DC2626','#0891B2','#16A34A','#E11D48','#0D9488','#6D28D9'],
-  _viewCitas: [],
-  _viewProfesionales: [],
-  _viewShowAll: false,
-  _viewMode: 'week',
+  _profColors: ['#1a6b4c', '#7C3AED', '#D97706', '#0284C7', '#DC2626', '#0891B2', '#16A34A', '#E11D48', '#0D9488', '#6D28D9'],
+  _citasDia: [],
+  _profesionales: [],
+  _verTodosProf: false,
+  _vistaMini: 'week',
 
   async render() {
-    const citasHoy = await dbLocal.where('citas', 'fecha', hoy());
+    const hoy = await window.AHA_PERIODO.hoy();
     return `
-      <div class="space-y-6">
-        <div class="mb-2">
-          <h2 class="text-lg font-semibold" style="color:#1F2937"><i class="bi bi-speedometer2" style="color:#1a6b4c;margin-right:8px"></i> Dashboard</h2>
-          <button class="btn-ds btn-ds-primary w-full mt-3" onclick="window.accionPendiente='nuevaCita'; navegarA('citas')"><i class="bi bi-plus-circle"></i> Nueva Cita</button>
-          <div class="grid grid-cols-3 gap-2 mt-2">
-            <button class="qa-card qa-card-purple" onclick="window.accionPendiente='nuevoCliente'; navegarA('clientes')"><i class="bi bi-person-plus"></i><span>Cliente</span></button>
-            <button class="qa-card qa-card-amber" onclick="window.accionPendiente='nuevoServicio'; navegarA('servicios')"><i class="bi bi-tags"></i><span>Servicio</span></button>
-            <button class="qa-card qa-card-blue" onclick="window.accionPendiente='nuevoProfesional'; navegarA('profesionales')"><i class="bi bi-person-badge"></i><span>Profesional</span></button>
+      <div class="space-y-5">
+        <header class="mb-1">
+          <div class="flex items-start justify-between gap-3 flex-wrap">
+            <div class="min-w-0">
+              <h2 class="text-lg font-semibold" style="color:#1F2937">
+                <i class="bi bi-speedometer2" style="color:#1a6b4c;margin-right:8px"></i> Dashboard
+              </h2>
+              <p class="text-xs mt-1" style="color:#6B7280" id="dash-dia">Día operativo ${hoy}</p>
+            </div>
+            <div class="flex gap-2">
+              <button class="btn-ds btn-ds-ghost btn-ds-sm" onclick="navegarA('citas')">
+                <i class="bi bi-calendar3"></i> Agenda
+              </button>
+              <button class="btn-ds btn-ds-primary btn-ds-sm" onclick="window.accionPendiente='nuevaCita'; navegarA('citas')">
+                <i class="bi bi-plus-circle"></i> Nueva cita
+              </button>
+            </div>
           </div>
-        </div>
+        </header>
 
-        <div class="card-ds kpi-hero p-4 flex items-center justify-between">
-          <div>
-            <span class="kpi-label">Citas Hoy</span>
-            <span class="kpi-value block" style="color:var(--p);font-size:32px;line-height:1.1">${citasHoy.length}</span>
+        <!-- Cobrado hoy: la métrica que importa -->
+        <section class="card-ds kpi-hero p-4 flex items-center justify-between">
+          <div class="min-w-0">
+            <span class="kpi-label">Cobrado hoy</span>
+            <span class="kpi-value block" id="kpi-cobrado"
+                  style="color:var(--p);font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums">…</span>
+            <span class="text-xs mt-1 block" id="kpi-cobrado-sub" style="color:#6B7280">Calculando…</span>
           </div>
-          <div class="kpi-hero-icon"><i class="bi bi-calendar-check"></i></div>
-        </div>
-        <div class="grid grid-cols-3 gap-3">
-          <div class="card-ds kpi-mini p-3 text-center">
-            <i class="bi bi-people block mb-1" style="font-size:18px;color:#7C3AED"></i>
-            <span class="kpi-mini-value block" style="color:#7C3AED" id="kpi-clientes">...</span>
-            <span class="kpi-mini-label">Clientes</span>
-          </div>
-          <div class="card-ds kpi-mini p-3 text-center">
-            <i class="bi bi-cash-stack block mb-1" style="font-size:18px;color:#059669"></i>
-            <span class="kpi-mini-value block" style="color:#059669" id="kpi-ingresos">...</span>
-            <span class="kpi-mini-label">Ingresos</span>
-          </div>
-          <div class="card-ds kpi-mini p-3 text-center">
-            <i class="bi bi-graph-up block mb-1" style="font-size:18px;color:#D97706"></i>
-            <span class="kpi-mini-value block" style="color:#D97706" id="kpi-ocupacion">...</span>
-            <span class="kpi-mini-label">Ocupación</span>
-          </div>
-        </div>
+          <div class="kpi-hero-icon"><i class="bi bi-cash-coin"></i></div>
+        </section>
 
-        <div class="card-ds p-5">
-          <div class="flex items-center justify-between mb-3">
-            <div class="flex items-center gap-3 min-w-0">
-              <h3 class="text-sm font-semibold text-gray-700 flex items-center gap-2 shrink-0">
-                <i class="bi bi-calendar-week" style="color:#1a6b4c;font-size:16px"></i>
-                <span id="mini-cal-title">Calendario Semanal</span>
+        <section class="grid grid-cols-3 gap-3">
+          <div class="card-ds kpi-mini p-3 text-center">
+            <i class="bi bi-hourglass-split block mb-1" style="font-size:18px;color:#D97706"></i>
+            <span class="kpi-mini-value block" id="kpi-porcobrar" style="color:#D97706;font-variant-numeric:tabular-nums">…</span>
+            <span class="kpi-mini-label">Por cobrar</span>
+          </div>
+          <div class="card-ds kpi-mini p-3 text-center">
+            <i class="bi bi-calendar-check block mb-1" style="font-size:18px;color:#0284C7"></i>
+            <span class="kpi-mini-value block" id="kpi-citas" style="color:#0284C7;font-variant-numeric:tabular-nums">…</span>
+            <span class="kpi-mini-label">Citas hoy</span>
+          </div>
+          <div class="card-ds kpi-mini p-3 text-center">
+            <i class="bi bi-receipt block mb-1" style="font-size:18px;color:#7C3AED"></i>
+            <span class="kpi-mini-value block" id="kpi-ticket" style="color:#7C3AED;font-variant-numeric:tabular-nums">…</span>
+            <span class="kpi-mini-label">Ticket prom.</span>
+          </div>
+        </section>
+
+        <!-- Alertas accionables: solo aparecen si hay algo que hacer -->
+        <section id="dash-alertas" class="card-ds p-4" style="display:none"></section>
+
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+          <!-- Cola del día -->
+          <section class="card-ds p-4 lg:col-span-3">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-semibold" style="color:#374151">
+                <i class="bi bi-list-check" style="color:#1a6b4c;margin-right:6px"></i> Cola del día
               </h3>
-              <div class="flex gap-1 shrink-0" style="background:#F3F4F6;border-radius:8px;padding:2px">
-                <button class="px-2 py-1 text-xs font-medium rounded-md transition-all" id="tab-vista-semana" style="background:#fff;color:#1a6b4c;font-weight:600;border:none;font-family:inherit;cursor:pointer" onclick="window.mod_dashboard._cambiarVista('week')">Sem</button>
-                <button class="px-2 py-1 text-xs font-medium rounded-md transition-all" id="tab-vista-mes" style="background:transparent;color:#6B7280;font-weight:500;border:none;font-family:inherit;cursor:pointer" onclick="window.mod_dashboard._cambiarVista('month')">Mes</button>
+              <span class="text-xs" style="color:#9CA3AF" id="dash-cola-resumen"></span>
+            </div>
+            <div id="dash-cola" class="space-y-2"></div>
+          </section>
+
+          <!-- Caja del día -->
+          <section class="card-ds p-4 lg:col-span-2">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-semibold" style="color:#374151">
+                <i class="bi bi-safe2" style="color:#1a6b4c;margin-right:6px"></i> Caja del día
+              </h3>
+              <span class="badge-muted" id="dash-caja-estado">sin abrir</span>
+            </div>
+            <div id="dash-caja" class="space-y-3"></div>
+            <div class="mt-3 pt-3" style="border-top:1px solid #F3F4F6">
+              <div class="flex items-center justify-between text-xs" style="color:#6B7280">
+                <span>Propinas</span>
+                <span id="dash-propinas" style="font-variant-numeric:tabular-nums;color:#374151">$0</span>
               </div>
             </div>
-            <span class="text-xs font-medium text-gray-400 shrink-0" id="mini-cal-range">...</span>
+          </section>
+        </div>
+
+        <!-- Ingresos cobrados -->
+        <section class="card-ds p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-semibold" style="color:#374151">
+              <i class="bi bi-graph-up-arrow" style="color:#1a6b4c;margin-right:6px"></i> Ingresos cobrados · 7 días
+            </h3>
+            <span class="text-xs" style="color:#9CA3AF">pagos netos de reembolsos</span>
+          </div>
+          <div id="dash-ingresos-chart" style="height:220px"><canvas></canvas></div>
+        </section>
+
+        <!-- Calendario secundario -->
+        <section class="card-ds p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <h3 class="text-sm font-semibold flex items-center gap-2 shrink-0" style="color:#374151">
+                <i class="bi bi-calendar-week" style="color:#1a6b4c;font-size:16px"></i>
+                <span id="mini-cal-title">Calendario</span>
+              </h3>
+              <div class="flex gap-1 shrink-0" style="background:#F3F4F6;border-radius:8px;padding:2px">
+                <button class="px-2 py-1 text-xs font-medium rounded-md" id="tab-vista-semana"
+                        style="background:#fff;color:#1a6b4c;font-weight:600;border:none;font-family:inherit;cursor:pointer"
+                        onclick="window.mod_dashboard._cambiarVista('week')">Sem</button>
+                <button class="px-2 py-1 text-xs font-medium rounded-md"
+                        style="background:transparent;color:#6B7280;font-weight:500;border:none;font-family:inherit;cursor:pointer"
+                        onclick="window.mod_dashboard._cambiarVista('month')" id="tab-vista-mes">Mes</button>
+              </div>
+            </div>
+            <span class="text-xs font-medium" style="color:#9CA3AF" id="mini-cal-range">…</span>
           </div>
           <div id="mini-cal-cards" class="space-y-2"></div>
           <div class="mt-3 flex items-center gap-3">
-            <span class="text-xs text-gray-400" id="mini-cal-subtitle"></span>
-            <button class="text-xs font-medium px-3 py-1 rounded-full transition-all" id="btn-ver-todos" style="display:none;background:#F3F4F6;color:#1a6b4c;border:none;font-family:inherit;cursor:pointer" onclick="window.mod_dashboard._alternarVerTodos()"></button>
+            <span class="text-xs" style="color:#9CA3AF" id="mini-cal-subtitle"></span>
+            <button class="text-xs font-medium px-3 py-1 rounded-full" id="btn-ver-todos"
+                    style="display:none;background:#F3F4F6;color:#1a6b4c;border:none;font-family:inherit;cursor:pointer"
+                    onclick="window.mod_dashboard._alternarVerTodos()"></button>
           </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
-          <div class="card-ds p-5 lg:col-span-2">
-            <h3 class="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
-              <i class="bi bi-calendar-day" style="color:#1a6b4c"></i> Citas de Hoy
-            </h3>
-            <div class="space-y-3" id="citas-hoy-list">
-              ${citasHoy.length === 0 ? '<div class="text-center py-6"><i class="bi bi-calendar-check" style="font-size:32px;color:#D1D5DB;display:block;margin-bottom:8px"></i><p class="text-sm" style="color:#9CA3AF">Sin citas para hoy</p><p class="text-xs" style="color:#D1D5DB">Un día libre — ¡aprovéchalo!</p></div>' : citasHoy.slice(0, 5).map((c, i) => `
-                <div class="cite-row stagger-item" style="animation-delay:${i*70}ms">
-                  <div class="flex items-center gap-3">
-                    ${avatarHtml(c.clienteNombre, c.clienteAvatar, 36)}
-                    <div><p class="text-sm font-medium" style="color:#1F2937">${c.clienteNombre || 'Sin nombre'}</p><p class="text-xs" style="color:#4B5563">${c.hora} — ${c.servicioNombre || ''}</p></div>
-                  </div>
-                  <span class="text-xs font-medium px-2.5 py-1 rounded-full ${c.estado === 'completada' ? 'badge-ok' : c.estado === 'cancelada' ? 'badge-err' : 'badge-warn'}">${c.estado || 'pendiente'}</span>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-          <div class="card-ds p-5 lg:col-span-3">
-            <h3 class="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
-              <i class="bi bi-graph-up" style="color:#1a6b4c"></i> Próximos 7 Días
-            </h3>
-            <div id="proximos-dias-chart" class="w-full" style="height:260px"><canvas></canvas></div>
-          </div>
-        </div>
+        </section>
       </div>`;
   },
 
+  /* ---------- Datos ---------- */
+  async _datosDia() {
+    const hoy = await window.AHA_PERIODO.hoy();
+    const rango = await window.AHA_PERIODO.rango(hoy);
+
+    const citas = await dbSql.query(
+      `SELECT c.id, c.hora, c.estado, c.clienteNombre, c.clienteAvatar, c.servicioNombre,
+              c.montoCentavos, c.descuentoCentavos, c.qrToken, c.qrExpira, c.qrUsadoEn, c.fin,
+              COALESCE((SELECT SUM(CASE WHEN p.tipo='reembolso' THEN -p.montoCentavos
+                                        ELSE p.montoCentavos END)
+                        FROM pagos p WHERE p.citaId = c.id AND p.anuladoEn IS NULL), 0) AS pagadoCentavos
+       FROM citas c
+       WHERE c.inicio >= ? AND c.inicio < ? AND c.estado != 'cancelada'
+       ORDER BY c.inicio ASC`,
+      [rango.desde, rango.hasta]
+    );
+
+    const pagos = await dbSql.query(
+      `SELECT metodo,
+              SUM(CASE WHEN tipo = 'reembolso' THEN -montoCentavos ELSE montoCentavos END) AS netoCentavos,
+              SUM(propinaCentavos) AS propinaCentavos,
+              COUNT(*) AS n
+       FROM pagos
+       WHERE fechaOperativa = ? AND anuladoEn IS NULL
+       GROUP BY metodo`,
+      [hoy]
+    );
+
+    const caja = await dbSql.first('caja_dias', 'fechaOperativa', hoy);
+    return { hoy, citas, pagos, caja };
+  },
+
+  async _ingresos7(hoy) {
+    const corte = await window.AHA_PERIODO.horaCorte();
+    const dias = [];
+    const base = new Date(hoy + 'T12:00:00');
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(base);
+      d.setDate(base.getDate() - i);
+      dias.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'));
+    }
+
+    const filas = await dbSql.query(
+      `SELECT fechaOperativa,
+              SUM(CASE WHEN tipo = 'reembolso' THEN -montoCentavos ELSE montoCentavos END) AS netoCentavos
+       FROM pagos
+       WHERE anuladoEn IS NULL AND fechaOperativa >= ?
+       GROUP BY fechaOperativa`,
+      [dias[0]]
+    );
+
+    const mapa = {};
+    for (const f of filas) mapa[f.fechaOperativa] = Number(f.netoCentavos || 0) / 100;
+    void corte;
+    return dias.map((f) => ({ fecha: f, total: mapa[f] || 0 }));
+  },
+
+  /* ---------- Pintado ---------- */
   async postRender() {
-    const [citas, stats] = await Promise.all([
-      dbLocal.getAll('citas'),
-      window.iaJutia.estadisticas()
-    ]);
-    this._viewCitas = citas;
-    const elClientes = document.getElementById('kpi-clientes');
-    const elIngresos = document.getElementById('kpi-ingresos');
-    const elOcupacion = document.getElementById('kpi-ocupacion');
-    if (elClientes) elClientes.textContent = stats.totalClientes;
-    if (elIngresos) elIngresos.textContent = formatearMoneda(stats.ingresosHoy);
-    if (elOcupacion) elOcupacion.textContent = (stats.citasPendientes > 0 ? Math.round((stats.citasHoy / (stats.citasHoy + stats.citasPendientes)) * 100) : 0) + '%';
+    const { hoy, citas, pagos, caja } = await this._datosDia();
+    this._actualizarEstadoCaja(hoy);
+    this._citasDia = citas;
 
-    await this._renderMiniCalendario();
+    let cobrado = 0;
+    let propinas = 0;
+    const porMetodo = { efectivo: 0, terminal: 0, transferencia: 0 };
+    for (const p of pagos) {
+      cobrado += Number(p.netoCentavos || 0) / 100;
+      propinas += Number(p.propinaCentavos || 0) / 100;
+      if (porMetodo[p.metodo] !== undefined) porMetodo[p.metodo] += Number(p.netoCentavos || 0) / 100;
+    }
 
-    const el = document.getElementById('proximos-dias-chart');
-    const canvas = el?.querySelector('canvas');
-    if (canvas && el?.isConnected && el.offsetWidth >= 50 && typeof Chart !== 'undefined') {
-      const dias = [];
-      const hoyDate = new Date();
-      for (let i = 0; i < 7; i++) {
-        const d = new Date(hoyDate);
-        d.setDate(hoyDate.getDate() + i);
-        const label = d.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric' });
-        dias.push({ label, count: citas.filter(c => c.fecha === d.toISOString().split('T')[0]).length });
-      }
-      if (this._chart) { this._chart.destroy(); this._chart = null; }
-      try {
-        this._chart = new Chart(canvas, {
-          type: 'bar',
-          data: { labels: dias.map(d => d.label), datasets: [{ label: 'Citas', data: dias.map(d => d.count || 0), backgroundColor: '#1a6b4c', borderRadius: 6, barPercentage: 0.6 }] },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1F2937', titleFont: { size: 12 }, bodyFont: { size: 11 }, padding: 8, cornerRadius: 8 } },
-            scales: { y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 11 }, color: '#6B7280' }, grid: { color: '#F3F4F6' } }, x: { ticks: { font: { size: 11 }, color: '#6B7280' }, grid: { display: false } } }
+    let porCobrar = 0;
+    let cobradas = 0;
+    for (const c of citas) {
+      const total = (Number(c.montoCentavos) - Number(c.descuentoCentavos || 0)) / 100;
+      const pagado = Number(c.pagadoCentavos) / 100;
+      const saldo = total - pagado;
+      if (saldo > 0.009) porCobrar += saldo;
+      if (pagado > 0) cobradas++;
+    }
+    const ticket = cobradas > 0 ? cobrado / cobradas : 0;
+
+    this._texto('kpi-cobrado', formatearMoneda(cobrado));
+    this._texto('kpi-cobrado-sub', citas.length === 0
+      ? 'Sin citas hoy todavía'
+      : `${cobradas} de ${citas.length} citas cobradas`);
+    this._texto('kpi-porcobrar', formatearMoneda(porCobrar));
+    this._texto('kpi-citas', String(citas.length));
+    this._texto('kpi-ticket', formatearMoneda(ticket));
+    this._texto('dash-propinas', formatearMoneda(propinas));
+
+    const estadoCaja = document.getElementById('dash-caja-estado');
+    if (estadoCaja) {
+      const abierta = caja && !caja.cerradaEn;
+      estadoCaja.textContent = caja ? (caja.cerradaEn ? 'cerrada' : 'abierta') : 'sin abrir';
+      estadoCaja.className = caja && !caja.cerradaEn ? 'badge-ok' : 'badge-muted';
+    }
+
+    this._pintarCaja(porMetodo);
+    this._pintarCola(citas, porCobrar);
+    this._pintarAlertas(citas, hoy);
+
+    const dias = await this._ingresos7(hoy);
+    this._pintarIngresos(dias);
+
+    await this._cargarCalendario();
+  },
+
+  _texto(id, valor) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = valor;
+  },
+
+  _pintarCaja(porMetodo) {
+    const cont = document.getElementById('dash-caja');
+    if (!cont) return;
+    const metodos = [
+      { id: 'efectivo', nombre: 'Efectivo', icono: 'bi-cash-stack', color: '#059669' },
+      { id: 'terminal', nombre: 'Terminal', icono: 'bi-credit-card-2-front', color: '#0284C7' },
+      { id: 'transferencia', nombre: 'Transferencia', icono: 'bi-bank', color: '#7C3AED' }
+    ];
+    const max = Math.max(1, ...metodos.map((m) => porMetodo[m.id] || 0));
+
+    cont.innerHTML = metodos.map((m) => {
+      const valor = porMetodo[m.id] || 0;
+      const pct = Math.round((valor / max) * 100);
+      return `
+        <div>
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span style="color:#4B5563"><i class="bi ${m.icono}" style="color:${m.color};margin-right:6px"></i>${m.nombre}</span>
+            <span style="color:#1F2937;font-weight:600;font-variant-numeric:tabular-nums">${formatearMoneda(valor)}</span>
+          </div>
+          <div style="height:6px;background:#F3F4F6;border-radius:9999px;overflow:hidden">
+            <div style="height:100%;width:${pct}%;background:${m.color};border-radius:9999px"></div>
+          </div>
+        </div>`;
+    }).join('');
+  },
+
+  _pintarCola(citas, porCobrar) {
+    const cont = document.getElementById('dash-cola');
+    const resumen = document.getElementById('dash-cola-resumen');
+    if (!cont) return;
+
+    if (!citas.length) {
+      cont.innerHTML = `
+        <div class="text-center py-8">
+          <i class="bi bi-calendar2-plus" style="font-size:30px;color:#D1D5DB;display:block;margin-bottom:8px"></i>
+          <p class="text-sm" style="color:#6B7280">Sin citas para hoy</p>
+          <button class="btn-ds btn-ds-primary btn-ds-sm mt-3"
+                  onclick="window.accionPendiente='nuevaCita'; navegarA('citas')">
+            <i class="bi bi-plus-circle"></i> Agendar la primera
+          </button>
+        </div>`;
+      if (resumen) resumen.textContent = '';
+      return;
+    }
+
+    if (resumen) resumen.textContent = porCobrar > 0 ? formatearMoneda(porCobrar) + ' por cobrar' : 'Todo cobrado';
+
+    cont.innerHTML = citas.map((c) => {
+      const total = (Number(c.montoCentavos) - Number(c.descuentoCentavos || 0)) / 100;
+      const pagado = Number(c.pagadoCentavos) / 100;
+      const saldo = total - pagado;
+      return `
+        <div class="cite-row" style="align-items:flex-start">
+          <div class="flex items-center gap-3 min-w-0">
+            ${avatarHtml(c.clienteNombre, c.clienteAvatar, 34)}
+            <div class="min-w-0">
+              <p class="text-sm font-medium truncate" style="color:#1F2937">${c.clienteNombre || 'Sin nombre'}</p>
+              <p class="text-xs truncate" style="color:#6B7280">${c.hora} · ${c.servicioNombre || 'Servicio'}</p>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <span class="text-xs font-medium px-2 py-0.5 rounded-full ${this._badgeEstado(c.estado)}">${this._etiquetaEstado(c.estado)}</span>
+            <p class="text-xs mt-1" style="color:${saldo > 0.009 ? '#B45309' : '#059669'};font-variant-numeric:tabular-nums">
+              ${saldo > 0.009 ? formatearMoneda(saldo) + ' pend.' : 'Pagado'}
+            </p>
+          </div>
+        </div>`;
+    }).join('');
+  },
+
+  _badgeEstado(estado) {
+    if (estado === 'completada') return 'badge-ok';
+    if (estado === 'cancelada') return 'badge-err';
+    if (estado === 'confirmada') return 'badge-info';
+    return 'badge-warn';
+  },
+
+  _etiquetaEstado(estado) {
+    const mapa = {
+      pendiente: 'Por confirmar',
+      confirmada: 'Confirmada',
+      completada: 'Completada',
+      cancelada: 'Cancelada',
+      no_asistio: 'No asistió'
+    };
+    return mapa[estado] || 'Pendiente';
+  },
+
+  _pintarAlertas(citas, hoy) {
+    const cont = document.getElementById('dash-alertas');
+    if (!cont) return;
+
+    const ahora = Date.now();
+    const sinConfirmar = citas.filter((c) => c.estado === 'pendiente' && c.fin && c.fin < ahora);
+    const qrVencidos = citas.filter((c) => c.qrToken && !c.qrUsadoEn && c.qrExpira && c.qrExpira < ahora);
+    const sinCobrar = citas.filter((c) => {
+      const total = Number(c.montoCentavos) - Number(c.descuentoCentavos || 0);
+      return c.estado === 'completada' && Number(c.pagadoCentavos) < total;
+    });
+
+    const alertas = [];
+    if (sinConfirmar.length) {
+      alertas.push({ icono: 'bi-qr-code', color: '#B45309', texto: `${sinConfirmar.length} cita(s) ya pasaron y siguen sin confirmar` });
+    }
+    if (qrVencidos.length) {
+      alertas.push({ icono: 'bi-clock-history', color: '#B45309', texto: `${qrVencidos.length} QR vencido(s): reenvía el código desde la agenda` });
+    }
+    if (sinCobrar.length) {
+      alertas.push({ icono: 'bi-cash-stack', color: '#B91C1C', texto: `${sinCobrar.length} cita(s) completadas con saldo pendiente` });
+    }
+
+    if (!alertas.length) {
+      cont.style.display = 'none';
+      return;
+    }
+
+    cont.style.display = '';
+    cont.innerHTML = `
+      <h3 class="text-sm font-semibold mb-2" style="color:#374151">
+        <i class="bi bi-exclamation-triangle" style="color:#B45309;margin-right:6px"></i> Requiere atención
+      </h3>
+      ${alertas.map((a) => `
+        <div class="flex items-start gap-2 py-1">
+          <i class="bi ${a.icono}" style="color:${a.color};margin-top:2px"></i>
+          <span class="text-xs" style="color:#4B5563">${a.texto}</span>
+        </div>`).join('')}
+      <p class="text-xs mt-2" style="color:#9CA3AF">Día operativo ${hoy}</p>`;
+  },
+
+  _pantallIngresos(dias) {
+    const el = document.getElementById('dash-ingresos-chart');
+    const canvas = el && el.querySelector('canvas');
+    if (!canvas || typeof Chart === 'undefined') return;
+
+    if (this._chart) { this._chart.destroy(); this._chart = null; }
+    this._chart = new Chart(canvas, {
+      type: 'bar',
+      data: {
+        labels: dias.map((d) => d.fecha.slice(5).replace('-', '/')),
+        datasets: [{
+          label: 'Cobrado',
+          data: dias.map((d) => d.total),
+          backgroundColor: '#1a6b4c',
+          borderRadius: 6,
+          barPercentage: 0.6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#1F2937',
+            padding: 8,
+            cornerRadius: 8,
+            callbacks: { label: (ctx) => formatearMoneda(ctx.parsed.y) }
           }
-        });
-      } catch(e) { console.warn('Chart render error:', e); }
+        },
+        scales: {
+          y: { beginAtZero: true, ticks: { font: { size: 11 }, color: '#6B7280' }, grid: { color: '#F3F4F6' } },
+          x: { ticks: { font: { size: 11 }, color: '#6B7280' }, grid: { display: false } }
+        }
+      }
+    });
+  },
+
+  async _actualizarEstadoCaja(hoy) {
+    const caja = await dbSql.first('caja_dias', 'fechaOperativa', hoy);
+    const estadoCaja = document.getElementById('dash-caja-estado');
+    const contCaja = document.getElementById('dash-caja');
+    if (!estadoCaja || !contCaja) return;
+
+    if (caja && !caja.cerradaEn) {
+      // Caja abierta: mostrar totales parciales
+      const pagosAbiertos = await dbSql.query(
+        `SELECT SUM(montoCentavos) AS total, SUM(CASE WHEN tipo='reembolso' THEN montoCentavos ELSE 0 END) AS reembolsos FROM pagos WHERE fechaOperativa = ? AND anuladoEn IS NULL`,
+        [hoy]
+      );
+      const totalPagos = Number(pagosAbiertos[0]?.total || 0);
+      const totalReembolsos = Number(pagosAbiertos[0]?.reembolsos || 0);
+      const diferencia = totalPagos - Math.abs(totalReembolsos);
+
+      estadoCaja.textContent = 'abierta';
+      estadoCaja.className = 'badge-ok';
+      contCaja.innerHTML = `
+        <div class="mb-3">
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span style="color:#4B5563">Ingresos</span>
+            <span style="color:#1F2937;font-weight:600;font-variant-numeric:tabular-nums">${formatearMoneda(totalPagos / 100)}</span>
+          </div>
+          <div style="height:6px;background:#F3F4F6;border-radius:9999px;overflow:hidden">
+            <div style="height:100%;width:${totalPagos > 0 ? Math.min((totalPagos / (totalPagos - totalReembolsos || 1)) * 100, 100) : 0}%;background:#1a6b4c;border-radius:9999px"></div>
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-xs mb-1">
+          <span style="color:#4B5563">Reembolsos</span>
+          <span style="color:#B45309;font-variant-numeric:tabular-nums">${formatearMoneda(Math.abs(totalReembolsos) / 100)}</span>
+        </div>
+        <div class="flex items-center justify-between text-xs">
+          <span style="color:#4B5563">Caja actual</span>
+          <span style="color:#1F2937;font-weight:600;font-variant-numeric:tabular-nums">${formatearMoneda(diferencia / 100)}</span>
+        </div>
+        <button class="btn-ds btn-ds-primary w-full mt-3" onclick="window.mod_dashboard.cerrarCaja()">Cerrar Caja</button>
+      `;
+    } else if (caja && caja.cerradaEn) {
+      // Caja ya cerrada
+      estadoCaja.textContent = 'cerrada';
+      estadoCaja.className = 'badge-err';
+      contCaja.innerHTML = `<span class="text-sm" style="color:#6B7280">Caja del ${caja.fechaOperativa} cerrada el ${new Date(caja.cerradaEn).toLocaleDateString('es-MX')}. Fondos: ${formatearMoneda(caja.fondoCentavos / 100)}</span>`;
+    } else {
+      // Caja nunca abierta
+      estadoCaja.textContent = 'sin abrir';
+      estadoCaja.className = 'badge-muted';
+      contCaja.innerHTML = `
+        <button class="btn-ds btn-ds-primary w-full" onclick="window.mod_dashboard.abrirCaja()">Abrir Caja</button>
+      `;
     }
   },
 
-  async _renderMiniCalendario() {
-    const isMonth = this._viewMode === 'month';
-    if (this._viewProfesionales.length === 0) {
-      this._viewProfesionales = await dbLocal.getAll('profesionales');
+  async abrirCaja() {
+    const hoy = await window.AHA_PERIODO.hoy();
+    // Verificar si ya hay caja abierta hoy
+    const existente = await dbSql.first('caja_dias', 'fechaOperativa', hoy);
+    if (existente && !existente.cerradaEn) {
+      mostrarToast('bi-exclamation-triangle', 'Caja ya abierta', 'Ya hay una caja abierta para hoy', 'alert-warning');
+      return;
     }
-    const profesionales = this._viewProfesionales;
-    const citas = this._viewCitas;
+    await dbSql.put('caja_dias', {
+      fechaOperativa: hoy,
+      abiertaEn: Date.now(),
+      abiertaPor: window.AHA_SESION?.id || null,
+      abiertaPorNombre: window.AHA_SESION?.nombre || '',
+      fondoCentavos: 0,
+      contadoCentavos: 0,
+      diferenciaCentavos: 0
+    });
+    mostrarToast('bi-cash-stack', 'Caja abierta', 'Caja del día iniciada', 'alert-success');
+    await this._actualizarEstadoCaja(hoy);
+  },
+
+  async cerrarCaja() {
+    const hoy = await window.AHA_PERIODO.hoy();
+    const caja = await dbSql.first('caja_dias', 'fechaOperativa', hoy);
+    if (!caja || caja.cerradaEn) {
+      mostrarToast('bi-exclamation-triangle', 'No hay caja abierta', '', 'alert-warning');
+      return;
+    }
+
+    // Calcular totales
+    const pagosDelDia = await dbSql.query(
+      `SELECT SUM(montoCentavos) AS total, SUM(CASE WHEN tipo='reembolso' THEN montoCentavos ELSE 0 END) AS reembolsos FROM pagos WHERE fechaOperativa = ? AND anuladoEn IS NULL`,
+      [hoy]
+    );
+    const totalIngresos = Number(pagosDelDia[0]?.total || 0);
+    const totalReembolsos = Number(pagosDelDia[0]?.reembolsos || 0);
+    const neto = totalIngresos - Math.abs(totalReembolsos);
+
+    // Actualizar caja
+    await dbSql.exec('UPDATE caja_dias SET cerradaEn = ?, cerradaPor = ?, cerradaPorNombre = ?, contadoCentavos = ?, diferenciaCentavos = ? WHERE id = ?',
+      [Date.now(), window.AHA_SESION?.id || null, window.AHA_SESION?.nombre || null, totalIngresos, neto, caja.id]);
+
+    mostrarToast('bi-check-circle', 'Caja cerrada', 'Caja del día finalizada', 'alert-success');
+    await this._actualizarEstadoCaja(hoy);
+  },
+
+  /* ---------- Calendario secundario ---------- */
+  async _cargarCalendario() {
+    if (!this._profesionales.length) {
+      this._profesionales = await dbLocal.getAll('profesionales');
+    }
+    this._citasCal = await dbLocal.getAll('citas');
+    await this._renderMiniCalendario();
+  },
+
+  async _renderMiniCalendario() {
+    const isMonth = this._vistaMini === 'month';
+    const profesionales = this._profesionales;
+    const citas = this._citasCal || [];
 
     const today = new Date();
     const dayOfWeek = today.getDay();
     const mon = new Date(today);
     mon.setDate(today.getDate() - ((dayOfWeek + 6) % 7));
 
-    let dataCols, colLabels;
+    let dataCols;
     const dayNames = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
     if (isMonth) {
@@ -157,7 +549,7 @@ window.mod_dashboard = {
       const firstMon = new Date(firstDay);
       firstMon.setDate(firstDay.getDate() - ((firstDay.getDay() + 6) % 7));
       const weeks = [];
-      let cursor = new Date(firstMon);
+      const cursor = new Date(firstMon);
       while (cursor <= lastDay || cursor.getMonth() === month) {
         const weekStart = new Date(cursor);
         const weekEnd = new Date(cursor);
@@ -166,42 +558,37 @@ window.mod_dashboard = {
         cursor.setDate(cursor.getDate() + 7);
         if (weeks.length >= 6) break;
       }
-      while (weeks.length > 0 && weeks[weeks.length - 1].start.getMonth() > month + 1) {
-        weeks.pop();
-      }
-      colLabels = weeks.map((w, i) => `Sem ${i + 1}`);
       dataCols = weeks.map((w, i) => {
-        const startStr = w.start.toISOString().split('T')[0];
-        const endStr = w.end.toISOString().split('T')[0];
-        return { key: 'sem' + i, label: colLabels[i], dates: { start: startStr, end: endStr }, hideMobile: false };
+        const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        return { key: 'sem' + i, label: 'Sem ' + (i + 1), dates: { start: iso(w.start), end: iso(w.end) }, hideMobile: false };
       });
       const monthName = today.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
-      document.getElementById('mini-cal-title').textContent = 'Mini Calendario — ' + monthName.charAt(0).toUpperCase() + monthName.slice(1);
-      document.getElementById('mini-cal-range').textContent = weeks.length + ' semanas';
+      this._texto('mini-cal-title', 'Calendario — ' + monthName.charAt(0).toUpperCase() + monthName.slice(1));
+      this._texto('mini-cal-range', weeks.length + ' semanas');
     } else {
       const weekDates = [];
       for (let i = 0; i < 7; i++) {
         const d = new Date(mon);
         d.setDate(mon.getDate() + i);
-        weekDates.push(d.toISOString().split('T')[0]);
+        weekDates.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'));
       }
-      colLabels = weekDates.map((d, i) => {
-        const dayNum = parseInt(d.split('-')[2]);
-        return dayNames[i] + ' ' + dayNum;
-      });
-      dataCols = weekDates.map((d, i) => ({ key: d, label: colLabels[i], dates: { start: d, end: d }, hideMobile: i >= 5 }));
-      document.getElementById('mini-cal-title').textContent = 'Mini Calendario Semanal';
-      document.getElementById('mini-cal-range').textContent =
+      dataCols = weekDates.map((d, i) => ({
+        key: d,
+        label: dayNames[i] + ' ' + parseInt(d.split('-')[2], 10),
+        dates: { start: d, end: d },
+        hideMobile: i >= 5
+      }));
+      this._texto('mini-cal-title', 'Calendario semanal');
+      this._texto('mini-cal-range',
         dayNames[0] + ' ' + weekDates[0].split('-').slice(1).join('/') + ' — ' +
-        dayNames[6] + ' ' + weekDates[6].split('-').slice(1).join('/');
+        dayNames[6] + ' ' + weekDates[6].split('-').slice(1).join('/'));
     }
 
     const counts = {};
     const totalsPorProf = {};
     for (const c of citas) {
-      const cFec = c.fecha;
       for (const col of dataCols) {
-        if (cFec >= col.dates.start && cFec <= col.dates.end) {
+        if (c.fecha >= col.dates.start && c.fecha <= col.dates.end) {
           const k = String(c.profesionalId) + '|' + col.key;
           counts[k] = (counts[k] || 0) + 1;
           totalsPorProf[String(c.profesionalId)] = (totalsPorProf[String(c.profesionalId)] || 0) + 1;
@@ -211,27 +598,27 @@ window.mod_dashboard = {
 
     const totalProfCount = profesionales.length;
     let displayed = profesionales;
-    if (!this._viewShowAll) {
+    if (!this._verTodosProf) {
       displayed = [...profesionales]
-        .map(p => ({ p, total: totalsPorProf[String(p.id)] || 0 }))
+        .map((p) => ({ p, total: totalsPorProf[String(p.id)] || 0 }))
         .sort((a, b) => b.total - a.total)
         .slice(0, 5)
-        .map(x => x.p);
+        .map((x) => x.p);
     }
     if (displayed.length === 0) displayed = profesionales.slice(0, 5);
 
-    const elSub = document.getElementById('mini-cal-subtitle');
+    this._texto('mini-cal-subtitle', isMonth
+      ? (this._verTodosProf ? `Todos los profesionales (${totalProfCount})` : `Top ${displayed.length} del mes`)
+      : (this._verTodosProf ? `Mostrando todos (${totalProfCount})` : `Top ${displayed.length} de la semana`));
+
     const elBtn = document.getElementById('btn-ver-todos');
-    if (elSub) {
-      elSub.textContent = isMonth
-        ? (this._viewShowAll ? `Todos los profesionales (${totalProfCount})` : `Top ${displayed.length} profesionales del mes`)
-        : (this._viewShowAll ? `Mostrando todos (${totalProfCount})` : `Top ${displayed.length} con más citas esta semana`);
-    }
     if (elBtn) {
-      if (!this._viewShowAll && totalProfCount > displayed.length) {
-        elBtn.style.display = 'inline-block'; elBtn.textContent = 'Ver todos (' + totalProfCount + ')';
-      } else if (this._viewShowAll) {
-        elBtn.style.display = 'inline-block'; elBtn.textContent = 'Ver top 5';
+      if (!this._verTodosProf && totalProfCount > displayed.length) {
+        elBtn.style.display = 'inline-block';
+        elBtn.textContent = 'Ver todos (' + totalProfCount + ')';
+      } else if (this._verTodosProf) {
+        elBtn.style.display = 'inline-block';
+        elBtn.textContent = 'Ver top 5';
       } else {
         elBtn.style.display = 'none';
       }
@@ -240,48 +627,65 @@ window.mod_dashboard = {
     const tabW = document.getElementById('tab-vista-semana');
     const tabM = document.getElementById('tab-vista-mes');
     if (tabW && tabM) {
-      if (isMonth) {
-        tabW.style.background = 'transparent'; tabW.style.color = '#6B7280'; tabW.style.fontWeight = '500';
-        tabM.style.background = '#fff'; tabM.style.color = '#1a6b4c'; tabM.style.fontWeight = '600';
-      } else {
-        tabW.style.background = '#fff'; tabW.style.color = '#1a6b4c'; tabW.style.fontWeight = '600';
-        tabM.style.background = 'transparent'; tabM.style.color = '#6B7280'; tabM.style.fontWeight = '500';
-      }
+      const activo = 'background:#fff;color:#1a6b4c;font-weight:600;border:none;font-family:inherit;cursor:pointer';
+      const inactivo = 'background:transparent;color:#6B7280;font-weight:500;border:none;font-family:inherit;cursor:pointer';
+      tabW.style.cssText = isMonth ? inactivo : activo;
+      tabM.style.cssText = isMonth ? activo : inactivo;
     }
 
-    const thead = document.getElementById('mini-cal-cards');
-    if (thead) {
-      thead.innerHTML = displayed.map(p => {
-        const profId = String(p.id);
-        const total = totalsPorProf[profId] || 0;
-        const daysHtml = dataCols.map(col => {
-          const n = counts[profId + '|' + col.key] || 0;
-          const hide = col.hideMobile ? ' hide-mobile' : '';
-          if (n === 0) return `<span class="${hide} cal-day-cell cal-day-empty" onclick="abrirModalCitasProfesional(${p.id},'${col.key}')">—</span>`;
-          const bg = ['#D1FAE5','#A7F3D0','#6EE7B7','#34D399','#10B981'][Math.min(n-1,4)];
-          const fg = ['#065F46','#065F46','#064E3B','#064E3B','#FFFFFF'][Math.min(n-1,4)];
-          return `<span class="${hide} cal-day-cell" style="background:${bg};color:${fg}" onclick="abrirModalCitasProfesional(${p.id},'${col.key}')" title="${n} cita${n>1?'s':''}">${n}</span>`;
-        }).join('');
-        const totalHtml = isMonth ? `<span class="cal-total">${total}</span>` : '';
-        return `<div class="cal-prof-card">
-          <div class="cal-prof-header">
-            ${avatarHtml(p.nombre, p.avatar, 28)}
-            <span class="cal-prof-name">${p.nombre}</span>
-            ${totalHtml}
-          </div>
-          <div class="cal-days-row">${daysHtml}</div>
+    const cont = document.getElementById('mini-cal-cards');
+    if (!cont) return;
+
+    if (!profesionales.length) {
+      cont.innerHTML = `
+        <div class="text-center py-6">
+          <p class="text-sm" style="color:#6B7280">Aún no hay profesionales</p>
+          <button class="btn-ds btn-ds-ghost btn-ds-sm mt-2"
+                  onclick="window.accionPendiente='nuevoProfesional'; navegarA('profesionales')">
+            <i class="bi bi-person-plus"></i> Agregar profesional
+          </button>
         </div>`;
-      }).join('');
+      return;
     }
+
+    cont.innerHTML = displayed.map((p) => {
+      const profId = String(p.id);
+      const total = totalsPorProf[profId] || 0;
+      const daysHtml = dataCols.map((col) => {
+        const n = counts[profId + '|' + col.key] || 0;
+        const hide = col.hideMobile ? ' hide-mobile' : '';
+        if (n === 0) {
+          return `<span class="${hide} cal-day-cell cal-day-empty" role="button" tabindex="0"
+                    onclick="abrirModalCitasProfesional(${p.id},'${col.key}')"
+                    onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirModalCitasProfesional(${p.id},'${col.key}')}">—</span>`;
+        }
+        const bg = ['#D1FAE5', '#A7F3D0', '#6EE7B7', '#34D399', '#10B981'][Math.min(n - 1, 4)];
+        const fg = ['#065F46', '#065F46', '#064E3B', '#064E3B', '#FFFFFF'][Math.min(n - 1, 4)];
+        return `<span class="${hide} cal-day-cell" style="background:${bg};color:${fg}" role="button" tabindex="0"
+                  onclick="abrirModalCitasProfesional(${p.id},'${col.key}')"
+                  onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirModalCitasProfesional(${p.id},'${col.key}')}"
+                  title="${n} cita${n > 1 ? 's' : ''}">${n}</span>`;
+      }).join('');
+      const totalHtml = isMonth ? `<span class="cal-total">${total}</span>` : '';
+      return `<div class="cal-prof-card">
+        <div class="cal-prof-header">
+          ${avatarHtml(p.nombre, p.avatar, 28)}
+          <span class="cal-prof-name">${p.nombre}</span>
+          ${totalHtml}
+        </div>
+        <div class="cal-days-row">${daysHtml}</div>
+      </div>`;
+    }).join('');
   },
 
   async _cambiarVista(mode) {
-    this._viewMode = mode;
+    this._vistaMini = mode;
+    this._citasCal = await dbLocal.getAll('citas');
     await this._renderMiniCalendario();
   },
 
   async _alternarVerTodos() {
-    this._viewShowAll = !this._viewShowAll;
+    this._verTodosProf = !this._verTodosProf;
     await this._renderMiniCalendario();
   }
 };
