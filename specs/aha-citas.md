@@ -1,7 +1,7 @@
 ﻿# Especificación Técnica: AHA Citas
 
 ## 🎯 Descripción
-Agenda de Citas offline para negocios de servicios (spas, clínicas, barberías, consultorios). App 100% offline-first que permite registrar clientes, agendar citas, gestionar servicios y profesionales, generar reportes, exportar backup/restore con formato ZIP (.ahabackup). Incluye búsqueda inteligente con IA Jutia Full (búsqueda + Base de Conocimiento con QA sobre documentos).
+Agenda de Citas offline para negocios de servicios (spas, clínicas, barberías, consultorios). App 100% offline que permite registrar clientes, agendar citas, gestionar servicios y profesionales, cobrar con caja del día, generar reportes y exportar/restaurar backups ZIP (`.ahabackup`). Los datos viven en SQLite local (APK Capacitor y `.exe` Tauri con SQLCipher). Incluye login por empleado con PIN, auditoría de todas las acciones y navegación contextual desde el dashboard. No hay backend, nube ni sincronización.
 
 ## ✅ Criterios de Aceptación (Gherkin)
 
@@ -10,13 +10,30 @@ Feature: Gestión de Citas
   Scenario: Agendar nueva cita
     Given un cliente registrado y un servicio disponible
     When selecciono fecha y hora disponible
-    Then la cita se guarda en IndexedDB
+    Then la cita se guarda en SQLite
     And aparece en la agenda del día
+    And queda un evento en la auditoría
 
-Feature: Búsqueda de Clientes
-  Given hay clientes registrados en la base local
-  When escribo en el campo de búsqueda
-  Then IA Jutia encuentra coincidencias por nombre/teléfono/email
+Feature: Acceso de empleados
+  Scenario: Login con PIN
+    Given un empleado activo con PIN de 4 dígitos
+    When selecciono mi nombre e ingreso el PIN correcto
+    Then se abre una sesión en memoria
+    And el dashboard queda visible
+    And se registra auth.login en la auditoría
+
+  Scenario: Bloqueo por intentos
+    Given un empleado activo
+    When fallo el PIN 3 veces
+    Then la cuenta se bloquea 5 minutos
+    And el intento queda auditado sin guardar el PIN
+
+Feature: Auditoría
+  Scenario: Revisar acciones
+    Given una sesión con rol admin
+    When abro el módulo Auditoría
+    Then veo los eventos del período con filtros y paginación
+    And puedo exportarlos a CSV o JSON
 
 Feature: Reporte Diario
   Given hay citas completadas en el día
@@ -34,121 +51,159 @@ Feature: Reporte Diario
 ### Módulos
 | Módulo | Archivo | Dependencias |
 |--------|---------|--------------|
-| Dashboard | `modules/dashboard.js` | db, stats |
-| Clientes | `modules/clientes.js` | db, ia-jutia |
-| Agenda Citas | `modules/citas.js` | db |
-| Servicios | `modules/servicios.js` | db |
-| Reportes | `modules/reportes.js` | db, chart.js |
-| Configuración | `modules/configuracion.js` | db (settings), BackupManager |
-| Notificaciones | `modules/notificaciones.js` | db |
-| IA Jutia | `modules/ia-jutia.js` | flexsearch, db |
-| Profesionales | `modules/profesionales.js` | db |
+| Dashboard | `modules/dashboard.js` | dbSql, Chart.js, AHA_PERIODO, AHA_AUDIT |
+| Clientes | `modules/clientes.js` | dbSql |
+| Agenda Citas | `modules/citas.js` | dbSql, AHA_QR, AHA_TICKET |
+| Servicios | `modules/servicios.js` | dbSql |
+| Profesionales | `modules/profesionales.js` | dbSql |
+| Reportes | `modules/reportes.js` | dbSql, Chart.js |
+| Configuración | `modules/configuracion.js` | dbSql, BackupManager, AHA_AUTH |
+| Notificaciones | `modules/notificaciones.js` | dbSql |
+| Auditoría | `modules/auditoria.js` | dbSql, AHA_AUDIT (solo admin) |
+
+### Núcleo
+| Archivo | Responsabilidad |
+|---------|-----------------|
+| `core/data/schema.js` | DDL, índices, migraciones y defaults de configuración |
+| `core/data/db.js` | `window.dbSql`: lectura/escritura, transacciones, dinero en centavos |
+| `core/db.js` | Shim `dbLocal` / `db[tabla]` sobre SQLite |
+| `core/auth.js` | Login con PIN, sesión, bloqueo, onboarding y recuperación |
+| `core/auditoria.js` | Eventos automáticos y semánticos, sanitización, retención |
+| `core/app.js` | Shell Alpine, routing, navegación con parámetros, badges |
+| `core/ui.js` | Toasts, modales, badges, formatos, `consumirNavParams()` |
+| `core/backup.js` | Export/import `.ahabackup` |
+| `core/qr.js` / `core/ticket.js` | QR de un solo uso y ticket térmico |
+| `core/command-palette.js` | Ctrl+K: módulos, acciones y búsqueda |
 
 ## 📐 Modelo de Datos Detallado
 
-### Tablas (Dexie schema)
+### Tablas (SQLite, esquema v3)
 
-| Tabla | Campos | Cifrado | Índices |
-|-------|--------|---------|---------|
-| clientes | id, nombre, telefono, email, direccion, notas, **avatar**, totalVisitas, totalGastado, creadoEn | telefono, email, direccion | nombre, telefono, email |
-| citas | id, clienteId, clienteNombre, **clienteAvatar**, servicioId, servicioNombre, profesionalId, profesionalNombre, fecha, hora, duracion, monto, estado, notas, creadoEn | — | clienteId, fecha, estado |
-| servicios | id, nombre, descripcion, categoria, duracion, precio, activo | — | nombre, categoria |
-| profesionales | id, nombre, especialidad, telefono, activo | telefono | nombre |
-| configuracion | id, clave, valor | — | clave |
-| notificaciones | id, tipo, titulo, mensaje, leida, creadoEn | — | tipo, leida |
-| historial | id, clienteId, tipo, descripcion, creadoEn | — | clienteId |
+| Tabla | Campos principales | Dinero (centavos) | Índices |
+|-------|--------------------|-------------------|---------|
+| clientes | id, nombre, nombreNorm, telefono, email, direccion, notas, avatar, totalVisitas, totalGastado, creadoEn, actualizadoEn | totalGastadoCentavos | nombre |
+| citas | id, clienteId, clienteNombre, clienteAvatar, profesionalId, profesionalNombre, servicioId, servicioNombre, fecha, hora, duracion, estado, monto, descuento, descuentoMotivo, notas, origen, qrToken, qrCodigo, qrEmitidoEn, qrExpira, qrUsadoEn, qrUsadoPor, confirmadaPor, inicio, fin, creadoEn, actualizadoEn | montoCentavos, descuentoCentavos | fecha, estado, clienteId, profesionalId, inicio, qrToken (único parcial), qrCodigo |
+| servicios | id, nombre, nombreNorm, categoria, categoriaIcono, descripcion, duracion, precio, activo, creadoEn, actualizadoEn | precioCentavos | — |
+| profesionales | id, nombre, nombreNorm, especialidad, avatar, activo, creadoEn, actualizadoEn | — | — |
+| pagos | id, citaId, tipo, monto, propina, metodo, empleadoId, empleadoNombre, referencia, nota, fechaOperativa, cajaId, creadoEn, anuladoEn, anuladoPor, anulaA | montoCentavos, propinaCentavos | citaId, fechaOperativa, cajaId, creadoEn |
+| empleados | id, nombre, nombreNorm, pinHash, pinSalt, rol, activo, intentosFallidos, bloqueadoHasta, ultimoAcceso, creadoEn, actualizadoEn | — | — |
+| caja_dias | fechaOperativa (PK), abiertaEn, abiertaPor, abiertaPorNombre, cerradaEn, cerradaPor, cerradaPorNombre, fondo, contado, diferencia, notas | fondoCentavos, contadoCentavos, diferenciaCentavos | PK fechaOperativa |
+| caja_participacion | id, fechaOperativa, empleadoId, primeroEn, ultimoEn | — | — |
+| configuracion | clave (PK), valor | — | PK clave |
+| notificaciones | id, tipo, titulo, mensaje, leida, creadoEn | — | leida |
+| historial | id, clienteId, tipo, descripcion, creadoEn | — | — |
+| auditoria | id, empleadoId, empleadoNombre, accion, entidad, entidadId, detalle, creadoEn | — | creadoEn, accion, entidad |
 
 ### Relaciones
 - `citas.clienteId` → `clientes.id`
 - `citas.servicioId` → `servicios.id`
+- `citas.profesionalId` → `profesionales.id`
+- `pagos.citaId` → `citas.id`
+- `pagos.cajaId` → `caja_dias.fechaOperativa`
+- `caja_participacion.fechaOperativa` → `caja_dias.fechaOperativa`
 - `historial.clienteId` → `clientes.id`
+- `auditoria.empleadoId` → `empleados.id` (referencia lógica; se conserva el nombre)
 
 ## 🔐 Seguridad y Datos
-- Cifrado AES de campos sensibles (teléfono, email, dirección)
-- Todo almacenado localmente en IndexedDB
-- Sin transmisión de datos a servidores externos
-- Export opcional como `.ahabackup` (ZIP con data.json + metadata.json + assets/avatars/) vía JSZip
-- Import: reemplaza todos los datos, restaura avatares como Object URLs en file://
+- **Base local**: SQLite. En `.exe` la base completa está cifrada con SQLCipher; en APK vive en el almacenamiento privado de la app.
+- **Sin transmisión**: no hay servidores externos, nube ni sincronización.
+- **PIN de empleados**: 4 dígitos, hash PBKDF2-SHA256 con 10 000 iteraciones y salt de 16 bytes por empleado. Nunca se guarda el PIN en claro.
+- **Sesión**: en memoria (`window.AHA_SESION`), expira a los 30 min de inactividad (configurable). 3 fallos bloquean la cuenta 5 min (configurable).
+- **Primer arranque**: 2 administradores obligatorios + frase de recuperación de 20+ caracteres; solo se guarda su hash.
+- **Auditoría**: toda escritura deja un evento. Los detalles se sanitizan para excluir `pin`, `pinHash`, `pinSalt`, `password`, `token`, `frase` y `secreto`. Retención por defecto: 180 días.
+- **Backup**: `.ahabackup` (ZIP con `data.json`, metadata y `assets/avatars/`) incluye las tablas nuevas (`pagos`, `empleados`, `caja_dias`, `caja_participacion`, `auditoria`). La importación tolera backups antiguos sin esas tablas.
+- **Import**: reemplaza todos los datos y restaura avatares; la operación se audita como `backup.importar`.
 
 ## 🎨 UI/UX y Animaciones
 - **Paleta unificada**: teal primario (#1a6b4c), violeta secundario (#7C3AED), ámbar servicios (#D97706), azul reportes (#0284C7). Success (#10B981), warning (#F59E0B), error (#EF4444)
 - Fondo verde muy claro (#f0fdf4) y superficies blancas
-- Esquinas redondeadas (rounded-2xl), sombras suaves
+- Esquinas redondeadas, sombras suaves y una sola curva de salida (`--ease-out`); press con `:active` y hover solo con puntero fino
+- `prefers-reduced-motion` desactiva desplazamientos y transiciones
 - Skeleton loading en todos los módulos
-- Animate.css para transiciones suaves entre módulos
 - Toast notifications para feedback de acciones
-- **Badges de estado CSS** (`.badge-ok`, `.badge-err`, `.badge-warn`, `.badge-info`, `.badge-muted`) — reemplazan `bg-success/10` que no existen en Tailwind precompilado
-- **Avatares de clientes**: Upload de foto en formulario, guardada como base64 en IndexedDB. Fallback a initial del nombre. Helper `avatarHtml()` en `core/ui.js`. Seed data con 5 fotos pre-cargadas en `assets/avatars/`. Avatares visibles en: tarjetas clientes, detalle cliente, búsqueda, citas, dashboard, IA Jutia.
-- **Header mobile**: Logo "A" + nombre módulo + indicador estado (dot pulsante), hamburguesa con estilo propio (`.app-header-menu`)
-- **Dashboard mobile**: KPI hero (`.kpi-hero`) con borde teal + KPIs mini (`.kpi-mini`), acciones rápidas en grid 3 columnas (`.qa-card-*`), calendario por cards (`.cal-prof-card`, `.cal-day-cell`) reemplaza tabla
-- **CSS classes del sistema** (agregadas en `<style>` de index.html):
-  - Badges: `.badge-ok`, `.badge-err`, `.badge-warn`, `.badge-info`, `.badge-muted`
-  - KPI: `.kpi-hero`, `.kpi-hero-icon`, `.kpi-mini-value`, `.kpi-mini-label`
-  - Dashboard: `.qa-card`, `.qa-card-purple`, `.qa-card-amber`, `.qa-card-blue`, `.cite-row`
+- **Badges del sistema**: `.badge-ds` (pill 24 px, borde suave, punto de estado, 11 px/600) + `.badge-ok`, `.badge-err`, `.badge-warn`, `.badge-info`, `.badge-muted`. Helpers en `core/ui.js`: `_badgeEstado()`, `_badgeHtml()`, `_etiquetaEstado()`, `_badgeClase()`. Reemplazan los antiguos `bg-success/10` inexistentes en Tailwind precompilado
+- **Modales**: `<dialog>` con `mostrarModal()`/`cerrarModal()`; nunca `confirm()`/`alert()`/`prompt()` nativos. Reembolsos usan `confirmarPersonalizado(..., 'danger', cb, 'Reembolsar', { motivo: true })` con campo de motivo y auditoría `pagos.reembolso`
+- **Login**: overlay a pantalla completa con selección de empleado, teclado PIN en pantalla, bloqueo por inactividad, onboarding de 2 administradores + frase de recuperación y recuperación de PIN. El header muestra inicial + nombre y menú “Cambiar usuario”/“Cerrar sesión”
+- **Avatares de clientes**: upload en formulario, guardado como base64 en SQLite. Fallback a inicial del nombre. Helper `avatarHtml()` en `core/ui.js`. Avatares visibles en clientes, detalle, citas, dashboard y reportes
+- **Header**: Logo "A" + nombre del módulo + indicador de estado, hamburguesa con estilo propio (`.app-header-menu`) y menú de usuario (`.app-user-*`)
+- **Dashboard clickeable**: KPIs, alertas, cola de citas, caja, gráfico y mini calendario navegan con contexto (`navegarA(modulo, params)`). Filas y tarjetas usan `<button>` o `role="button"` con activación por teclado (`Enter`/`Espacio`); la cita destino se resalta con `.is-target`
+- **CSS classes del sistema** (en `<style>` de index.html):
+  - Badges: `.badge-ds`, `.badge-ok`, `.badge-err`, `.badge-warn`, `.badge-info`, `.badge-muted`
+  - KPI: `.kpi-hero`, `.kpi-hero-icon`, `.kpi-mini`, `.kpi-mini-value`, `.kpi-mini-label`
+  - Dashboard: `.qa-card`, `.qa-card-purple`, `.qa-card-amber`, `.qa-card-blue`, `.cite-row`, `.cite-row-btn`, `.dash-alert-btn`, `.dash-click`, `.is-target`
   - Calendario: `.cal-prof-card`, `.cal-prof-header`, `.cal-prof-name`, `.cal-total`, `.cal-days-row`, `.cal-day-cell`, `.cal-day-empty`
-  - Header: `.app-header`, `.app-header-menu`, `.app-header-brand`, `.app-header-logo`, `.app-header-title`, `.app-header-dot`
+  - Header: `.app-header`, `.app-header-menu`, `.app-header-brand`, `.app-header-logo`, `.app-header-title`, `.app-header-dot`, `.app-user-*`
+  - Auth: `.auth-overlay`, `.auth-card`, `.auth-emp`, `.auth-key`, `.auth-dot`, `.auth-phrase-box`
 
 ## 🧭 User Journeys
 
+### Journey 0: Ingreso de empleado
+1. Usuario abre la app → overlay de acceso local
+2. Selecciona su nombre, ingresa PIN de 4 dígitos en el teclado
+3. Si es el primer arranque: crea 2 administradores y frase de recuperación (20+ caracteres)
+4. Entra al dashboard; su nombre y rol aparecen en el header
+5. Tras 30 min de inactividad o “Cerrar sesión” vuelve el overlay; 3 fallos bloquean 5 min
+
 ### Journey 1: Agendar cita
-1. Usuario abre la app → ve Dashboard
-2. Click "Nueva Cita" → se abre modal
-3. Selecciona cliente (búsqueda con IA), servicio, profesional
-4. Elige fecha y hora disponible
-5. Confirma → cita guardada → toast éxito → redirige a agenda
+1. Usuario entra al dashboard → ve KPIs y alertas clickeables
+2. Click en “Citas hoy” / “Por cobrar” / una alerta → Agenda abre en la fecha y filtro correspondientes
+3. Click "Nueva Cita" → se abre el modal
+4. Selecciona cliente, servicio, profesional
+5. Elige fecha y hora disponible
+6. Confirma → cita guardada → toast éxito → aparece en la agenda; se audita la escritura
 
 ### Journey 2: Reporte diario
-1. Usuario navega a Reportes
-2. Ve resumen: total citas, completadas, ingresos
-3. Revisa gráficos por estado y por servicio
-4. Exporta a PDF o Excel si necesita
+1. Usuario clickea “Cobrado hoy”, “Ticket prom.”, una barra del gráfico o “Ver movimientos” en el dashboard
+2. Reportes abre con la fecha del día operativo o seleccionado
+3. Ve resumen: total citas, completadas, ingresos
+4. Revisa gráficos por estado y por servicio
+5. Exporta a PDF o Excel si necesita
 
 ### Journey 3: Backup & Restore
 1. Usuario navega a Configuración → sección Datos
 2. Click "Exportar Backup" → descarga `.ahabackup` con datos + avatares comprimidos
 3. Click "Importar Backup" → selecciona archivo → confirma reemplazo
-4. Todos los datos se reemplazan, avatares se restauran
+4. Todos los datos se reemplazan, avatares se restauran; import y export quedan auditados
+
+### Journey 4: Auditoría
+1. Un administrador entra a Auditoría desde el sidebar o Ctrl+K
+2. Ve KPIs del día/período y eventos agrupados por fecha
+3. Filtra por rango, empleado, entidad, acción o texto
+4. Exporta CSV/JSON para revisión externa
 
 ## ✅ Testing Criteria
 
-### Unitarios
-- CRUD operaciones en Dexie para cada tabla
-- Cifrado/descifrado de campos sensibles
-- Búsqueda FlexSearch retorna resultados correctos
+### Unitarios / capa de datos
+- `node scripts/test-data.mjs` (SQLite nativo de Node 24)
+- Esquema/migración v3, dinero en centavos, PK de configuración y caja, QR de un solo uso
+- Auditoría automática, sanitización de campos sensibles, `sinAuto`, retención
+- PIN PBKDF2, bloqueo tras 3 fallos, sesión, recuperación y reset de PIN
 
 ### E2E (Playwright)
-- Flujo completo: registrar cliente → crear cita → marcar completada
-- Navegación entre todos los módulos
-- Exportación de datos (backup .ahabackup, PDF, Excel)
-- Importación de backup con restauración de avatares
+- Login/onboarding por PIN, bloqueo y menú de usuario
+- Flujo completo: registrar cliente → crear cita → marcar completada → cobrar
+- Navegación contextual desde el dashboard (KPIs, alertas, cola, gráfico, calendario)
+- Auditoría solo admin; no-admin redirigido a dashboard
+- Modal de reembolso con motivo (sin diálogos nativos)
+- Exportación e importación de `.ahabackup` con restauración de avatares
+- Badges consistentes a 390 px y consola sin errores
 
 ## 📚 Librerías Adicionales
-- FlexSearch.js → `assets/js/libs/flexsearch.js` (IA Jutia Full — búsqueda + Base de Conocimiento)
-- JSZip v3.10.1 → `assets/js/libs/jszip.min.js` (Backup/Restore ZIP .ahabackup)
-- ONNX Runtime Web v1.21.1 → `assets/js/libs/ort.min.js` (WASM-only, commiteado ~45 KB); WASM `ort-wasm-simd-threaded.mjs/.wasm` (10.5 MB) NO commiteado — se descarga con `scripts/descargar-libs.ps1` (RAG semántico — embeddings)
-- Modelo embeddings `Xenova/paraphrase-multilingual-MiniLM-L12-v2` int8 ONNX → `assets/models/minilm-l12-v2-int8.onnx` (~113 MB) + tokenizer `minilm-l12-v2-tokenizer.json` (~16 MB). **NO commiteados al repo** (superan límite y son descargas pesadas) — se descargan con `scripts/descargar-libs.ps1` (curl con resume desde HuggingFace)
+- CryptoJS → `assets/js/libs/crypto-js.js` (PBKDF2-SHA256 para PIN y frase de recuperación)
+- Pako → `assets/js/libs/pako.js` (compresión)
+- Chart.js v4 → `assets/js/libs/chart.js` (gráficos)
+- QRCode → `assets/js/libs/qrcode.js` (QR de citas)
+- JSZip v3.10.1 → `assets/js/libs/jszip.min.js` (Backup/Restore ZIP `.ahabackup`)
+- Alpine.js 3.14 + DaisyUI 3.9 + Tailwind precompilado + Bootstrap Icons + Inter (self-hosted)
 
-## 🧠 IA Jutia
-- Perfil: Full (búsqueda inteligente + Base de Conocimiento)
-- Motor: FlexSearch v0.6.30 (búsqueda full-text client-side, tokenize forward + cache)
-- Indexa clientes (nombre, teléfono, email), profesionales, servicios y citas
-- **Reindexación automática**: `core/ia.js` se suscribe a `modulo-refresh` → `reindexarEntidad(tabla)` recrea solo el índice afectado (clientes/profesionales/servicios/citas). `_cacheado*` es por-entidad, NO global — el índice nunca queda obsoleto al crear/editar datos
-- **Búsqueda inteligente**: índices con `threshold: 20` + `resolution: 3` (tolerancia a typos: "juan lope" → "Juan López") y campos normalizados `*Norm` sin acentos (`_conNorm()`: "miguel angel" → "Miguel Ángel"); `buscar()` normaliza la query. Resultados con `_score` ponderado (nombre > telefono/email > otros; citas futuras +1) y deduplicados
-- **Búsqueda combinada**: la Búsqueda Inteligente del módulo combina BD (`iaJutia.buscar`) + documentos (`iaKb.buscar`) en tarjetas con badge "Documento" + snippet; click en documento → `preguntarDesdeBusqueda()` lanza la consulta en el chat
-- **Base de Conocimiento** (`core/ia-kb.js`): documentos TXT/MD/DOCX/PDF → chunks (600 chars, solape 100) → tabla Dexie `chunks_ia` (con `embedding` Float32Array 384d, property no indexada => sin bump de schema) → índice FlexSearch (campo `texto` + `textoNorm`) → QA con fuentes citadas (chips con docNombre)
-- **RAG semántico** (`core/embeddings.js`, `window.embeddings`): ONNX Runtime Web (build WASM-only) + `paraphrase-multilingual-MiniLM-L12-v2` int8 (384d). Tokenizer SentencePiece **UNIGRAM** (no WordPiece) + Viterbi; inputs ONNX `input_ids`/`attention_mask`/`token_type_ids` → `last_hidden_state` → MEAN pooling sobre attention_mask + L2 normalize. `agregarDocumento()` vectoriza cada chunk (batch); `buscar()`/`responder()` intenta **cosine similarity primero** (`_buscarSemantico`) y hace **fallback a FlexSearch keyword** si embeddings no están listos o fallan. Init lazy en background (`_initEmbeddingsBg()`), nunca bloquea `iaKb.init()`. **Contexto**: funciona en HTTP y Capacitor APK; en `file://` Chrome bloquea `import()`/XHR locales → degrada a keyword automáticamente
-- **QA consolidado**: `responder()` consolida los top-3 chunks **completos** (`r.texto`, no `r.snippet`) — nunca corta el inicio del pasaje — en una respuesta con bullets + fuentes (límite ~1400 chars). `buscar()` (web) usa cosine primero y rankea por semejanza; fallback keyword por nº de términos de la query coincidentes; los snippets recortados quedan solo para tarjetas de la Búsqueda Inteligente
-- Tablas Dexie extra: `documentos_ia` (++id, nombre, tipo, fecha, creadoEn) + `chunks_ia` (++id, docId, idx, texto) — version bump aditivo. `embedding` es property NO indexada en `chunks_ia` (no requiere bump de schema)
-- **Indexado**: `agregarDocumento()` SIEMPRE usa `db.chunks_ia.bulkAdd(rows, { allKeys: true })` — sin `allKeys` Dexie devuelve un número y solo el chunk 1 entra al índice FlexSearch
-- **Limpieza**: `_initWeb()` elimina chunks huérfanos (docId sin documento_ia existente)
-- **Chat**: burbujas usuario (teal #1a6b4c) / IA (gris #F3F4F6) con historial persistente en localStorage (`jutia_chat`), indicador "escribiendo…" (`@keyframes blink`), preguntas sugeridas al inicio, botón "Nuevo chat", fuentes citadas como chips
-- Estadísticas: totales, citas hoy, ingresos, ocupación
-- Predicción: promedio de citas/día con nivel de confianza (día pico/valle por día de semana)
+## 🧠 IA Jutia eliminada (2026-12)
+Se borraron `core/ia.js`, `core/ia-kb.js`, `core/embeddings.js` y `modules/ia-jutia.js`. El dashboard calcula sus KPI con SQL en `modules/dashboard.js`. No reintroduzcas FlexSearch, ONNX ni `assets/models/`.
 
 ## ⚙️ Configuración (project.config.js)
 
 ```js
-modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'reportes', 'configuracion', 'notificaciones', 'ia-jutia']
+modulosActivos: ['dashboard', 'clientes', 'citas', 'servicios', 'profesionales', 'reportes', 'auditoria', 'configuracion', 'notificaciones']
+db.tables: ['clientes', 'citas', 'servicios', 'profesionales', 'configuracion', 'notificaciones', 'historial', 'pagos', 'empleados', 'caja_dias', 'caja_participacion', 'auditoria']
 ```
 
 ## 🐛 Bugs Conocidos y Correcciones
@@ -363,3 +418,57 @@ px cap sync android → ./gradlew assembleRelease con secrets → artefacto ha-
 - [x] Safe areas (bottom-nav/FAB)
 - [x] Firma release + versión parametrizable (build.gradle)
 - [x] CI build-apk.yml + generate-keystore.yml (build firmado verificado)
+
+## 🔄 Actualización 2026-12: SQLite, auth con PIN, auditoría y dashboard clickeable
+
+> Las secciones anteriores sobre Dexie, IndexedDB, IA Jutia y cifrado por campo son históricas. El estado vigente es el siguiente.
+
+### Datos y migraciones
+- **SQLite** como fuente única (`core/data/`): `schema.js` (esquema v3), `drivers.js` (Capacitor/Tauri), `driver-dev.js` (HTTP local), `db.js` (`window.dbSql`) y `periodo.js` (`window.AHA_PERIODO`).
+- `core/db.js` es un shim que conserva la API: `dbLocal.getAll/get/where/first` para leer y `db[tabla].put/add/update/delete/clear/bulkAdd` para escribir.
+- **Dinero**: centavos INTEGER en SQLite, pesos en JS (`AHA_SCHEMA.tablas[t].dinero`). **Fechas**: `fecha`/`hora` TEXT e instantes epoch ms INTEGER.
+- **Migración v2**: `ALTER TABLE citas ADD COLUMN qrCodigo TEXT`. **v3**: tablas `empleados`, `caja_dias`, `caja_participacion`, `auditoria`; defaults `seguridad.sesionMinutos=30`, `seguridad.intentosMax=3`, `seguridad.bloqueoMinutos=5`, `auditoria.retenerDias=180`.
+- `.exe` usa SQLCipher. En APK la base queda en almacenamiento privado. En navegador suelto se usa `_dev/aha_citas.db` solo para pruebas.
+
+### Acceso de empleados (`core/auth.js`)
+- `window.AHA_AUTH` inicia overlay de login al arrancar; `AHA_LISTO` se resuelve cuando hay sesión activa.
+- **Primer arranque**: sin empleados, exige crear 2 administradores y frase de recuperación (20+ caracteres); muestra la frase una vez y luego permite entrar.
+- **PIN**: 4 dígitos, `PBKDF2-SHA256` con 10 000 iteraciones y salt de 16 bytes. `resetPin()` y `desbloquear()` recalculan/limpian estado.
+- **Bloqueo**: al alcanzar `seguridad.intentosMax` se guarda `bloqueadoHasta = ahora + bloqueoMinutos` y se registra `auth.bloqueo`. `iniciarSesion()` rechaza durante el bloqueo.
+- **Sesión**: `window.AHA_SESION = { id, nombre, rol }`, actividad rastreada con `pointerdown`, `keydown`, `touchstart` y `wheel`; `_revisarInactividad()` bloquea al cumplir `sesionMinutos` y registra `auth.expiro`.
+- **Recuperación**: frase de recuperación (hash guardado) permite restablecer el PIN de una cuenta administradora; los fallos se auditan como `auth.recuperacion_fallida`.
+- **CRUD de empleados**: Configuración → Seguridad y usuarios (solo admin). Crear/editar activa/rol, resetear PIN y desbloquear. Se registran `empleados.guardar`, `empleado.actualizar`, `empleado.reset_pin`, `empleado.desbloquear`.
+- **Demo** (solo con seed): Ana García/`1234` (admin), Luis Pérez/`5678` (admin), Sofía Ramírez/`2468` (empleado). Frase demo: `AHA Citas demo recuperacion 2026`.
+
+### Auditoría (`core/auditoria.js`, `modules/auditoria.js`)
+- **Automática**: hook en `core/data/db.js` sobre `put/update/del/clear`. Registra acción derivada (`tabla.guardar/actualizar/eliminar/limpiar`), entidad, id y resumen de campos. Excluye la tabla `auditoria`.
+- **Semántica**: `AHA_AUDIT.registrar({ accion, entidad, entidadId, detalle })`. Eventos clave: `auth.login`, `auth.logout`, `auth.expiro`, `auth.fallo`, `auth.bloqueo`, `auth.setup_inicial`, `auth.recuperar`, `caja.abrir/cerrar/reabrir`, `citas.completar`, `pagos.reembolso`, `backup.exportar/importar`, `datos.recargar_demo`.
+- **Sanitización**: se eliminan claves `pin`, `pinHash`, `pinSalt`, `password`, `token`, `frase`, `secreto` en cualquier profundidad del detalle.
+- **Control**: `AHA_AUDIT.sinAuto(async () => { ... })` para seeds e importaciones; `AHA_AUDIT.conEvento()` para agrupar operación + evento; `purgarAntiguos()` aplica retención de `auditoria.retenerDias` y se ejecuta al arrancar.
+- **Módulo**: solo admin. KPIs (eventos hoy, fallos de PIN hoy, eventos del período, último evento), filtros por rango/empleado/entidad/acción/texto, paginación de 25, export CSV/JSON. `appRouter.navegar()` redirige a dashboard si un no-admin pide `auditoria`.
+
+### Navegación contextual y UX
+- `navegarA(modulo, params)` → evento `navegar-a` → `app.navegar()` guarda `window.AHA_NAV`. El módulo destino llama `consumirNavParams()` al inicio de `render()` y consume los parámetros una sola vez.
+- **Dashboard clickeable**: KPI “Cobrado hoy” → Reportes de hoy; “Por cobrar” → Agenda de hoy con filtro `por_cobrar`; “Citas hoy” → Agenda de hoy; “Ticket prom.” → Reportes; alertas → Agenda con filtro (`pendientes`, `qr_vencido`, `sin_cobrar`); fila de cola → Agenda con `citaId` (resalta `.is-target` y hace scroll); “Ver movimientos” → Reportes del día; barra del Chart.js → Reportes de esa fecha; celdas del mini calendario → Agenda de esa fecha.
+- **Badges**: base `.badge-ds` + variantes de color; helpers `_badgeEstado()`, `_badgeHtml()`, `_etiquetaEstado()`, `_badgeClase()` en `core/ui.js`. Aplicados en dashboard, citas, reportes, profesionales, configuración y auditoría.
+- **Reembolsos**: modal `danger` con campo motivo opcional (`confirmarPersonalizado`) y auditoría `pagos.reembolso`. Sin diálogos nativos `confirm()`/`alert()`/`prompt()`.
+- **Command palette**: incluye Auditoría (solo admin) y acciones Nueva cita, Reporte de hoy y Ver auditoría.
+- **Backup**: incluye todas las tablas, registra `backup.exportar`/`backup.importar`, importa dentro de `sinAuto` y tolera backups antiguos sin las tablas nuevas.
+
+### Verificación vigente
+- `node scripts/test-data.mjs` → cubre esquema v3, dinero, PK, QR, auditoría (auto/sanitización/sinAuto/purga), empleados (PBKDF2, bloqueo, sesión, recuperación) y espera `TODO OK`.
+- `node --check` sobre los JS afectados.
+- `node scripts/build-web.mjs` → `mobile/www`; `node scripts/build-desktop.mjs` → `desktop/ui`.
+- Playwright sobre `http://localhost:8899`: login PIN, onboarding, menú de usuario, módulos admin/no-admin, navegación contextual, modal de reembolso, badges a 390 px y consola sin errores.
+
+### Checklist actualizado
+- [x] SQLite reemplaza Dexie (APK Capacitor y `.exe` Tauri SQLCipher)
+- [x] Citas, pagos, caja del día y reembolso auditado
+- [x] Login con PIN, bloqueo por intentos, sesión inactiva, recuperación y onboarding
+- [x] CRUD de empleados y sección Seguridad en Configuración
+- [x] Auditoría automática + eventos semánticos + módulo con filtros y export
+- [x] Dashboard clickeable con navegación contextual a Agenda y Reportes
+- [x] Badges `.badge-ds` y modal de reembolso con motivo (sin alertas nativas)
+- [x] Backup con tablas nuevas y auditoría
+- [x] `test-data.mjs` ampliado, builds web/desktop y Playwright verificados
+- [ ] APK/`.exe` reales: impresión térmica, lector USB y descarga PNG en Tauri WebView2 sin verificar en dispositivo

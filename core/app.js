@@ -9,6 +9,10 @@ window.appShell = () => ({
   modulos: {},
   badgeCitasHoy: 0,
   badgeNoLeidas: 0,
+  usuario: null,
+  usuarioInicial: '',
+  esAdmin: false,
+  userMenuOpen: false,
   moduloLabels: {
     dashboard: 'Dashboard',
     citas: 'Agenda',
@@ -16,6 +20,7 @@ window.appShell = () => ({
     servicios: 'Servicios',
     profesionales: 'Profesionales',
     reportes: 'Reportes',
+    auditoria: 'Auditoría',
     notificaciones: 'Notificaciones',
     configuracion: 'Configuración'
   },
@@ -23,19 +28,53 @@ window.appShell = () => ({
   init() {
     window.addEventListener('online', () => { this.offline = false; });
     window.addEventListener('offline', () => { this.offline = true; });
-    document.addEventListener('navegar-a', (e) => { this.navegar(e.detail); });
+    document.addEventListener('navegar-a', (e) => {
+      const d = e.detail;
+      if (d && typeof d === 'object') this.navegar(d.modulo, d.params);
+      else this.navegar(d);
+    });
     document.addEventListener('modulo-refresh', (e) => {
       const target = e.detail;
       if (target && target === this.modulo) this.cargarModulo(target);
       this.actualizarBadges();
     });
     document.addEventListener('badge-refresh', () => this.actualizarBadges());
+    document.addEventListener('sesion-cambiada', () => {
+      this._syncSesion();
+      if (this.modulo === 'auditoria' && !this.esAdmin) this.navegar('dashboard');
+    });
     // Restaurar último módulo visitado (persistido en localStorage)
     const ultimo = this._ultimoModulo();
     this.modulo = ultimo;
-    this.cargarModulo(ultimo);
-    this.actualizarBadges();
+    this._esperarListo().then(() => {
+      this._syncSesion();
+      if (this.modulo === 'auditoria' && !this.esAdmin) { this.navegar('dashboard'); return; }
+      this.cargarModulo(this.modulo);
+      this.actualizarBadges();
+    });
     setInterval(() => this.actualizarBadges(), 60000);
+  },
+
+  async _esperarListo() {
+    if (!window.AHA_LISTO) {
+      await new Promise((resolve) => {
+        const t = setInterval(() => {
+          if (window.AHA_LISTO) { clearInterval(t); resolve(); }
+        }, 15);
+        setTimeout(() => { clearInterval(t); resolve(); }, 8000);
+      });
+    }
+    if (window.AHA_LISTO) {
+      try { await window.AHA_LISTO; } catch (e) { /* el boot ya registró el error */ }
+    }
+  },
+
+  _syncSesion() {
+    const s = window.AHA_SESION || null;
+    this.usuario = s ? { id: s.id, nombre: s.nombre, rol: s.rol } : null;
+    this.usuarioInicial = s && s.nombre ? String(s.nombre).trim().charAt(0).toUpperCase() : '?';
+    this.esAdmin = !!(s && s.rol === 'admin');
+    if (!s) this.userMenuOpen = false;
   },
 
   _ultimoModulo() {
@@ -48,7 +87,8 @@ window.appShell = () => ({
 
   async actualizarBadges() {
     try {
-      const citasHoy = await dbLocal.where('citas', 'fecha', new Date().toISOString().split('T')[0]);
+      const fh = window.AHA_PERIODO ? await window.AHA_PERIODO.hoy() : new Date().toISOString().split('T')[0];
+      const citasHoy = await dbLocal.where('citas', 'fecha', fh);
       this.badgeCitasHoy = citasHoy.filter(c => c.estado !== 'cancelada').length;
       const notis = await dbLocal.getAll('notificaciones');
       this.badgeNoLeidas = notis.filter(n => !n.leida).length;
@@ -59,17 +99,31 @@ window.appShell = () => ({
     this.drawerOpen = !this.drawerOpen;
   },
 
-  navegar(mod) {
+  cambiarUsuario() {
+    this.userMenuOpen = false;
+    if (window.AHA_AUTH) window.AHA_AUTH.bloquear('cambio');
+  },
+
+  cerrarSesion() {
+    this.userMenuOpen = false;
+    if (window.AHA_AUTH) window.AHA_AUTH.cerrarSesion();
+  },
+
+  navegar(mod, params) {
+    if (mod === 'auditoria' && !this.esAdmin) mod = 'dashboard';
     this.modulo = mod;
     this.drawerOpen = false;
     this.menuMasAbierto = false;
+    this.userMenuOpen = false;
+    window.AHA_NAV = params ? Object.assign({}, params) : { _limpio: true };
+    this._navParams = window.AHA_NAV;
     try { localStorage.setItem('aha_ultimo_modulo', mod); } catch (e) { /* silent */ }
     this.cargarModulo(mod);
   },
 
   async cargarModulo(mod) {
-    // Ningún módulo consulta la base antes de que el arranque termine
-    if (window.AHA_LISTO) { try { await window.AHA_LISTO; } catch (e) {} }
+    // Ningún módulo consulta la base antes de que el arranque (y el login) terminen
+    await this._esperarListo();
     const skeleton = this.generarSkeleton(mod);
     this.contenido = skeleton;
     await this.$nextTick();
@@ -165,6 +219,14 @@ window.appShell = () => ({
       </div>
       <div class="space-y-3">
         <div class="sk-el sk-row"></div><div class="sk-el sk-row"></div><div class="sk-el sk-row"></div>
+      </div>`,
+      auditoria: `<div class="flex items-center justify-between mb-4">
+        <div class="sk-el sk-heading" style="margin:0;width:140px;height:20px"></div>
+        <div class="sk-el sk-badge"></div>
+      </div>
+      <div class="sk-el" style="height:70px;border-radius:12px;margin-bottom:12px"></div>
+      <div class="space-y-3">
+        <div class="sk-el sk-row"></div><div class="sk-el sk-row"></div><div class="sk-el sk-row"></div><div class="sk-el sk-row"></div>
       </div>`,
       default: '<div class="sk-el sk-heading"></div><div class="space-y-3"><div class="sk-el sk-row"></div><div class="sk-el sk-row"></div><div class="sk-el sk-row"></div></div>'
     };

@@ -4,14 +4,25 @@ window.mod_citas = {
   _dropdownOpen: null,
   ordenAsc: true,
   busquedaActual: '',
+  _filtro: '',
+  _citaDestacada: null,
 
   async render() {
-    const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado);
+    const nav = consumirNavParams();
+    if (nav) {
+      if (typeof nav.fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(nav.fecha)) this.diaSeleccionado = nav.fecha;
+      this._filtro = nav.filtro || '';
+      this._citaDestacada = nav.citaId ? Number(nav.citaId) : null;
+    }
+    const citas = await this._cargarCitasDia(this.diaSeleccionado);
     return `
       <div class="space-y-6">
-        <div class="flex items-center justify-between">
-          <h2 class="text-lg font-semibold" style="color:#1F2937"><i class="bi bi-calendar-event-fill" style="color:#1a6b4c;margin-right:8px"></i> Agenda</h2>
-          <div class="flex items-center gap-2 flex-wrap justify-end">
+        <header class="page-head">
+          <div class="page-head-main">
+            <h2 class="page-head-title"><i class="bi bi-calendar-event-fill" style="color:#1a6b4c"></i> Agenda</h2>
+            <p class="page-head-sub">Confirma llegadas, cobra y gestiona el día</p>
+          </div>
+          <div class="page-head-actions">
             <button class="btn-ds btn-ds-ghost" onclick="window.mod_citas.abrirConfirmacion()" title="Leer QR o confirmar por nombre">
               <i class="bi bi-qr-code-scan"></i> Llegadas
             </button>
@@ -22,7 +33,7 @@ window.mod_citas = {
               <i class="bi bi-plus-lg"></i> Nueva Cita
             </button>
           </div>
-        </div>
+        </header>
 
         <div class="card-ds p-4">
           <div class="flex items-center justify-between mb-4 cal-header-row">
@@ -46,9 +57,10 @@ window.mod_citas = {
         </div>
 
         <div class="space-y-3" id="lista-citas">
-          <div style="position:relative">
-            <i class="bi bi-search" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#9CA3AF;font-size:14px"></i>
-            <input type="text" id="buscar-cita" class="w-full pl-10 pr-4 py-2.5 rounded-lg text-sm" style="background:#fff;border:1px solid #E5E7EB;color:#1F2937;outline:none" placeholder="Buscar por cliente, servicio o profesional..." oninput="window.mod_citas.buscar(this.value)">
+          <div id="citas-filtro-chip">${this._chipFiltro()}</div>
+          <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input type="text" id="buscar-cita" class="search-input" placeholder="Buscar por cliente, servicio o profesional..." oninput="window.mod_citas.buscar(this.value)">
           </div>
           <div id="citas-items">${this._renderLista(citas)}</div>
         </div>
@@ -270,17 +282,88 @@ window.mod_citas = {
     return html;
   },
 
+  _filtroTexto(filtro) {
+    const mapa = {
+      por_cobrar: 'Por cobrar (saldo pendiente)',
+      sin_cobrar: 'Completadas con saldo pendiente',
+      pendientes: 'Por confirmar',
+      qr_vencido: 'QR vencidos',
+      completadas: 'Completadas'
+    };
+    return mapa[filtro] || '';
+  },
+
+  _chipFiltro() {
+    const texto = this._filtroTexto(this._filtro);
+    if (!texto) return '';
+    return `<div class="flex items-center gap-2 flex-wrap p-2.5 rounded-xl" style="background:#F0FDF4;border:1px solid #A7F3D0">
+      <span class="text-xs font-semibold" style="color:#047857"><i class="bi bi-funnel-fill" style="margin-right:5px"></i>Filtro: ${texto}</span>
+      <button type="button" class="btn-ds btn-ds-ghost btn-ds-sm" onclick="window.mod_citas.limpiarFiltro()">
+        <i class="bi bi-x-lg"></i> Quitar filtro
+      </button>
+    </div>`;
+  },
+
+  limpiarFiltro() {
+    this._filtro = '';
+    this._citaDestacada = null;
+    const chip = document.getElementById('citas-filtro-chip');
+    if (chip) chip.innerHTML = '';
+    this._refreshLista();
+  },
+
+  async _cargarCitasDia(dia) {
+    let citas = await dbLocal.where('citas', 'fecha', dia);
+    if (!this._filtro) return citas;
+    const filtro = this._filtro;
+    const conPagado = (filtro === 'por_cobrar' || filtro === 'sin_cobrar');
+    const pagosMapa = {};
+    if (conPagado && citas.length) {
+      const ids = citas.map((c) => c.id);
+      const marcas = ids.map(() => '?').join(',');
+      const filas = await dbSql.query(
+        `SELECT citaId, SUM(CASE WHEN tipo = 'reembolso' THEN -montoCentavos ELSE montoCentavos END) AS pagadoCentavos
+         FROM pagos WHERE anuladoEn IS NULL AND citaId IN (${marcas}) GROUP BY citaId`,
+        ids
+      );
+      filas.forEach((f) => { pagosMapa[f.citaId] = Number(f.pagadoCentavos || 0); });
+    }
+    if (conPagado) {
+      citas = citas.filter((c) => {
+        if (c.estado === 'cancelada') return false;
+        const total = Number(c.montoCentavos || 0) - Number(c.descuentoCentavos || 0);
+        const pagado = pagosMapa[c.id] || 0;
+        if (filtro === 'sin_cobrar') return c.estado === 'completada' && pagado < total - 0.5;
+        return total - pagado > 0.5;
+      });
+      citas.forEach((c) => { c.pagadoCentavos = pagosMapa[c.id] || 0; });
+    } else if (filtro === 'pendientes') {
+      citas = citas.filter((c) => c.estado === 'pendiente');
+    } else if (filtro === 'completadas') {
+      citas = citas.filter((c) => c.estado === 'completada');
+    } else if (filtro === 'qr_vencido') {
+      const ahora = Date.now();
+      citas = citas.filter((c) => c.qrToken && !c.qrUsadoEn && c.qrExpira && Number(c.qrExpira) < ahora);
+    }
+    return citas;
+  },
+
   _renderLista(citas, query) {
     if (citas.length === 0) return `<div class="text-center py-12">
   <i class="bi bi-calendar-plus" style="font-size:36px;color:#D1D5DB;display:block;margin-bottom:8px"></i>
-  <p style="color:#4B5563;font-size:14px;font-weight:500">Sin citas para este d\u00eda</p>
-  <p style="color:#9CA3AF;font-size:12px;margin-top:4px">\u00bfUn hueco en la agenda?</p>
+  <p style="color:#4B5563;font-size:14px;font-weight:500">${this._filtro ? 'Sin citas con este filtro' : 'Sin citas para este día'}</p>
+  <p style="color:#9CA3AF;font-size:12px;margin-top:4px">${this._filtro ? 'Prueba quitar el filtro o cambia de día.' : '¿Un hueco en la agenda?'}</p>
   <button class="btn-ds btn-ds-primary mt-4" onclick="window.mod_citas.nuevaCita()">
     <i class="bi bi-plus-lg"></i> Agendar ahora
   </button>
 </div>`;
-    return [...citas].sort((a, b) => this.ordenAsc ? (a.hora || '').localeCompare(b.hora || '') : (b.hora || '').localeCompare(a.hora || '')).map((c, i) => `
-              <div class="card-ds p-4 stagger-item" style="animation-delay:${i*70}ms${c.estado !== 'pendiente' ? ';opacity:0.7' : ''}">
+    return [...citas].sort((a, b) => this.ordenAsc ? (a.hora || '').localeCompare(b.hora || '') : (b.hora || '').localeCompare(a.hora || '')).map((c, i) => {
+      const target = Number(c.id) === Number(this._citaDestacada);
+      const saldo = c.pagadoCentavos !== undefined
+        ? ((Number(c.montoCentavos || 0) - Number(c.descuentoCentavos || 0) - Number(c.pagadoCentavos || 0)) / 100)
+        : null;
+      return `
+              <div class="card-ds p-4 stagger-item${target ? ' is-target' : ''}" ${target ? 'data-cita-target="1"' : ''} style="animation-delay:${i*70}ms${c.estado !== 'pendiente' && !target ? ';opacity:0.7' : ''}">
                 <div class="flex items-center gap-4 mb-2">
                   <div class="text-center" style="min-width:56px">
                     <div class="text-base font-bold" style="color:#1a6b4c">${(c.hora || '').slice(0, 5)}</div>
@@ -292,11 +375,16 @@ window.mod_citas = {
                       <p class="text-xs truncate" style="color:#4B5563">${resaltarCoincidencia(c.servicioNombre, query) || ''}${c.profesionalNombre ? ' · ' + resaltarCoincidencia(c.profesionalNombre, query) : ''}</p>
                     </div>
                   </div>
-                  <span class="text-xs font-medium px-2.5 py-1 rounded-full ${this._badgeEstado(c.estado)}">${this._etiquetaEstado(c.estado)}</span>
+                  <div class="text-right shrink-0">
+                    ${_badgeEstado(c.estado)}
+                    ${saldo !== null && saldo > 0.009 ? `<p class="text-xs mt-1" style="color:#B45309;font-variant-numeric:tabular-nums">${formatearMoneda(saldo)} pend.</p>` : ''}
+                    ${saldo !== null && saldo <= 0.009 ? `<p class="text-xs mt-1" style="color:#059669">Pagado</p>` : ''}
+                  </div>
                 </div>
                 ${this._renderAcciones(c)}
               </div>
-            `).join('');
+            `;
+    }).join('');
   },
 
   _etiquetaEstado(estado) {
@@ -330,7 +418,7 @@ window.mod_citas = {
     }
     // Acciones para cita completada: reembolsar y ver detalles de pago
     if (puedePagar) {
-      botones.push(`<button class="btn-action-icon btn-reembolsar" data-tip="Reembolsar" onclick="window.mod_citas.reembolsar(${c.id})"><i class="bi bi-arrow-undo"></i> Reembolsar</button>`);
+      botones.push(`<button class="btn-action-label btn-reembolsar" onclick="window.mod_citas.reembolsar(${c.id})"><i class="bi bi-arrow-undo"></i> Reembolsar</button>`);
     }
     if (c.estado === 'pendiente') {
       botones.push(`<button class="btn-action-icon btn-posponer" data-tip="Reprogramar" onclick="window.mod_citas.posponer(${c.id})"><i class="bi bi-calendar-plus"></i></button>`);
@@ -345,7 +433,7 @@ window.mod_citas = {
     const cal = document.getElementById('calendario-dias');
     const titulo = document.getElementById('calendario-titulo');
     const lista = document.getElementById('citas-items');
-    const citas = await dbLocal.where('citas', 'fecha', dia);
+    const citas = await this._cargarCitasDia(dia);
     if (cal) cal.innerHTML = await this._generarCalendario();
     if (titulo) titulo.textContent = this._tituloPeriodo();
     if (lista) { lista.innerHTML = this._renderLista(citas); return; }
@@ -376,7 +464,7 @@ window.mod_citas = {
     const lista = document.getElementById('citas-items');
     Promise.all([
       cal ? this._generarCalendario() : '',
-      dbLocal.where('citas', 'fecha', this.diaSeleccionado)
+      this._cargarCitasDia(this.diaSeleccionado)
     ]).then(([calHtml, citas]) => {
       if (cal) cal.innerHTML = calHtml;
       if (titulo) titulo.textContent = this._tituloPeriodo();
@@ -398,7 +486,7 @@ window.mod_citas = {
     const lista = document.getElementById('citas-items');
     if (cal) { cal.innerHTML = await this._generarCalendario(); }
     if (titulo) { titulo.textContent = this._tituloPeriodo(); }
-    if (lista) { const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado); lista.innerHTML = this._renderLista(citas); }
+    if (lista) { const citas = await this._cargarCitasDia(this.diaSeleccionado); lista.innerHTML = this._renderLista(citas); }
   },
 
   nuevaCita() {
@@ -562,6 +650,11 @@ window.mod_citas = {
       window.accionPendiente = null;
       this.nuevaCita();
     }
+    const target = document.querySelector('[data-cita-target="1"]');
+    if (target) {
+      const suave = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      setTimeout(() => target.scrollIntoView({ block: 'center', behavior: suave ? 'smooth' : 'auto' }), 120);
+    }
 
     // Swipe horizontal en el calendario (móvil)
     const cal = document.getElementById('calendario-dias');
@@ -613,6 +706,20 @@ window.mod_citas = {
       cliente.totalVisitas = (cliente.totalVisitas || 0) + 1;
       await db.clientes.put(cliente);
     }
+    if (window.AHA_AUDIT) {
+      await AHA_AUDIT._registrarSeguro({
+        accion: 'citas.completar',
+        entidad: 'citas',
+        entidadId: cita.id,
+        detalle: {
+          cliente: cita.clienteNombre || '',
+          servicio: cita.servicioNombre || '',
+          fecha: cita.fecha || '',
+          hora: cita.hora || '',
+          monto: formatearMoneda(montoTotal / 100)
+        }
+      });
+    }
     // El dinero sale de pagos (Fase 4-5): completar no registra ingreso como tal,
     // el ingreso ya salió al crear el pago arriba. El toast deshacer revierte el pago.
     mostrarToastDeshacer('bi-check-circle-fill', 'Cita completada', `${cita.clienteNombre || ''} - ${cita.hora || ''}`, 'alert-success', 5000, async () => {
@@ -638,7 +745,7 @@ window.mod_citas = {
       }
       document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
     });
-    const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado);
+    const citas = await this._cargarCitasDia(this.diaSeleccionado);
     const lista = document.getElementById('citas-items');
     if (lista) { lista.innerHTML = this._renderLista(citas); }
   },
@@ -654,7 +761,7 @@ window.mod_citas = {
       await db.citas.put(cita);
       document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
     });
-    const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado);
+    const citas = await this._cargarCitasDia(this.diaSeleccionado);
     const lista = document.getElementById('citas-items');
     if (lista) { lista.innerHTML = this._renderLista(citas); }
   },
@@ -697,31 +804,52 @@ window.mod_citas = {
   async reembolsar(id) {
     const cita = await dbLocal.get('citas', id);
     if (!cita) return;
-    if (confirm(`¿Confirmar reembolso de ${formatearMoneda(Number(cita.montoCentavos) / 100)} a ${cita.clienteNombre || 'cliente'}?`)) {
-      await db.pagos.put({
-        citaId: cita.id,
-        tipo: 'reembolso',
-        montoCentavos: Number(cita.montoCentavos || 0),
-        propinaCentavos: 0,
-        metodo: 'efectivo',
-        empleadoId: window.AHA_SESION?.id || null,
-        empleadoNombre: window.AHA_SESION?.nombre || '',
-        fechaOperativa: hoy(),
-        creadoEn: Date.now(),
-        nota: `Reembolso solicitado por ${this._empleado()}`
-      });
-      // Actualizar estado de la cita a 'pendiente' o 'reembolsado'
-      cita.estado = 'pendiente';
-      await db.citas.put(cita);
-      mostrarToast('bi-arrow-undo', 'Reembolsado', `${cita.clienteNombre || ''} - ${cita.hora || ''}`, 'alert-success');
-      const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado);
-      const lista = document.getElementById('citas-items');
-      if (lista) { lista.innerHTML = this._renderLista(citas); }
-    }
+    const monto = formatearMoneda(Number(cita.montoCentavos) / 100);
+    confirmarPersonalizado(
+      'Confirmar reembolso',
+      `Se registrará un reembolso de ${monto} a ${cita.clienteNombre || 'cliente'} y la cita volverá a pendiente.`,
+      'danger',
+      async (motivo) => {
+        const nota = motivo ? `Reembolso: ${motivo}` : `Reembolso solicitado por ${this._empleado()}`;
+        await db.pagos.put({
+          citaId: cita.id,
+          tipo: 'reembolso',
+          montoCentavos: Number(cita.montoCentavos || 0),
+          propinaCentavos: 0,
+          metodo: 'efectivo',
+          empleadoId: window.AHA_SESION?.id || null,
+          empleadoNombre: window.AHA_SESION?.nombre || '',
+          fechaOperativa: hoy(),
+          creadoEn: Date.now(),
+          nota
+        });
+        cita.estado = 'pendiente';
+        await db.citas.put(cita);
+        if (window.AHA_AUDIT) {
+          await AHA_AUDIT._registrarSeguro({
+            accion: 'pagos.reembolso',
+            entidad: 'citas',
+            entidadId: cita.id,
+            detalle: {
+              cliente: cita.clienteNombre || '',
+              monto,
+              motivo: motivo || '',
+              fechaOperativa: cita.fecha || hoy()
+            }
+          });
+        }
+        mostrarToast('bi-arrow-undo', 'Reembolsado', `${cita.clienteNombre || ''} - ${cita.hora || ''}`, 'alert-success');
+        const citas = await this._cargarCitasDia(this.diaSeleccionado);
+        const lista = document.getElementById('citas-items');
+        if (lista) { lista.innerHTML = this._renderLista(citas); }
+      },
+      'Reembolsar',
+      { motivo: true, placeholder: 'Ej. Cliente insatisfecho' }
+    );
   },
 
   async _refreshLista() {
-    const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado);
+    const citas = await this._cargarCitasDia(this.diaSeleccionado);
     const lista = document.getElementById('citas-items');
     if (lista) { lista.innerHTML = this._renderLista(citas); }
   },
@@ -731,11 +859,11 @@ window.mod_citas = {
     const container = document.getElementById('citas-items');
     if (!container) return;
     if (!query || query.length < 2) {
-      const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado);
+      const citas = await this._cargarCitasDia(this.diaSeleccionado);
       container.innerHTML = this._renderLista(citas);
       return;
     }
-    const citas = await dbLocal.where('citas', 'fecha', this.diaSeleccionado);
+    const citas = await this._cargarCitasDia(this.diaSeleccionado);
     const q = query.toLowerCase();
     const filtradas = citas.filter(c =>
       (c.clienteNombre || '').toLowerCase().includes(q) ||

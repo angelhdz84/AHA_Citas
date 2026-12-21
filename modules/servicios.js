@@ -60,9 +60,12 @@ window.mod_servicios = {
     const categorias = [...new Set(servicios.map(s => s.categoria).filter(Boolean))];
     return `
       <div class="space-y-6">
-        <div class="flex items-center justify-between">
-          <h2 class="text-lg font-semibold" style="color:#1F2937"><i class="bi bi-tags-fill" style="color:#F59E0B;margin-right:8px"></i> Servicios</h2>
-          <div class="flex items-center gap-2">
+        <header class="page-head">
+          <div class="page-head-main">
+            <h2 class="page-head-title"><i class="bi bi-tags-fill" style="color:#D97706"></i> Servicios</h2>
+            <p class="page-head-sub">Catálogo y precios</p>
+          </div>
+          <div class="page-head-actions">
             <button class="sort-toggle ${this.ordenAsc ? 'active' : ''}" onclick="window.mod_servicios.toggleOrden()" title="Cambiar orden">
               <i class="bi ${this.ordenAsc ? 'bi-sort-up-alt' : 'bi-sort-down'}"></i> ${this.ordenAsc ? 'Antiguos 1°' : 'Recientes 1°'}
             </button>
@@ -70,11 +73,11 @@ window.mod_servicios = {
               <i class="bi bi-plus-lg"></i> Nuevo Servicio
             </button>
           </div>
-        </div>
+        </header>
 
-        <div style="position:relative">
-          <i class="bi bi-search" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#9CA3AF;font-size:14px"></i>
-          <input type="text" id="buscar-servicio" class="w-full pl-10 pr-4 py-2.5 rounded-lg text-sm" style="background:#fff;border:1px solid #E5E7EB;color:#1F2937;outline:none" placeholder="Buscar servicio..." oninput="window.mod_servicios.buscar(this.value)">
+        <div class="search-box">
+          <i class="bi bi-search"></i>
+          <input type="text" id="buscar-servicio" class="search-input" placeholder="Buscar servicio..." oninput="window.mod_servicios.buscar(this.value)">
         </div>
 
         <div id="servicios-items">
@@ -91,8 +94,8 @@ window.mod_servicios = {
                   <div class="text-right">
                     <p class="text-sm font-bold" style="color:#10B981">${formatearMoneda(s.precio)}</p>
                     <div class="flex gap-1 mt-1">
-                      <button class="text-xs px-2 py-1 rounded transition-colors" style="color:#4B5563;background:#F3F4F6" onclick="window.mod_servicios.editar(${s.id})"><i class="bi bi-pencil"></i></button>
-                      <button class="text-xs px-2 py-1 rounded transition-colors" style="color:#EF4444;background:rgba(239,68,68,0.08)" onclick="window.mod_servicios.eliminar(${s.id})"><i class="bi bi-trash"></i></button>
+                      <button class="btn-soft" onclick="window.mod_servicios.editar(${s.id})" aria-label="Editar servicio"><i class="bi bi-pencil"></i></button>
+                      <button class="btn-soft btn-soft-danger" onclick="window.mod_servicios.eliminar(${s.id})" aria-label="Eliminar servicio"><i class="bi bi-trash"></i></button>
                     </div>
                   </div>
                 </div>

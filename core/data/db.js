@@ -246,6 +246,12 @@ window.dbSql = {
       otras.map((c) => c + ' = excluded.' + c).join(', ');
   },
 
+  async _autoAuditar(accion, tabla, entidadId, extra) {
+    const A = window.AHA_AUDIT;
+    if (!A || typeof A._auto !== 'function') return;
+    await A._auto(accion, tabla, entidadId, extra);
+  },
+
   async put(tabla, obj) {
     const ganchos = window.AHA_GANCHOS && window.AHA_GANCHOS[tabla];
     if (ganchos && ganchos.antesDeGuardar) obj = ganchos.antesDeGuardar(obj);
@@ -253,9 +259,14 @@ window.dbSql = {
     const pk = this._pk(tabla);
     await this.exec(this._insertarSQL(tabla, fila), Object.values(fila));
 
-    if (fila[pk] !== undefined && fila[pk] !== null) return fila[pk];
-    const r = await this.query('SELECT last_insert_rowid() AS id', []);
-    return Number((r[0] && r[0].id) || 0);
+    let idFinal;
+    if (fila[pk] !== undefined && fila[pk] !== null) idFinal = fila[pk];
+    else {
+      const r = await this.query('SELECT last_insert_rowid() AS id', []);
+      idFinal = Number((r[0] && r[0].id) || 0);
+    }
+    await this._autoAuditar('guardar', tabla, idFinal, { objeto: obj });
+    return idFinal;
   },
 
   async bulkPut(tabla, lista) {
@@ -287,16 +298,21 @@ window.dbSql = {
       'UPDATE ' + tabla + ' SET ' + cols.map(c => c + ' = ?').join(', ') + ' WHERE ' + pk + ' = ?',
       cols.map(c => fila[c]).concat([id])
     );
+    await this._autoAuditar('actualizar', tabla, id, { objeto: unido, cambios });
     return 1;
   },
 
   async del(tabla, id) {
+    const previo = await this.get(tabla, id);
     const r = await this.exec('DELETE FROM ' + tabla + ' WHERE ' + this._pk(tabla) + ' = ?', [id]);
+    if (r.changes > 0) await this._autoAuditar('eliminar', tabla, id, { objeto: previo });
     return r.changes;
   },
 
   async clear(tabla) {
+    const conteo = await this.count(tabla);
     await this.exec('DELETE FROM ' + tabla, []);
+    await this._autoAuditar('limpiar', tabla, null, { conteo });
   },
 
   /* ---------- Utilidades ---------- */

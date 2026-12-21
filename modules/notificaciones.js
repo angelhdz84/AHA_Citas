@@ -5,12 +5,17 @@ window.mod_notificaciones = {
     const notis = await dbLocal.getAll('notificaciones');
     return `
       <div class="space-y-6">
-        <div class="flex items-center justify-between">
-          <h2 class="text-lg font-semibold" style="color:#1F2937"><i class="bi bi-bell-fill" style="color:#F59E0B;margin-right:8px"></i> Notificaciones</h2>
-          <button class="btn-ds btn-ds-ghost" onclick="window.mod_notificaciones.marcarTodasLeidas()">
-            <i class="bi bi-check-all"></i> Marcar todas le\u00eddas
-          </button>
-        </div>
+        <header class="page-head">
+          <div class="page-head-main">
+            <h2 class="page-head-title"><i class="bi bi-bell-fill" style="color:#D97706"></i> Notificaciones</h2>
+            <p class="page-head-sub">Alertas de citas y pagos</p>
+          </div>
+          <div class="page-head-actions">
+            <button class="btn-ds btn-ds-ghost" onclick="window.mod_notificaciones.marcarTodasLeidas()">
+              <i class="bi bi-check-all"></i> Marcar todas le\u00eddas
+            </button>
+          </div>
+        </header>
 
         <div class="flex gap-1 p-1 rounded-lg" style="background:#F3F4F6">
           <button class="noti-tab${this.filtro === 'todas' ? ' active' : ''}" data-tab="todas" onclick="window.mod_notificaciones.filtrar('todas')">Todas</button>

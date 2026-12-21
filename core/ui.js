@@ -1,61 +1,182 @@
-function mostrarToast(icono, titulo, mensaje = '', tipo = 'alert-info', duracion = 3000) {
-  const container = document.getElementById('toast-container');
+/* ============================================================
+   UI helpers: toasts, modales, formato, avatares.
+   Reglas de motion (ver docs/DESIGN.md):
+   - una sola curva de salida para la UI (--ease-out)
+   - el toast entra desde el borde y se puede interrumpir
+   - hover solo con puntero fino; press con :active
+   - prefers-reduced-motion desactiva desplazamientos
+   ============================================================ */
+
+/* Parámetros de navegación contextual (dashboard → módulo).
+   Se consumen una sola vez; en refrescos del mismo módulo no hay nav. */
+function consumirNavParams() {
+  const nav = window.AHA_NAV || null;
+  window.AHA_NAV = null;
+  return nav;
+}
+
+const TOAST_TIPOS = {
+  'alert-success': 'toast-success',
+  'alert-error': 'toast-error',
+  'alert-warning': 'toast-warning',
+  'alert-info': 'toast-info',
+  success: 'toast-success',
+  error: 'toast-error',
+  warning: 'toast-warning',
+  info: 'toast-info'
+};
+
+function _toastTipo(tipo) {
+  return TOAST_TIPOS[tipo] || 'toast-info';
+}
+
+function _toastContainer() {
+  let container = document.getElementById('toast-container');
   if (!container) {
-    const div = document.createElement('div');
-    div.id = 'toast-container';
-    div.className = 'toast toast-top toast-end z-50';
-    document.body.appendChild(div);
+    container = document.createElement('div');
+    container.id = 'toast-container';
+    container.className = 'toast-container';
+    container.setAttribute('role', 'status');
+    container.setAttribute('aria-live', 'polite');
+    document.body.appendChild(container);
   }
-  // APK: haptic en feedback de éxito/error
-  if (window.AHA_NATIVE && window.AHA_NATIVE.esNativo()) {
-    if (tipo === 'alert-success') window.AHA_NATIVE.hapticOk().catch(() => {});
-    else if (tipo === 'alert-error') window.AHA_NATIVE.hapticError().catch(() => {});
-  }
+  return container;
+}
+
+function _toastHaptic(tipo) {
+  if (!window.AHA_NATIVE || !window.AHA_NATIVE.esNativo()) return;
+  if (tipo === 'alert-success') window.AHA_NATIVE.hapticOk().catch(() => {});
+  else if (tipo === 'alert-error') window.AHA_NATIVE.hapticError().catch(() => {});
+}
+
+function _toastIcono(icono) {
+  return icono ? `<i class="bi ${icono}"></i>` : '<i class="bi bi-info-circle"></i>';
+}
+
+/* Crea el nodo del toast, lo inserta y programa su salida.
+   Devuelve el nodo para que el llamador pueda cancelarlo. */
+function _toastCrear({ icono, titulo, mensaje, tipo, duracion, onDeshacer }) {
+  const container = _toastContainer();
+  const tipoClase = _toastTipo(tipo);
   const toast = document.createElement('div');
-  toast.className = `alert ${tipo} shadow-lg animate__animated animate__fadeInRight flex items-center gap-2`;
-  toast.innerHTML = `<i class="bi ${icono}"></i><div><strong>${titulo}</strong>${mensaje ? '<br><span class="text-sm">' + mensaje + '</span>' : ''}</div>`;
-  document.getElementById('toast-container').appendChild(toast);
-  setTimeout(() => {
-    toast.classList.remove('animate__fadeInRight');
-    toast.classList.add('animate__fadeOutRight');
-    setTimeout(() => toast.remove(), 500);
-  }, duracion);
+  toast.className = `toast-item ${tipoClase}`;
+  toast.innerHTML = `
+    <span class="toast-icon">${_toastIcono(icono)}</span>
+    <div class="toast-body">
+      <span class="toast-title">${titulo || ''}</span>
+      ${mensaje ? `<span class="toast-msg">${mensaje}</span>` : ''}
+    </div>
+    ${typeof onDeshacer === 'function' ? '<button type="button" class="toast-undo-btn">Deshacer</button>' : ''}
+    <button type="button" class="toast-close" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+  `;
+  container.appendChild(toast);
+
+  // La pila no crece sin límite: el más viejo sale primero.
+  const sobrantes = [...container.children].slice(0, -3);
+  sobrantes.forEach(el => el.remove());
+
+  // Entrada en el siguiente frame para que la transición corra.
+  requestAnimationFrame(() => requestAnimationFrame(() => toast.classList.add('is-in')));
+
+  let restante = duracion;
+  let inicio = Date.now();
+  let timer = null;
+  let pausado = false;
+
+  const salir = () => {
+    if (!toast.parentNode || toast.classList.contains('is-out')) return;
+    clearTimeout(timer);
+    toast.classList.remove('is-in');
+    toast.classList.add('is-out');
+    toast.addEventListener('transitionend', () => toast.remove(), { once: true });
+    // Respaldo por si transitionend no dispara (reduced motion).
+    setTimeout(() => toast.remove(), 420);
+  };
+
+  const programar = () => {
+    clearTimeout(timer);
+    inicio = Date.now();
+    timer = setTimeout(salir, Math.max(600, restante));
+  };
+
+  const pausar = () => {
+    if (pausado) return;
+    pausado = true;
+    restante -= Date.now() - inicio;
+    clearTimeout(timer);
+  };
+
+  const reanudar = () => {
+    if (!pausado) return;
+    pausado = false;
+    programar();
+  };
+
+  toast.addEventListener('mouseenter', pausar);
+  toast.addEventListener('mouseleave', reanudar);
+  toast.addEventListener('focusin', pausar);
+  toast.addEventListener('focusout', reanudar);
+  toast.querySelector('.toast-close')?.addEventListener('click', salir);
+  if (typeof onDeshacer === 'function') {
+    toast.querySelector('.toast-undo-btn')?.addEventListener('click', () => {
+      salir();
+      try { onDeshacer(); } catch (e) { console.error('undo:', e); }
+    });
+  }
+
+  programar();
+  return toast;
+}
+
+function mostrarToast(icono, titulo, mensaje = '', tipo = 'alert-info', duracion = 3000) {
+  _toastHaptic(tipo);
+  return _toastCrear({ icono, titulo, mensaje, tipo, duracion });
 }
 
 function mostrarToastDeshacer(icono, titulo, mensaje, tipo, duracion, onDeshacer) {
-  const container = document.getElementById('toast-container');
-  if (!container) {
-    const div = document.createElement('div');
-    div.id = 'toast-container';
-    div.className = 'toast toast-top toast-end z-50';
-    document.body.appendChild(div);
+  _toastHaptic(tipo);
+  return _toastCrear({ icono, titulo, mensaje, tipo, duracion: duracion || 5000, onDeshacer });
+}
+
+/* --- Modales -------------------------------------------------
+   DaisyUI anima la apertura. El cierre se anima aquí para que no
+   desaparezca de golpe; el dialog real se cierra al terminar. */
+
+function _cerrarDialogo(dialog) {
+  if (!dialog || !dialog.open) return;
+  dialog.classList.add('modal-closing');
+  const terminar = () => {
+    dialog.classList.remove('modal-closing');
+    dialog.close();
+  };
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    terminar();
+    return;
   }
-  const toast = document.createElement('div');
-  toast.className = `alert ${tipo || 'alert-info'} shadow-lg animate__animated animate__fadeInRight flex items-center gap-2`;
-  const undoHtml = typeof onDeshacer === 'function' ? '<button class="toast-undo-btn" onclick="this._doUndo()">Deshacer</button>' : '';
-  toast.innerHTML = `<i class="bi ${icono}"></i><div class="flex-1"><strong>${titulo}</strong>${mensaje ? '<br><span class="text-sm">' + mensaje + '</span>' : ''}</div>${undoHtml}`;
-  if (typeof onDeshacer === 'function') {
-    const btn = toast.querySelector('.toast-undo-btn');
-    if (btn) { btn._doUndo = () => { onDeshacer(); toast.remove(); }; }
-  }
-  document.getElementById('toast-container').appendChild(toast);
-  const dur = duracion || 5000;
-  setTimeout(() => {
-    if (!toast.parentNode) return;
-    toast.classList.remove('animate__fadeInRight');
-    toast.classList.add('animate__fadeOutRight');
-    setTimeout(() => toast.remove(), 500);
-  }, dur);
+  let hecho = false;
+  const unaVez = () => { if (!hecho) { hecho = true; terminar(); } };
+  dialog.querySelector('.modal-box')?.addEventListener('transitionend', unaVez, { once: true });
+  setTimeout(unaVez, 220);
 }
 
 function mostrarModal(id) {
-  document.getElementById(id)?.showModal();
+  const dialog = document.getElementById(id);
+  if (!dialog) return;
+  dialog.classList.remove('modal-closing');
+  if (!dialog.open) dialog.showModal();
   if (window.AHA_NATIVE && window.AHA_NATIVE.esNativo()) window.AHA_NATIVE.hapticOk().catch(() => {});
 }
 
 function cerrarModal(id) {
-  document.getElementById(id)?.close();
+  _cerrarDialogo(document.getElementById(id));
 }
+
+// Cualquier cierre nativo (backdrop, Esc, form method=dialog) limpia la clase.
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('dialog.modal').forEach(dialog => {
+    dialog.addEventListener('close', () => dialog.classList.remove('modal-closing'));
+  });
+});
 
 // Resalta las coincidencias de una búsqueda con <span class="search-highlight">
 function resaltarCoincidencia(texto, q) {
@@ -143,6 +264,37 @@ function cargarBtn(btnId, cargando) {
   }
 }
 
+/* --- Citas por profesional ---------------------------------- */
+
+function _montoCita(c) {
+  if (Number.isFinite(c.montoCentavos)) return c.montoCentavos / 100;
+  return Number(c.monto) || 0;
+}
+
+const _ETIQUETAS_ESTADO = {
+  pendiente: 'Pendiente', confirmada: 'Confirmada', completada: 'Completada',
+  cancelada: 'Cancelada', no_asistio: 'No asistió'
+};
+
+function _etiquetaEstado(estado) {
+  return _ETIQUETAS_ESTADO[estado] || 'Pendiente';
+}
+
+function _badgeClase(estado) {
+  if (estado === 'completada') return 'badge-ok';
+  if (estado === 'cancelada' || estado === 'no_asistio') return 'badge-err';
+  if (estado === 'confirmada') return 'badge-info';
+  return 'badge-warn';
+}
+
+function _badgeHtml(texto, tono) {
+  return `<span class="badge-ds badge-${tono || 'muted'}">${texto || ''}</span>`;
+}
+
+function _badgeEstado(estado, etiqueta) {
+  return `<span class="badge-ds ${_badgeClase(estado)}">${etiqueta || _etiquetaEstado(estado)}</span>`;
+}
+
 async function abrirModalCitasProfesional(profId, diaFiltro) {
   window._citasProfActualId = profId;
   const profesional = await dbLocal.get('profesionales', profId);
@@ -187,7 +339,7 @@ async function abrirModalCitasProfesional(profId, diaFiltro) {
   for (const c of citasFiltradas) {
     if (!agrupadas[c.fecha]) agrupadas[c.fecha] = [];
     agrupadas[c.fecha].push(c);
-    totalMonto += c.monto || 0;
+    totalMonto += _montoCita(c);
   }
 
   document.getElementById('citas-prof-header').innerHTML = `
@@ -195,22 +347,11 @@ async function abrirModalCitasProfesional(profId, diaFiltro) {
     <div><p class="text-sm font-semibold" style="color:#1F2937">${profesional.nombre}</p><p class="text-xs" style="color:#6B7280">${profesional.especialidad || '—'}</p></div>
   `;
 
-  const tabPeriodo = diaFiltro && diaFiltro.length === 10 ? null : periodo;
+  // Pestañas de periodo: una sola activa, sin estilos en línea.
+  const tabPeriodo = diaFiltro && diaFiltro.length === 10 ? 'month' : periodo;
   document.querySelectorAll('#tab-cp-today, #tab-cp-week, #tab-cp-month').forEach(b => {
-    if (!b) return;
-    const isActive = (b.id === 'tab-cp-today' && tabPeriodo === 'today') ||
-                     (b.id === 'tab-cp-week' && tabPeriodo === 'week') ||
-                     (b.id === 'tab-cp-month' && (!tabPeriodo || tabPeriodo === 'month'));
-    b.style.background = isActive ? '#1a6b4c' : 'transparent';
-    b.style.color = isActive ? '#fff' : '#6B7280';
-    if (diaFiltro && diaFiltro.length === 10) {
-      document.getElementById('tab-cp-today').style.background = 'transparent';
-      document.getElementById('tab-cp-today').style.color = '#6B7280';
-      document.getElementById('tab-cp-week').style.background = 'transparent';
-      document.getElementById('tab-cp-week').style.color = '#6B7280';
-      document.getElementById('tab-cp-month').style.background = '#1a6b4c';
-      document.getElementById('tab-cp-month').style.color = '#fff';
-    }
+    const clave = b.id.replace('tab-cp-', '');
+    b.classList.toggle('active', clave === tabPeriodo);
   });
 
   const elList = document.getElementById('citas-prof-list');
@@ -221,13 +362,13 @@ async function abrirModalCitasProfesional(profId, diaFiltro) {
     elList.innerHTML = fechas.map(f => `
       <div class="mb-3">
         <p class="text-xs font-semibold" style="color:#6B7280;margin-bottom:4px;padding-left:2px"><i class="bi bi-calendar3" style="margin-right:4px"></i> ${formatearFecha(f)}</p>
-        ${agrupadas[f].map((c, i) => `
-          <div class="flex items-center justify-between p-2 rounded-lg" style="background:#F9FAFB;margin-bottom:2px">
-            <div class="flex items-center gap-2.5">
+        ${agrupadas[f].map(c => `
+          <div class="cite-row" style="margin-bottom:2px">
+            <div class="flex items-center gap-2.5 min-w-0">
               ${avatarHtml(c.clienteNombre, c.clienteAvatar, 26)}
-              <div><p class="text-sm font-medium" style="color:#1F2937">${c.clienteNombre || '—'}</p><p class="text-xs" style="color:#6B7280">${(c.hora || '').slice(0,5)} · ${c.servicioNombre || ''}</p></div>
+              <div class="min-w-0"><p class="text-sm font-medium truncate" style="color:#1F2937">${c.clienteNombre || '—'}</p><p class="text-xs truncate" style="color:#6B7280">${(c.hora || '').slice(0,5)} · ${c.servicioNombre || ''}</p></div>
             </div>
-            <span class="text-xs font-medium px-2 py-0.5 rounded-full ${c.estado === 'completada' ? 'bg-success/10 text-success' : c.estado === 'cancelada' ? 'bg-error/10 text-error' : 'bg-warning/10 text-warning'}">${c.estado || 'pendiente'}</span>
+            ${_badgeEstado(c.estado)}
           </div>
         `).join('')}
       </div>
@@ -236,10 +377,10 @@ async function abrirModalCitasProfesional(profId, diaFiltro) {
 
   document.getElementById('citas-prof-total').innerHTML = `
     <span style="color:#6B7280;font-size:12px">${citasFiltradas.length} cita${citasFiltradas.length !== 1 ? 's' : ''}</span>
-    <span style="color:#1a6b4c;font-size:13px;font-weight:700">${formatearMoneda(totalMonto)}</span>
+    <span style="color:#1a6b4c;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums">${formatearMoneda(totalMonto)}</span>
   `;
 
-  modal.showModal();
+  mostrarModal('modal-citas-profesional');
 }
 
 function cambiarPeriodoCitasProf(periodo) {
@@ -247,7 +388,7 @@ function cambiarPeriodoCitasProf(periodo) {
   abrirModalCitasProfesional(window._citasProfActualId);
 }
 
-function confirmarPersonalizado(titulo, mensaje, tipo, onConfirm, textoBoton) {
+function confirmarPersonalizado(titulo, mensaje, tipo, onConfirm, textoBoton, opciones) {
   const modal = document.getElementById('modal-confirmar');
   if (!modal) return;
   document.getElementById('confirm-titulo').textContent = titulo;
@@ -255,23 +396,27 @@ function confirmarPersonalizado(titulo, mensaje, tipo, onConfirm, textoBoton) {
   const icono = document.getElementById('confirm-icon');
   const iconWrap = document.getElementById('confirm-icon-wrap');
   const btn = document.getElementById('btn-confirmar-accion');
-  if (tipo === 'danger') {
-    icono.className = 'bi bi-exclamation-triangle-fill';
-    icono.style.color = '#EF4444';
-    iconWrap.style.background = 'rgba(239,68,68,0.1)';
-    btn.style.background = '#EF4444';
-  } else {
-    icono.className = 'bi bi-info-circle-fill';
-    icono.style.color = '#F59E0B';
-    iconWrap.style.background = 'rgba(245,158,11,0.1)';
-    btn.style.background = '#F59E0B';
+  const danger = tipo === 'danger';
+  icono.className = danger ? 'bi bi-exclamation-triangle-fill' : 'bi bi-info-circle-fill';
+  icono.style.color = danger ? '#EF4444' : '#F59E0B';
+  iconWrap.style.background = danger ? 'rgba(239,68,68,0.10)' : 'rgba(245,158,11,0.10)';
+  btn.className = 'btn-ds ' + (danger ? 'btn-ds-danger' : 'btn-ds-primary');
+  btn.style.background = '';
+  btn.style.color = '';
+  btn.textContent = textoBoton || (danger ? 'Eliminar' : 'Confirmar');
+  const extra = document.getElementById('confirm-extra');
+  const motivoInput = document.getElementById('confirm-motivo');
+  const pideMotivo = !!(opciones && opciones.motivo);
+  if (extra) extra.style.display = pideMotivo ? 'block' : 'none';
+  if (motivoInput) {
+    motivoInput.value = '';
+    motivoInput.placeholder = (opciones && opciones.placeholder) || 'Ej. Cliente insatisfecho';
   }
-  btn.style.color = '#fff';
-  btn.textContent = textoBoton || (tipo === 'danger' ? 'Eliminar' : 'Confirmar');
   window.__confirmCallback = function() {
-    if (typeof onConfirm === 'function') onConfirm();
-    modal.close();
+    const motivo = pideMotivo && motivoInput ? motivoInput.value.trim() : '';
+    if (typeof onConfirm === 'function') onConfirm(motivo);
+    _cerrarDialogo(modal);
     window.__confirmCallback = null;
   };
-  modal.showModal();
+  mostrarModal('modal-confirmar');
 }

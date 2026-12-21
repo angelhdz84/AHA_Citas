@@ -45,7 +45,15 @@ window.BackupManager = {
       }
     }
 
-    return zip.generateAsync({ type: 'blob' });
+    const blob = await zip.generateAsync({ type: 'blob' });
+    if (window.AHA_AUDIT) {
+      await window.AHA_AUDIT._registrarSeguro({
+        accion: 'backup.exportar',
+        entidad: 'backup',
+        detalle: { tablas: tablas.length, registros: Object.values(datos).reduce((s, arr) => s + arr.length, 0) }
+      });
+    }
+    return blob;
   },
 
   /**
@@ -87,16 +95,22 @@ window.BackupManager = {
     const dataStr = await zip.files['data.json'].async('string');
     const datos = JSON.parse(dataStr);
 
-    // Validar que tenga al menos las tablas esperadas
+    // Validar que tenga al menos las tablas clásicas esperadas.
+    // Tablas nuevas (pagos, empleados, caja_dias, auditoria...) pueden faltar
+    // en respaldos antiguos: se conservan los datos actuales en ese caso.
     const tablasEsperadas = PROJECT_CONFIG.db.tables;
-    for (const t of tablasEsperadas) {
+    const tablasObligatorias = ['clientes', 'citas', 'servicios', 'profesionales', 'configuracion'];
+    for (const t of tablasObligatorias) {
       if (!Array.isArray(datos[t])) {
         return { ok: false, mensaje: `Falta la tabla "${t}" en el backup` };
       }
     }
+    for (const t of tablasEsperadas) {
+      if (!Array.isArray(datos[t])) datos[t] = null;
+    }
 
     // Confirmar reemplazo mediante callback (patrón existente en el código)
-    const totalRegistros = tablasEsperadas.reduce((s, t) => s + datos[t].length, 0);
+    const totalRegistros = tablasEsperadas.reduce((s, t) => s + (Array.isArray(datos[t]) ? datos[t].length : 0), 0);
     const self = this;
     confirmarPersonalizado(
       'Importar datos',
@@ -130,39 +144,50 @@ window.BackupManager = {
    * @param {string[]} tablasEsperadas - Lista de nombres de tablas
    */
   async _ejecutarImportacion(zip, datos, tablasEsperadas) {
-    // Reemplazar datos tabla por tabla
-    for (const t of tablasEsperadas) {
-      try { await db[t].clear(); } catch {}
-      if (datos[t].length > 0) {
-        await db[t].bulkAdd(datos[t]);
-      }
-    }
+    const importadas = tablasEsperadas.filter((t) => Array.isArray(datos[t]));
+    const totalImportados = importadas.reduce((s, t) => s + datos[t].length, 0);
 
-    // Restaurar avatars desde el ZIP (Object URLs para file://)
-    const avatarFiles = Object.keys(zip.files).filter(
-      name => name.startsWith('assets/avatars/') && !name.endsWith('/')
-    );
-    for (const avatarPath of avatarFiles) {
-      try {
-        const blob = await zip.files[avatarPath].async('blob');
-        const url = URL.createObjectURL(blob);
-        const filename = avatarPath.split('/').pop();
-
-        // Actualizar clientes que usan este avatar
-        const rutaOriginal = 'assets/avatars/' + filename;
-        const clientesConAvatar = datos.clientes.filter(c => c.avatar === rutaOriginal);
-        for (const c of clientesConAvatar) {
-          await db.clientes.update(c.id, { avatar: url });
+    await window.AHA_AUDIT.sinAuto(async () => {
+      // Reemplazar datos tabla por tabla (solo tablas presentes en el respaldo)
+      for (const t of importadas) {
+        try { await db[t].clear(); } catch {}
+        if (datos[t].length > 0) {
+          await db[t].bulkAdd(datos[t]);
         }
-        // También profesionales
-        const profsConAvatar = datos.profesionales.filter(p => p.avatar === rutaOriginal);
-        for (const p of profsConAvatar) {
-          await db.profesionales.update(p.id, { avatar: url });
-        }
-      } catch (e) {
-        console.warn('No se pudo restaurar avatar:', avatarPath, e);
       }
-    }
+
+      // Restaurar avatars desde el ZIP (Object URLs para file://)
+      const avatarFiles = Object.keys(zip.files).filter(
+        name => name.startsWith('assets/avatars/') && !name.endsWith('/')
+      );
+      for (const avatarPath of avatarFiles) {
+        try {
+          const blob = await zip.files[avatarPath].async('blob');
+          const url = URL.createObjectURL(blob);
+          const filename = avatarPath.split('/').pop();
+
+          // Actualizar clientes que usan este avatar
+          const rutaOriginal = 'assets/avatars/' + filename;
+          const clientesConAvatar = (datos.clientes || []).filter(c => c.avatar === rutaOriginal);
+          for (const c of clientesConAvatar) {
+            await db.clientes.update(c.id, { avatar: url });
+          }
+          // También profesionales
+          const profsConAvatar = (datos.profesionales || []).filter(p => p.avatar === rutaOriginal);
+          for (const p of profsConAvatar) {
+            await db.profesionales.update(p.id, { avatar: url });
+          }
+        } catch (e) {
+          console.warn('No se pudo restaurar avatar:', avatarPath, e);
+        }
+      }
+    });
+
+    await window.AHA_AUDIT._registrarSeguro({
+      accion: 'backup.importar',
+      entidad: 'backup',
+      detalle: { tablas: importadas, registros: totalImportados }
+    });
   },
 
   /**

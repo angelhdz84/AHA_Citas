@@ -97,6 +97,18 @@
 
   async render() {
     if (this._pagina === undefined) this._pagina = 0;
+    const nav = consumirNavParams();
+    if (nav) {
+      const esFecha = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+      if (esFecha(nav.fecha)) { this.filtroDesde = nav.fecha; this.filtroHasta = nav.fecha; }
+      if (esFecha(nav.desde)) this.filtroDesde = nav.desde;
+      if (esFecha(nav.hasta)) this.filtroHasta = nav.hasta;
+      if (nav.estado !== undefined) this.filtroEstado = nav.estado || 'todos';
+      if (nav.filtroProfesional !== undefined) this.filtroProfesional = nav.filtroProfesional || '';
+      if (nav.filtroServicio !== undefined) this.filtroServicio = nav.filtroServicio || '';
+      if (nav.filtroCliente !== undefined) this.filtroCliente = nav.filtroCliente || '';
+      if (nav.fecha || nav.desde || nav.hasta) this._pagina = 0;
+    }
     const todas = await dbLocal.getAll('citas');
     const servicios = await dbLocal.getAll('servicios');
     const profesionales = await dbLocal.getAll('profesionales');
@@ -142,13 +154,16 @@
 .mc:focus-within{border-color:#1a6b4c;box-shadow:0 0 0 3px rgba(26,107,76,0.1)}
 </style>
       <div class="space-y-6">
-        <div class="flex items-center justify-between flex-wrap gap-3">
-          <h2 class="text-lg font-semibold" style="color:#1F2937"><i class="bi bi-bar-chart-fill" style="color:#1a6b4c;margin-right:8px"></i> Reportes</h2>
-          <div class="flex gap-2">
+        <header class="page-head">
+          <div class="page-head-main">
+            <h2 class="page-head-title"><i class="bi bi-bar-chart-fill" style="color:#1a6b4c"></i> Reportes</h2>
+            <p class="page-head-sub">Métricas del período y exportables</p>
+          </div>
+          <div class="page-head-actions">
             <button class="btn-ds btn-ds-ghost btn-ds-sm" onclick="window.mod_reportes.exportarPDF()"><i class="bi bi-filetype-pdf"></i> PDF</button>
             <button class="btn-ds btn-ds-ghost btn-ds-sm" onclick="window.mod_reportes.exportarExcel()"><i class="bi bi-file-earmark-excel"></i> Excel</button>
           </div>
-        </div>
+        </header>
 
         <!-- Filtros -->
         <div class="card-ds p-4">
@@ -300,7 +315,7 @@
                       <td style="padding:10px 12px;color:#4B5563">${c.fecha || '—'}</td>
                       <td style="padding:10px 12px;color:#4B5563">${c.hora ? c.hora.slice(0,5) : '—'}</td>
                       <td style="padding:10px 12px;font-weight:500">${c.monto ? formatearMoneda(c.monto) : '—'}</td>
-                      <td style="padding:10px 12px"><span class="text-xs font-medium px-2 py-0.5 rounded-full ${c.estado === 'completada' ? 'badge-ok' : c.estado === 'cancelada' ? 'badge-err' : 'badge-warn'}">${c.estado || 'pendiente'}</span></td>
+                      <td style="padding:10px 12px">${_badgeEstado(c.estado)}</td>
                     </tr>
                   `).join('');
                 })()}
@@ -515,7 +530,7 @@
       if (canvasServicios) canvasServicios.style.display = '';
       try {
         this._chartServicios = new Chart(canvasServicios, {
-          type: 'bar', data: { labels: names, datasets: [{ label: 'Ingresos', data: values, backgroundColor: '#14b8a6', borderRadius: 4, barPercentage: 0.6 }] },
+          type: 'bar', data: { labels: names, datasets: [{ label: 'Ingresos', data: values, backgroundColor: '#1a6b4c', borderRadius: 4, barPercentage: 0.6 }] },
           options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1F2937', padding: 8, cornerRadius: 8, titleFont: { size: 12 }, bodyFont: { size: 11 }, callbacks: { label: function(ctx) { return formatearMoneda(ctx.raw); } } } }, scales: { x: { beginAtZero: true, ticks: { font: { size: 11 }, color: '#6B7280', callback: function(v) { return formatearMoneda(v); } }, grid: { color: '#F3F4F6' } }, y: { ticks: { font: { size: 11 }, color: '#374151' }, grid: { display: false } } } }
         });
       } catch(e) { console.warn('Chart servicios error:', e); }

@@ -1,8 +1,14 @@
 window.appRouter = {
   async init() {
     await dbSql.abrir();
-    await this.seedDemoData();
-    const citasHoy = await dbLocal.where('citas', 'fecha', hoy());
+    await AHA_AUDIT.sinAuto(() => this.seedDemoData());
+    if (!window.AHA_DISABLE_DEMO_SEED && window.AHA_AUTH) {
+      await AHA_AUDIT.sinAuto(() => window.AHA_AUTH.sembrarDemo());
+    }
+    if (window.AHA_AUTH) await window.AHA_AUTH.iniciar();
+    if (window.AHA_AUDIT) await window.AHA_AUDIT.purgarAntiguos();
+
+    const citasHoy = await dbLocal.where('citas', 'fecha', await window.AHA_PERIODO.hoy());
     if (citasHoy.length > 0) {
       const pendientes = citasHoy.filter(c => c.estado === 'pendiente' || !c.estado).length;
       if (pendientes > 0) {
@@ -200,7 +206,7 @@ window.appRouter = {
   }
 };
 
-function navegarA(modulo) {
-  const event = new CustomEvent('navegar-a', { detail: modulo });
-  document.dispatchEvent(event);
+function navegarA(modulo, params) {
+  const detail = params ? { modulo, params } : modulo;
+  document.dispatchEvent(new CustomEvent('navegar-a', { detail }));
 }

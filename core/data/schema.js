@@ -10,7 +10,7 @@
  * - Migraciones por PRAGMA user_version.
  * ============================================================ */
 window.AHA_SCHEMA = {
-  version: 2,
+  version: 3,
   nombreBase: 'aha_citas',
 
   /* Campos JS por tabla. `id` se maneja aparte (INTEGER PK). */
@@ -49,7 +49,8 @@ window.AHA_SCHEMA = {
       dinero: {}
     },
     caja_dias: {
-      campos: ['fechaOperativa', 'abiertaEn', 'abiertaPor', 'abiertaPorNombre',
+      pk: 'fechaOperativa',
+      campos: ['abiertaEn', 'abiertaPor', 'abiertaPorNombre',
         'cerradaEn', 'cerradaPor', 'cerradaPorNombre',
         'fondo', 'contado', 'diferencia', 'notas'],
       dinero: { fondo: 'fondoCentavos', contado: 'contadoCentavos', diferencia: 'diferenciaCentavos' }
@@ -93,14 +94,17 @@ window.AHA_SCHEMA = {
     'CREATE INDEX IF NOT EXISTS idx_pagos_caja ON pagos(cajaId)',
     'CREATE INDEX IF NOT EXISTS idx_pagos_creado ON pagos(creadoEn)',
     'CREATE INDEX IF NOT EXISTS idx_notif_leida ON notificaciones(leida)',
-    'CREATE INDEX IF NOT EXISTS idx_auditoria_fecha ON auditoria(creadoEn)'
+    'CREATE INDEX IF NOT EXISTS idx_auditoria_fecha ON auditoria(creadoEn)',
+    'CREATE INDEX IF NOT EXISTS idx_auditoria_accion ON auditoria(accion)',
+    'CREATE INDEX IF NOT EXISTS idx_auditoria_entidad ON auditoria(entidad)'
   ],
 
   /* Pasos para bases ya creadas en una versión anterior. */
   migraciones: {
     2: [
       'ALTER TABLE citas ADD COLUMN qrCodigo TEXT'
-    ]
+    ],
+    3: []
   },
 
   /* DDL de la versión 1. Orden importa por las claves foráneas. */
@@ -285,6 +289,8 @@ window.AHA_SCHEMA = {
     'reembolso.ventanaDias': '30',
     'seguridad.sesionMinutos': '30',
     'seguridad.intentosMax': '3',
+    'seguridad.bloqueoMinutos': '5',
+    'auditoria.retenerDias': '180',
     'impresion.anchoMm': '80',
     'impresion.imprimirAlCobrar': '0',
     'respaldo.recordatorioDias': '7',

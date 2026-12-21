@@ -7,9 +7,12 @@ window.mod_clientes = {
     const clientes = (await dbLocal.getAll('clientes')).sort((a, b) => this.ordenAsc ? (a.creadoEn || 0) - (b.creadoEn || 0) : (b.creadoEn || 0) - (a.creadoEn || 0));
     return `
       <div class="space-y-6">
-        <div class="flex items-center justify-between">
-          <h2 class="text-lg font-semibold" style="color:#1F2937"><i class="bi bi-people-fill" style="color:#1a6b4c;margin-right:8px"></i> Clientes</h2>
-          <div class="flex items-center gap-2">
+        <header class="page-head">
+          <div class="page-head-main">
+            <h2 class="page-head-title"><i class="bi bi-people-fill" style="color:#1a6b4c"></i> Clientes</h2>
+            <p class="page-head-sub" id="clientes-sub">Directorio de clientes</p>
+          </div>
+          <div class="page-head-actions">
             <button class="sort-toggle ${this.ordenAsc ? 'active' : ''}" onclick="window.mod_clientes.toggleOrden()" title="Cambiar orden">
               <i class="bi ${this.ordenAsc ? 'bi-sort-up-alt' : 'bi-sort-down'}"></i> ${this.ordenAsc ? 'Antiguos 1°' : 'Recientes 1°'}
             </button>
@@ -17,11 +20,11 @@ window.mod_clientes = {
               <i class="bi bi-plus-lg"></i> Nuevo Cliente
             </button>
           </div>
-        </div>
+        </header>
 
-        <div style="position:relative">
-          <i class="bi bi-search" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#9CA3AF;font-size:14px"></i>
-          <input type="text" id="buscar-cliente" class="w-full pl-10 pr-4 py-2.5 rounded-lg text-sm" style="background:#fff;border:1px solid #E5E7EB;color:#1F2937;outline:none" placeholder="Buscar cliente..." oninput="window.mod_clientes.buscar(this.value)">
+        <div class="search-box">
+          <i class="bi bi-search"></i>
+          <input type="text" id="buscar-cliente" class="search-input" placeholder="Buscar cliente..." oninput="window.mod_clientes.buscar(this.value)">
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" id="lista-clientes">
@@ -40,9 +43,9 @@ window.mod_clientes = {
                   <span style="color:#4B5563"><i class="bi bi-clock" style="margin-right:4px"></i>${c.totalVisitas || 0} visitas</span>
                 </div>
                 <div class="flex gap-2 pt-3" style="border-top:1px solid #F3F4F6">
-                  <button class="flex-1 text-xs font-medium py-1.5 rounded-md transition-colors" style="color:#1a6b4c;background:rgba(26,107,76,0.08)" onclick="window.mod_clientes.verDetalle(${c.id})"><i class="bi bi-eye"></i> Ver</button>
-                  <button class="flex-1 text-xs font-medium py-1.5 rounded-md transition-colors" style="color:#4B5563;background:#F3F4F6" onclick="window.mod_clientes.editar(${c.id})"><i class="bi bi-pencil"></i></button>
-                  <button class="flex-1 text-xs font-medium py-1.5 rounded-md transition-colors" style="color:#EF4444;background:rgba(239,68,68,0.08)" onclick="window.mod_clientes.eliminar(${c.id})"><i class="bi bi-trash"></i></button>
+                  <button class="btn-soft btn-soft-primary flex-1" onclick="window.mod_clientes.verDetalle(${c.id})"><i class="bi bi-eye"></i> Ver</button>
+                  <button class="btn-soft" onclick="window.mod_clientes.editar(${c.id})" aria-label="Editar cliente"><i class="bi bi-pencil"></i></button>
+                  <button class="btn-soft btn-soft-danger" onclick="window.mod_clientes.eliminar(${c.id})" aria-label="Eliminar cliente"><i class="bi bi-trash"></i></button>
                 </div>
               </div>
             `).join('')}

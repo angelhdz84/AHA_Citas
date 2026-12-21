@@ -26,9 +26,12 @@ window.mod_profesionales = {
     }
     return `
       <div class="space-y-6">
-        <div class="flex items-center justify-between">
-          <h2 class="text-lg font-semibold" style="color:#1F2937"><i class="bi bi-person-badge-fill" style="color:#8B5CF6;margin-right:8px"></i> Profesionales</h2>
-          <div class="flex items-center gap-2">
+        <header class="page-head">
+          <div class="page-head-main">
+            <h2 class="page-head-title"><i class="bi bi-person-badge-fill" style="color:#7C3AED"></i> Profesionales</h2>
+            <p class="page-head-sub">Equipo y citas del mes</p>
+          </div>
+          <div class="page-head-actions">
             <button class="sort-toggle ${this.ordenAsc ? 'active' : ''}" onclick="window.mod_profesionales.toggleOrden()" title="Cambiar orden">
               <i class="bi ${this.ordenAsc ? 'bi-sort-up-alt' : 'bi-sort-down'}"></i> ${this.ordenAsc ? 'Antiguos 1°' : 'Recientes 1°'}
             </button>
@@ -36,11 +39,11 @@ window.mod_profesionales = {
               <i class="bi bi-plus-lg"></i> Nuevo Profesional
             </button>
           </div>
-        </div>
+        </header>
 
-        <div style="position:relative">
-          <i class="bi bi-search" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#9CA3AF;font-size:14px"></i>
-          <input type="text" id="buscar-profesional" class="w-full pl-10 pr-4 py-2.5 rounded-lg text-sm" style="background:#fff;border:1px solid #E5E7EB;color:#1F2937;outline:none" placeholder="Buscar profesional..." oninput="window.mod_profesionales.buscar(this.value)">
+        <div class="search-box">
+          <i class="bi bi-search"></i>
+          <input type="text" id="buscar-profesional" class="search-input" placeholder="Buscar profesional..." oninput="window.mod_profesionales.buscar(this.value)">
         </div>
 
         <div id="profesionales-items">
@@ -62,12 +65,12 @@ window.mod_profesionales = {
                   <p class="text-sm font-semibold truncate" style="color:#1F2937">${p.nombre || 'Sin nombre'}</p>
                   <p class="text-xs" style="color:#4B5563">${p.especialidad || 'Sin especialidad'}${ct > 0 ? ' · <span style="color:#1a6b4c;font-weight:500">' + ct + ' citas este mes</span>' : ''}</p>
                 </div>
-                <span class="text-xs font-medium px-2 py-0.5 rounded-full ${p.activo ? 'badge-ok' : 'bg-gray-100 text-gray-400'}">${p.activo ? 'Activo' : 'Inactivo'}</span>
+                ${_badgeHtml(p.activo ? 'Activo' : 'Inactivo', p.activo ? 'ok' : 'muted')}
               </div>
               <div class="flex gap-2 pt-3" style="border-top:1px solid #F3F4F6">
-                <button class="flex-1 text-xs font-medium py-1.5 rounded-md transition-colors" style="color:#8B5CF6;background:rgba(139,92,246,0.08)" onclick="window.mod_profesionales.editar(${p.id})"><i class="bi bi-pencil"></i> Editar</button>
-                <button class="flex-1 text-xs font-medium py-1.5 rounded-md transition-colors" style="color:#EF4444;background:rgba(239,68,68,0.08)" onclick="window.mod_profesionales.eliminar(${p.id})"><i class="bi bi-trash"></i></button>
-                <button class="flex-1 text-xs font-medium py-1.5 rounded-md transition-colors" style="color:#1a6b4c;background:rgba(26,107,76,0.08)" onclick="abrirModalCitasProfesional(${p.id})"><i class="bi bi-calendar-week"></i> Citas</button>
+                <button class="btn-soft btn-soft-violet flex-1" onclick="window.mod_profesionales.editar(${p.id})"><i class="bi bi-pencil"></i> Editar</button>
+                <button class="btn-soft btn-soft-danger" onclick="window.mod_profesionales.eliminar(${p.id})" aria-label="Eliminar profesional"><i class="bi bi-trash"></i></button>
+                <button class="btn-soft btn-soft-primary flex-1" onclick="abrirModalCitasProfesional(${p.id})"><i class="bi bi-calendar-week"></i> Citas</button>
               </div>
             </div>`;
           }).join('')}
@@ -254,7 +257,7 @@ window.mod_profesionales = {
               <p class="text-sm font-semibold truncate" style="color:#1F2937">${resaltarCoincidencia(p.nombre, query) || 'Sin nombre'}</p>
               <p class="text-xs" style="color:#4B5563">${resaltarCoincidencia(p.especialidad, query) || 'Sin especialidad'}${ct > 0 ? ' · <span style="color:#1a6b4c;font-weight:500">' + ct + ' citas este mes</span>' : ''}</p>
             </div>
-            <span class="text-xs font-medium px-2 py-0.5 rounded-full ${p.activo ? 'badge-ok' : 'bg-gray-100 text-gray-400'}">${p.activo ? 'Activo' : 'Inactivo'}</span>
+            ${_badgeHtml(p.activo ? 'Activo' : 'Inactivo', p.activo ? 'ok' : 'muted')}
           </div>
           <div class="flex gap-2 pt-3" style="border-top:1px solid #F3F4F6">
             <button class="flex-1 text-xs font-medium py-1.5 rounded-md transition-colors" style="color:#8B5CF6;background:rgba(139,92,246,0.08)" onclick="window.mod_profesionales.editar(${p.id})"><i class="bi bi-pencil"></i> Editar</button>

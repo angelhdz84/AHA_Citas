@@ -152,3 +152,60 @@ Avatar circular con inicial: `width:44px; height:44px; border-radius:50%; backgr
 - Inter-Bold.ttf (700)
 
 Cargados via `assets/css/inter.css` con `font-display:swap`.
+
+---
+
+## Actualización 2026-12: auth, badges, auditoría y dashboard clickeable
+
+### Badges de estado (`.badge-ds`)
+Base único para todos los badges de estado, con punto indicador, altura 24 px, tipografía 11 px/600 y borde suave. Utiliza helpers de `core/ui.js` en vez de clases de color de Tailwind.
+
+| Clase | Uso | Fondo / Texto / Punto |
+|-------|-----|----------------------|
+| `.badge-ds.badge-ok` | Completada, activa, caja abierta | `#D1FAE5` / `#065F46` / `#10B981` |
+| `.badge-ds.badge-err` | Cancelada, cerrada, error | `#FEE2E2` / `#991B1B` / `#EF4444` |
+| `.badge-ds.badge-warn` | Pendiente, por confirmar | `#FEF3C7` / `#92400E` / `#F59E0B` |
+| `.badge-ds.badge-info` | Confirmada, informativa | `#DBEAFE` / `#1E40AF` / `#0284C7` |
+| `.badge-ds.badge-muted` | Inactiva, sin abrir | `#F3F4F6` / `#6B7280` / `#9CA3AF` |
+
+Helpers globales:
+- `_badgeEstado(estado, etiqueta)` → HTML del badge para estados de cita.
+- `_badgeHtml(texto, tono)` → badge genérico con tono `ok|err|warn|info|muted`.
+- `_etiquetaEstado(estado)` y `_badgeClase(estado)`.
+
+### Auth overlay
+- Pantalla completa `position:fixed` con fondo `--ink` translúcido y `auth-card` centrada (máx. ~420 px).
+- Marca: logo "A" teal + nombre app + subtítulo "Acceso local · sin internet".
+- Selección de empleado con `.auth-emp` (avatar/inicial, nombre, rol, estado activo) y estado seleccionado con acento teal.
+- Ingreso de PIN con 4 `.auth-dot` (24 px) y teclado `.auth-key` de 3 columnas (1–9, borrar, 0, limpiar). Altura táctil mínima 48 px.
+- Estados: `login`, `setup` (2 admin + frase), `setup-listo`, `recuperar`, mensajes de error/éxito con `role="alert"`/`status`.
+- Header de app con `.app-user-btn` (inicial + nombre), menú `.app-user-menu` con “Cambiar usuario” y “Cerrar sesión”, y etiqueta de rol.
+
+### Dashboard clickeable
+- KPIs, alertas y filas de cola son `<button>` reales con `.dash-click`, `.dash-alert-btn`, `.cite-row-btn`; hover y press con `:active scale(0.995)`; foco visible.
+- KPIs mini en grid de 3 columnas (108 px a 390 px), KPI hero a ancho completo.
+- Celdas del mini calendario con `role="button"` y `tabindex="0"`, activación con `Enter`/`Espacio`.
+- Cita destino tras navegar: `.is-target` (borde teal 2 px y fondo `#F0FDF4`) con scroll suave salvo `prefers-reduced-motion`.
+- Gráfico Chart.js: clic en barra/punto navega a Reportes de esa fecha; cursor pointer solo cuando hay elemento activo.
+
+### Modales y confirmaciones
+- `<dialog>` con `mostrarModal()`/`cerrarModal()`. Nunca `confirm()`/`alert()`/`prompt()` nativos.
+- `confirmarPersonalizado(titulo, mensaje, tipo, onConfirm, textoBoton, opciones)`:
+  - `tipo='danger'` → icono de alerta rojo, botón `.btn-ds-danger`.
+  - `{ motivo: true, placeholder }` → muestra `#confirm-extra` con campo `#confirm-motivo` (máx. 160); el callback recibe el motivo.
+  - Reembolso: título “¿Reembolsar este pago?”, CTA “Reembolsar”, motivo opcional auditado en `pagos.reembolso`.
+
+### Motion y accesibilidad
+- Curva única `--ease-out`; duraciones `--dur-ui` y `--dur-press`; hover solo en `(hover:hover) and (pointer:fine)`.
+- `@media (prefers-reduced-motion: reduce)`: duraciones a 0.01 ms y `transform: none` en botones, tarjetas, filas, celdas y nav.
+- Teclado: Ctrl+K abre command palette; Enter/Espacio activan botones y celdas con rol; Escape cierra overlay/modales.
+- Contraste y tamaños táctiles ≥ 44 px en acciones principales; badges no dependen solo del color (incluyen texto y punto).
+
+### Navegación contextual
+- `navegarA(modulo, params)` + `consumirNavParams()`: los módulos leen una vez fecha/filtros y los limpian. Params soportados: `fecha`, `desde`, `hasta`, `estado`, `filtro`, `citaId`, `filtroProfesional`, `filtroServicio`, `filtroCliente`.
+- Agenda muestra chip de filtro activo con botón “Quitar filtro”; Reportes restaura rango y filtros; Dashboard refleja estados reales (caja abierta/cerrada/sin abrir con badges).
+
+### Tablas y formularios
+- `.input-ds` para campos de texto, PIN y motivo; etiquetas a 12 px; foco teal visible.
+- Mantener densidad media, radios 12–16 px y sombras `--shadow-1`/`--shadow-2`.
+- No usar arbitrary values ni opacity modifiers de Tailwind (`bg-success/10`); usar las clases definidas en `<style>` de `index.html`.

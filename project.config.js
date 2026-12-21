@@ -11,6 +11,7 @@ const PROJECT_CONFIG = {
     'servicios',
     'profesionales',
     'reportes',
+    'auditoria',
     'configuracion',
     'notificaciones'
   ],
@@ -41,6 +42,6 @@ const PROJECT_CONFIG = {
   db: {
     name: 'AHA_Citas_DB',
     version: 1,
-    tables: ['clientes', 'citas', 'servicios', 'profesionales', 'configuracion', 'notificaciones', 'historial']
+    tables: ['clientes', 'citas', 'servicios', 'profesionales', 'configuracion', 'notificaciones', 'historial', 'pagos', 'empleados', 'caja_dias', 'caja_participacion', 'auditoria']
   }
 };
