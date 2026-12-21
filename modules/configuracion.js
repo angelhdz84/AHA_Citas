@@ -8,7 +8,9 @@ window.mod_configuracion = {
       apertura: (await dbLocal.first('configuracion', 'clave', 'apertura'))?.valor || '09:00',
       cierre: (await dbLocal.first('configuracion', 'clave', 'cierre'))?.valor || '18:00',
       duracion: (await dbLocal.first('configuracion', 'clave', 'duracion'))?.valor || '60',
-      intervalo: (await dbLocal.first('configuracion', 'clave', 'intervalo'))?.valor || '30'
+      intervalo: (await dbLocal.first('configuracion', 'clave', 'intervalo'))?.valor || '30',
+      anchoMm: (await dbLocal.first('configuracion', 'clave', 'impresion.anchoMm'))?.valor || '80',
+      qrHoras: (await dbLocal.first('configuracion', 'clave', 'qr.expiracionHoras'))?.valor || '24'
     };
     return `
       <div class="space-y-6">
@@ -43,6 +45,25 @@ window.mod_configuracion = {
           <hr style="border:0;border-top:1px solid #E5E7EB">
 
           <div>
+            <h3 class="text-sm font-semibold mb-4" style="color:#374151"><i class="bi bi-printer" style="color:#1a6b4c;margin-right:6px"></i> Impresión y QR</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label for="cfg-ancho" class="block text-sm font-medium mb-1.5" style="color:#374151">Ancho del ticket térmico</label>
+                <select id="cfg-ancho" class="input-ds w-full">
+                  <option value="80" ${cfg.anchoMm === '58' ? '' : 'selected'}>80 mm</option>
+                  <option value="58" ${cfg.anchoMm === '58' ? 'selected' : ''}>58 mm</option>
+                </select>
+              </div>
+              <div>
+                <label for="cfg-qr-horas" class="block text-sm font-medium mb-1.5" style="color:#374151">Vigencia del QR (horas)</label>
+                <input type="number" id="cfg-qr-horas" class="input-ds w-full" min="1" value="${cfg.qrHoras}">
+              </div>
+            </div>
+          </div>
+
+          <hr style="border:0;border-top:1px solid #E5E7EB">
+
+          <div>
             <h3 class="text-sm font-semibold mb-4" style="color:#374151"><i class="bi bi-palette" style="color:#1a6b4c;margin-right:6px"></i> Apariencia</h3>
             <div class="flex flex-wrap gap-2">
               <button class="btn-ds btn-ds-ghost" onclick="window.mod_configuracion.cambiarTema('light')">Claro</button>
@@ -65,7 +86,7 @@ window.mod_configuracion = {
           </div>
         </div>
 
-        <div class="text-center text-xs" style="color:#9CA3AF">AHA Citas v1.0.0 · Perfil Lite · IA Jutia Lite</div>
+        <div class="text-center text-xs" style="color:#9CA3AF">AHA Citas v1.0.0</div>
       </div>`;
   },
 
@@ -80,7 +101,9 @@ window.mod_configuracion = {
         ['apertura', 'cfg-apertura'],
         ['cierre', 'cfg-cierre'],
         ['duracion', 'cfg-duracion'],
-        ['intervalo', 'cfg-intervalo']
+        ['intervalo', 'cfg-intervalo'],
+        ['impresion.anchoMm', 'cfg-ancho'],
+        ['qr.expiracionHoras', 'cfg-qr-horas']
       ];
       for (const [clave, id] of pares) {
         await db.configuracion.put({ clave, valor: document.getElementById(id)?.value || '' });
@@ -104,11 +127,9 @@ window.mod_configuracion = {
       mostrarToast('bi-arrow-repeat', 'Cargando datos demo...', '', 'alert-info');
       if (typeof appRouter !== 'undefined' && appRouter.seedDemoData) {
         await appRouter.seedDemoData();
-        await window.iaJutia?.init();
-        await window.iaJutia?.indexarClientes();
         mostrarToast('bi-check-circle', 'Datos demo recargados', '32 citas, 10 clientes, 10 servicios, 3 profesionales', 'alert-success');
       }
-      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'configuracion' }));
+      document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'configuracion' }));
     } catch { mostrarToast('bi-exclamation-triangle', 'Error al recargar datos', '', 'alert-error'); }
     finally { cargarBtn('btn-recargar-demo', false); }
   },
@@ -143,7 +164,7 @@ window.mod_configuracion = {
       }
       await db.configuracion.put({ clave: 'seed_done', valor: 'false' });
       mostrarToast('bi-check-circle', 'Datos eliminados', '', 'alert-success');
-      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'configuracion' }));
+      document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'configuracion' }));
     }, 'Limpiar todo');
   }
 };

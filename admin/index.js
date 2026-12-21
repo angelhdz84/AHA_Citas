@@ -1,15 +1,7 @@
 window.appRouter = {
   async init() {
+    await dbSql.abrir();
     await this.seedDemoData();
-    await window.iaJutia.init();
-    await window.iaJutia.indexarTodo();
-    // IA Jutia Full: inicializa knowledge base (SQLite FTS5 en APK / Dexie+FlexSearch web)
-    // en background — no bloquea el arranque.
-    window.iaKb.init().catch(() => {});
-    const tablas = PROJECT_CONFIG.db.tables;
-    for (const t of tablas) {
-      try { await db[t].toArray(); } catch { }
-    }
     const citasHoy = await dbLocal.where('citas', 'fecha', hoy());
     if (citasHoy.length > 0) {
       const pendientes = citasHoy.filter(c => c.estado === 'pendiente' || !c.estado).length;
@@ -133,7 +125,33 @@ window.appRouter = {
       // ── d+6 ──
       { clienteId: idsClientes[5], clienteNombre: 'Pedro Hernández', clienteAvatar: 'assets/avatars/pedro.jpg', servicioId: idsServicios[0], servicioNombre: 'Corte de Cabello', profesionalId: idsProfesionales[1], profesionalNombre: 'Carlos Gómez', fecha: d(6), hora: '14:00', duracion: 30, monto: 250, estado: 'pendiente', creadoEn: new Date().toISOString() }
     ];
-    await db.citas.bulkAdd(citas);
+    const idsCitas = await db.citas.bulkAdd(citas, { allKeys: true });
+
+    /* Cobros demo: cada cita completada genera su pago para que la caja,
+       el dashboard y los reportes tengan datos reales desde el inicio. */
+    const metodos = ['efectivo', 'terminal', 'transferencia'];
+    const pagosDemo = [];
+    let nPago = 0;
+    for (let i = 0; i < citas.length; i++) {
+      const c = citas[i];
+      if (c.estado !== 'completada') continue;
+      const cuando = new Date(c.fecha + 'T' + c.hora + ':00').getTime();
+      pagosDemo.push({
+        citaId: idsCitas[i],
+        tipo: 'pago',
+        monto: c.monto,
+        propina: 0,
+        metodo: metodos[nPago % metodos.length],
+        empleadoId: null,
+        empleadoNombre: 'Demo',
+        referencia: '',
+        nota: 'Cobro demo',
+        fechaOperativa: await window.AHA_PERIODO.fechaOperativa(cuando),
+        creadoEn: cuando
+      });
+      nPago++;
+    }
+    if (pagosDemo.length) await db.pagos.bulkAdd(pagosDemo);
 
     const completadas = citas.filter(c => c.estado === 'completada');
     const stats = {};

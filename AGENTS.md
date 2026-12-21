@@ -39,3 +39,43 @@ App de agenda **offline-first** (100% `file://`, sin backend) para spas/clínica
 
 ## Referencias
 - Design tokens: `docs/DESIGN.md`. Spec funcional: `specs/aha-citas.md`. Técnico IA: `docs/IA-JUTIA-TECNICO.md`.
+
+## Citas, QR y ticket (2026-12)
+
+- `core/qr.js` expone `window.AHA_QR`. Cada cita tiene `qrToken` (16 chars) y `qrCodigo` (6 chars, para dictar). El QR contiene `AHACITA:<token>`.
+- El consumo es de un solo uso y atómico: `UPDATE citas ... WHERE id = ? AND qrUsadoEn IS NULL AND qrExpira IS NOT NULL AND qrExpira > ?`. Reemitir genera token/código nuevos e invalida el anterior.
+- La confirmación manual por nombre es el respaldo (`confirmarManual`). El modal "Llegadas" de `modules/citas.js` captura el lector USB tipo teclado en `#scan-input` y reenfoca el campo tras cada lectura.
+- `core/ticket.js` expone `window.AHA_TICKET` y genera el ticket térmico (58/80 mm según `impresion.anchoMm`) en un iframe con `@page`. `nombre_negocio` es la fuente del nombre del negocio en el ticket.
+- `AHA_SCHEMA.version = 2`: migración `ALTER TABLE citas ADD COLUMN qrCodigo TEXT`. Los índices `idx_citas_qr` (único parcial) e `idx_citas_qrcodigo` cubren las búsquedas.
+
+## Datos: SQLite reemplaza Dexie (2026-12)
+
+Las reglas numeradas de arriba sobre Dexie, `bulkAdd(allKeys)`, cifrado por campo, FlexSearch e IA Jutia quedan **obsoletas** desde este cambio.
+
+- **Fuente única**: SQLite. `core/data/` contiene `schema.js`, `drivers.js`, `db.js` y `periodo.js`. `core/db.js` es un shim que expone `dbLocal` y `db[tabla]` sobre SQLite, así que la superficie que usan los módulos no cambió: `getAll/get/where/first` para leer, `put/add/update/delete/clear/bulkAdd` para escribir.
+- **`db[tabla].bulkAdd(rows, { allKeys: true })`** sigue devolviendo los ids generados; sin `allKeys` devuelve el número de filas.
+- **`onConflict`**: `put` usa `INSERT ... ON CONFLICT(pk) DO UPDATE`, nunca `INSERT OR REPLACE` (con un índice único como `qrToken`, REPLACE borraría otra fila en silencio).
+- **Fechas**: `fecha`/`hora` siguen TEXT; los instantes (`creadoEn`, `inicio`, `fin`, `qrExpira`, `bloqueadoHasta`, `abiertaEn`, etc.) son epoch ms INTEGER. `dbSql` normaliza ISO a ms al escribir y al leer. No uses `.localeCompare()` con ellos: ordena con resta numérica.
+- **Dinero**: centavos INTEGER en SQLite, pesos en los objetos JS. El mapeo vive en `AHA_SCHEMA.tablas[t].dinero`. Nunca escribas `montoCentavos` a mano.
+- **PK natural**: `configuracion` usa `clave` como llave (una fila por ajuste). El resto usa `id` autoincremental.
+- **Día operativo**: `window.AHA_PERIODO` resuelve `fechaOperativa` con la hora de corte configurable (`negocio.horaCorte`, por defecto 16:00). Se graba al cobrar y no se recalcula.
+- **Dinero ≠ estado**: `estado='completada'` ya no implica ingreso. Los ingresos salen de `pagos` (pagos + anticipos + abonos − reembolsos).
+- **Arranque**: `window.AHA_LISTO = appRouter.init()` abre y migra la base. `cargarModulo()` espera esa promesa; no leas la base desde código de arranque propio.
+- **Plataformas**: solo APK (driver Capacitor) y `.exe` (driver Tauri con SQLCipher). En un navegador suelto `dbSql` lanza error explícito.
+
+## IA Jutia eliminada (2026-12)
+
+Se borraron `core/ia.js`, `core/ia-kb.js`, `core/embeddings.js` y `modules/ia-jutia.js`. El dashboard calcula sus KPI con SQL en `modules/dashboard.js`. No reintroduzcas FlexSearch, ONNX ni `assets/models/`.
+
+## Escritorio (.exe)
+
+- `desktop/` — proyecto Tauri 2. `desktop/src-tauri/src/db.rs` expone `sql_open`, `sql_exec`, `sql_query`, `sql_close` y `sql_ruta` sobre `rusqlite` con SQLCipher.
+- La UI se prepara con `node scripts/build-desktop.mjs` → `desktop/ui` (excluye modelos ONNX y libs de IA).
+- Compilar requiere Rust (`cargo`). CI: el runner `windows-latest` ya lo trae.
+
+## Verificación de datos
+
+```
+node scripts/test-data.mjs
+```
+Prueba esquema, migración, dinero en centavos, PK de configuración, ganchos de citas y consumo de QR de un solo uso con el SQLite nativo de Node 24.

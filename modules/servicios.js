@@ -1,6 +1,8 @@
 window.mod_servicios = {
   editandoId: null,
   _catIconosDB: {},
+  ordenAsc: false,
+  busquedaActual: '',
 
   catIcons: {
     'corte': 'bi-scissors',
@@ -28,7 +30,11 @@ window.mod_servicios = {
 
   async getCatIconosDB() {
     const cfg = await dbLocal.first('configuracion', 'clave', 'categoria_iconos');
-    const raw = cfg?.valor || {};
+    let raw = cfg?.valor || {};
+    // SQLite guarda TEXT: el mapa de iconos viaja serializado
+    if (typeof raw === 'string') {
+      try { raw = JSON.parse(raw); } catch (e) { raw = {}; }
+    }
     this._catIconosDB = {};
     for (const k of Object.keys(raw)) this._catIconosDB[k.toLowerCase().trim()] = raw[k];
   },
@@ -50,15 +56,20 @@ window.mod_servicios = {
 
   async render() {
     await this.getCatIconosDB();
-    const servicios = (await dbLocal.getAll('servicios')).sort((a, b) => (b.id || 0) - (a.id || 0));
+    const servicios = (await dbLocal.getAll('servicios')).sort((a, b) => this.ordenAsc ? (a.id || 0) - (b.id || 0) : (b.id || 0) - (a.id || 0));
     const categorias = [...new Set(servicios.map(s => s.categoria).filter(Boolean))];
     return `
       <div class="space-y-6">
         <div class="flex items-center justify-between">
           <h2 class="text-lg font-semibold" style="color:#1F2937"><i class="bi bi-tags-fill" style="color:#F59E0B;margin-right:8px"></i> Servicios</h2>
+          <div class="flex items-center gap-2">
+            <button class="sort-toggle ${this.ordenAsc ? 'active' : ''}" onclick="window.mod_servicios.toggleOrden()" title="Cambiar orden">
+              <i class="bi ${this.ordenAsc ? 'bi-sort-up-alt' : 'bi-sort-down'}"></i> ${this.ordenAsc ? 'Antiguos 1°' : 'Recientes 1°'}
+            </button>
             <button class="btn-ds btn-ds-primary" onclick="window.mod_servicios.nuevo()">
-            <i class="bi bi-plus-lg"></i> Nuevo Servicio
-          </button>
+              <i class="bi bi-plus-lg"></i> Nuevo Servicio
+            </button>
+          </div>
         </div>
 
         <div style="position:relative">
@@ -297,7 +308,7 @@ window.mod_servicios = {
       await this.guardarCatIconoDB(categoria, categoriaIcono);
       this.editandoId = null;
       document.getElementById('modal-servicio')?.close();
-      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'servicios' }));
+      document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'servicios' }));
     } catch (e) {
       console.error('Error al guardar servicio:', e);
       mostrarToast('bi-exclamation-triangle', 'Error', 'No se pudo guardar el servicio: ' + (e.message || 'desconocido'), 'alert-error');
@@ -336,7 +347,7 @@ window.mod_servicios = {
     this._catEditOldName = '';
     document.getElementById('modal-categoria')?.close();
     mostrarToast('bi-check-circle', 'Categoría actualizada', `"${oldName}" renombrada a "${newName}"`, 'alert-success');
-    window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'servicios' }));
+    document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'servicios' }));
   },
 
   async eliminarCategoria() {
@@ -357,7 +368,7 @@ window.mod_servicios = {
       this._catEditOldName = '';
       document.getElementById('modal-categoria')?.close();
       mostrarToast('bi-trash', 'Categoría eliminada', `${count} servicio(s) movidos a "sin categoría"`, 'alert-success');
-      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'servicios' }));
+      document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'servicios' }));
     }, 'Eliminar categoría');
   },
 
@@ -365,7 +376,7 @@ window.mod_servicios = {
     confirmarPersonalizado('Eliminar servicio', 'Esta acción no se puede deshacer. El servicio se borrará permanentemente.', 'danger', async function() {
       await db.servicios.delete(id);
       mostrarToast('bi-trash', 'Servicio eliminado', '', 'alert-success');
-      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'servicios' }));
+      document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'servicios' }));
     }, 'Eliminar');
   },
 
@@ -377,13 +388,14 @@ window.mod_servicios = {
   },
 
   async buscar(query) {
+    this.busquedaActual = query;
     const container = document.getElementById('servicios-items');
     if (!container) return;
     if (!query || query.length < 2) {
-      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'servicios' }));
+      document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'servicios' }));
       return;
     }
-    const servicios = (await dbLocal.getAll('servicios')).sort((a, b) => (b.id || 0) - (a.id || 0));
+    const servicios = (await dbLocal.getAll('servicios')).sort((a, b) => this.ordenAsc ? (a.id || 0) - (b.id || 0) : (b.id || 0) - (a.id || 0));
     const q = query.toLowerCase();
     const filtrados = servicios.filter(s =>
       (s.nombre || '').toLowerCase().includes(q) ||
@@ -396,12 +408,12 @@ window.mod_servicios = {
     }
     container.innerHTML = categorias.map(cat => `
       <div>
-        <h3 class="text-sm font-semibold mb-3 flex items-center gap-2" style="color:#374151"><i class="bi ${this.getCatIcon(cat)}" style="color:#1a6b4c"></i> ${cat}</h3>
+        <h3 class="text-sm font-semibold mb-3 flex items-center gap-2" style="color:#374151"><i class="bi ${this.getCatIcon(cat)}" style="color:#1a6b4c"></i> ${resaltarCoincidencia(cat, query)}</h3>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           ${filtrados.filter(s => s.categoria === cat).map((s, i) => `
             <div class="card-ds p-4 flex items-center justify-between stagger-item" style="animation-delay:${i*70}ms">
               <div>
-                <p class="text-sm font-semibold" style="color:#1F2937">${s.nombre}</p>
+                <p class="text-sm font-semibold" style="color:#1F2937">${resaltarCoincidencia(s.nombre, query)}</p>
                 <p class="text-xs" style="color:#4B5563">${s.duracion} min</p>
               </div>
               <div class="text-right">
@@ -416,5 +428,19 @@ window.mod_servicios = {
         </div>
       </div>
     `).join('');
+  },
+
+  toggleOrden() {
+    this.ordenAsc = !this.ordenAsc;
+    const btn = document.querySelector('button.sort-toggle');
+    if (btn) {
+      btn.className = 'sort-toggle' + (this.ordenAsc ? ' active' : '');
+      btn.innerHTML = `<i class="bi ${this.ordenAsc ? 'bi-sort-up-alt' : 'bi-sort-down'}"></i> ${this.ordenAsc ? 'Antiguos 1°' : 'Recientes 1°'}`;
+    }
+    if (this.busquedaActual && this.busquedaActual.length >= 2) {
+      this.buscar(this.busquedaActual);
+    } else {
+      document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'servicios' }));
+    }
   }
 };

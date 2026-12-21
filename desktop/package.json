@@ -1,0 +1,15 @@
+{
+  "name": "aha-citas-desktop",
+  "private": true,
+  "version": "1.0.0",
+  "description": "AHA Citas para Windows (Tauri 2)",
+  "scripts": {
+    "ui": "node ../scripts/build-desktop.mjs",
+    "dev": "npm run ui && tauri dev",
+    "build": "npm run ui && tauri build",
+    "exe": "npm run ui && tauri build --no-bundle"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

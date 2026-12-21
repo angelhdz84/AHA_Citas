@@ -1,13 +1,15 @@
 window.mod_profesionales = {
   editandoId: null,
   _avatarData: null,
+  ordenAsc: false,
+  busquedaActual: '',
 
   async render() {
     const [allProfesionales, citas] = await Promise.all([
       dbLocal.getAll('profesionales'),
       dbLocal.getAll('citas')
     ]);
-    const profesionales = allProfesionales.sort((a, b) => (b.id || 0) - (a.id || 0));
+    const profesionales = allProfesionales.sort((a, b) => this.ordenAsc ? (a.id || 0) - (b.id || 0) : (b.id || 0) - (a.id || 0));
     const monthStart = new Date();
     monthStart.setDate(1);
     const ms = monthStart.toISOString().split('T')[0];
@@ -26,9 +28,14 @@ window.mod_profesionales = {
       <div class="space-y-6">
         <div class="flex items-center justify-between">
           <h2 class="text-lg font-semibold" style="color:#1F2937"><i class="bi bi-person-badge-fill" style="color:#8B5CF6;margin-right:8px"></i> Profesionales</h2>
-          <button class="btn-ds btn-ds-primary" onclick="window.mod_profesionales.nuevo()">
-            <i class="bi bi-plus-lg"></i> Nuevo Profesional
-          </button>
+          <div class="flex items-center gap-2">
+            <button class="sort-toggle ${this.ordenAsc ? 'active' : ''}" onclick="window.mod_profesionales.toggleOrden()" title="Cambiar orden">
+              <i class="bi ${this.ordenAsc ? 'bi-sort-up-alt' : 'bi-sort-down'}"></i> ${this.ordenAsc ? 'Antiguos 1°' : 'Recientes 1°'}
+            </button>
+            <button class="btn-ds btn-ds-primary" onclick="window.mod_profesionales.nuevo()">
+              <i class="bi bi-plus-lg"></i> Nuevo Profesional
+            </button>
+          </div>
         </div>
 
         <div style="position:relative">
@@ -182,7 +189,7 @@ window.mod_profesionales = {
       }
       this.editandoId = null;
       document.getElementById('modal-profesional')?.close();
-      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'profesionales' }));
+      document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'profesionales' }));
     } finally { cargarBtn('btn-guardar-profesional', false); }
   },
 
@@ -190,7 +197,7 @@ window.mod_profesionales = {
     confirmarPersonalizado('Eliminar profesional', 'Esta acción no se puede deshacer. Los datos se borrarán permanentemente.', 'danger', async function() {
       await db.profesionales.delete(id);
       mostrarToast('bi-trash', 'Profesional eliminado', '', 'alert-success');
-      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'profesionales' }));
+      document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'profesionales' }));
     }, 'Eliminar');
   },
 
@@ -202,17 +209,18 @@ window.mod_profesionales = {
   },
 
   async buscar(query) {
+    this.busquedaActual = query;
     const container = document.getElementById('profesionales-items');
     if (!container) return;
     if (!query || query.length < 2) {
-      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'profesionales' }));
+      document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'profesionales' }));
       return;
     }
     const [allProfesionales, citas] = await Promise.all([
       dbLocal.getAll('profesionales'),
       dbLocal.getAll('citas')
     ]);
-    const profesionales = allProfesionales.sort((a, b) => (b.id || 0) - (a.id || 0));
+    const profesionales = allProfesionales.sort((a, b) => this.ordenAsc ? (a.id || 0) - (b.id || 0) : (b.id || 0) - (a.id || 0));
     const q = query.toLowerCase();
     const filtrados = profesionales.filter(p =>
       (p.nombre || '').toLowerCase().includes(q) ||
@@ -243,8 +251,8 @@ window.mod_profesionales = {
           <div class="flex items-center gap-3 mb-3">
             ${avatarHtml(p.nombre, p.avatar, 48)}
             <div class="flex-1 min-w-0">
-              <p class="text-sm font-semibold truncate" style="color:#1F2937">${p.nombre || 'Sin nombre'}</p>
-              <p class="text-xs" style="color:#4B5563">${p.especialidad || 'Sin especialidad'}${ct > 0 ? ' · <span style="color:#1a6b4c;font-weight:500">' + ct + ' citas este mes</span>' : ''}</p>
+              <p class="text-sm font-semibold truncate" style="color:#1F2937">${resaltarCoincidencia(p.nombre, query) || 'Sin nombre'}</p>
+              <p class="text-xs" style="color:#4B5563">${resaltarCoincidencia(p.especialidad, query) || 'Sin especialidad'}${ct > 0 ? ' · <span style="color:#1a6b4c;font-weight:500">' + ct + ' citas este mes</span>' : ''}</p>
             </div>
             <span class="text-xs font-medium px-2 py-0.5 rounded-full ${p.activo ? 'badge-ok' : 'bg-gray-100 text-gray-400'}">${p.activo ? 'Activo' : 'Inactivo'}</span>
           </div>
@@ -256,5 +264,19 @@ window.mod_profesionales = {
         </div>`;
       }).join('')}
     </div>`;
+  },
+
+  toggleOrden() {
+    this.ordenAsc = !this.ordenAsc;
+    const btn = document.querySelector('button.sort-toggle');
+    if (btn) {
+      btn.className = 'sort-toggle' + (this.ordenAsc ? ' active' : '');
+      btn.innerHTML = `<i class="bi ${this.ordenAsc ? 'bi-sort-up-alt' : 'bi-sort-down'}"></i> ${this.ordenAsc ? 'Antiguos 1°' : 'Recientes 1°'}`;
+    }
+    if (this.busquedaActual && this.busquedaActual.length >= 2) {
+      this.buscar(this.busquedaActual);
+    } else {
+      document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'profesionales' }));
+    }
   }
 };

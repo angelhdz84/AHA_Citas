@@ -174,7 +174,6 @@
     .mod-color-profesionales { color: #8B5CF6; }
     .mod-color-reportes { color: #1a6b4c; }
     .mod-color-notificaciones { color: #F59E0B; }
-    .mod-color-ia-jutia { color: #8B5CF6; }
     .mod-color-configuracion { color: #6B7280; }
     /* === TOAST UNDO === */
     .toast-undo-btn { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); color: #fff; padding: 2px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600; cursor: pointer; margin-left: 8px; white-space: nowrap; }
@@ -363,9 +362,6 @@
           <i class="bi bi-bell-fill"></i> Notificaciones
           <span class="nav-badge nav-badge-amber" x-show="badgeNoLeidas > 0" x-text="badgeNoLeidas" x-cloak></span>
         </button>
-        <button type="button" class="nav-item" :class="modulo === 'ia-jutia' ? 'active' : ''" @click="navegar('ia-jutia')">
-          <i class="bi bi-robot"></i> IA Jutia
-        </button>
         <button type="button" class="nav-item" :class="modulo === 'configuracion' ? 'active' : ''" @click="navegar('configuracion')">
           <i class="bi bi-gear-fill"></i> Configuración
         </button>
@@ -432,7 +428,7 @@
         <button type="button" class="bottom-nav-item" :class="modulo === 'reportes' ? 'active' : ''" @click="navegar('reportes')">
           <i class="bi bi-bar-chart-fill"></i> Reportes
         </button>
-        <button type="button" class="bottom-nav-item" :class="['servicios','profesionales','notificaciones','ia-jutia','configuracion'].includes(modulo) ? 'active' : ''" @click="menuMasAbierto = true">
+        <button type="button" class="bottom-nav-item" :class="['servicios','profesionales','notificaciones','configuracion'].includes(modulo) ? 'active' : ''" @click="menuMasAbierto = true">
           <i class="bi bi-grid-3x3-gap-fill"></i> Más
         </button>
       </div>
@@ -455,9 +451,6 @@
             </button>
             <button type="button" class="menu-mas-item" :class="modulo === 'notificaciones' ? 'active' : ''" @click="navegar('notificaciones')">
               <i class="bi bi-bell-fill"></i> Notificaciones
-            </button>
-            <button type="button" class="menu-mas-item" :class="modulo === 'ia-jutia' ? 'active' : ''" @click="navegar('ia-jutia')">
-              <i class="bi bi-robot"></i> IA Jutia
             </button>
             <button type="button" class="menu-mas-item" :class="modulo === 'configuracion' ? 'active' : ''" @click="navegar('configuracion')">
               <i class="bi bi-gear-fill"></i> Configuración
@@ -494,23 +487,23 @@
     <form method="dialog" class="modal-backdrop"><button>cerrar</button></form>
   </dialog>
 
-  <script src="assets/js/libs/dexie.js"></script>
   <script src="assets/js/libs/crypto-js.js"></script>
   <script src="assets/js/libs/pako.js"></script>
-  <script src="assets/js/libs/flexsearch.js"></script>
   <script src="assets/js/libs/chart.js"></script>
+  <script src="assets/js/libs/qrcode.js"></script>
   <script src="assets/js/libs/jszip.min.js"></script>
-  <!-- ONNX Runtime (embeddings semánticos IA Jutia). WASM (.mjs/.wasm) se
-       carga perezosamente por ORT al iniciar desde assets/js/libs/. -->
-  <script src="assets/js/libs/ort.min.js"></script>
   <script src="project.config.js"></script>
+  <script src="core/data/schema.js"></script>
+  <script src="core/data/drivers.js"></script>
+  <script src="core/data/driver-dev.js"></script>
+  <script src="core/data/db.js"></script>
+  <script src="core/data/periodo.js"></script>
   <script src="core/db.js"></script>
-  <script src="core/embeddings.js"></script>
   <script src="core/app.js"></script>
   <script src="core/ui.js"></script>
   <script src="core/platform.js"></script>
-  <script src="core/ia.js"></script>
-  <script src="core/ia-kb.js"></script>
+  <script src="core/qr.js"></script>
+  <script src="core/ticket.js"></script>
   <script src="core/command-palette.js"></script>
   <script src="core/backup.js"></script>
   <script src="core/native.js"></script>
@@ -523,14 +516,14 @@
   <script src="modules/reportes.js"></script>
   <script src="modules/configuracion.js"></script>
   <script src="modules/notificaciones.js"></script>
-  <script src="modules/ia-jutia.js"></script>
   <script src="admin/index.js"></script>
   <script>
     document.addEventListener('alpine:init', () => {
       Alpine.store('loading', { phase: 'idle', visible: false });
     });
     document.addEventListener('DOMContentLoaded', () => {
-      setTimeout(() => { if (typeof appRouter !== 'undefined') appRouter.init(); }, 50);
+      // Boot determinista: ninguna pantalla lee la base antes de abrirla y sembrarla
+      window.AHA_LISTO = appRouter.init().catch((e) => console.error('boot:', e));
       if (typeof window.commandPalette !== 'undefined') window.commandPalette.init();
     });
   </script>

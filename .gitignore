@@ -18,3 +18,15 @@ assets/models/
 assets/js/libs/ort-wasm-simd-threaded.*
 
 .superpowers/
+
+# Staging y build de Tauri (generados por scripts/build-desktop.mjs y cargo)
+desktop/ui/
+desktop/target/
+desktop/src-tauri/target/
+desktop/node_modules/
+
+# Artefactos locales y temporales
+*.apk
+.openchamber/
+.playwright-mcp/
+_dev/

@@ -17,7 +17,6 @@ window.appShell = () => ({
     profesionales: 'Profesionales',
     reportes: 'Reportes',
     notificaciones: 'Notificaciones',
-    'ia-jutia': 'IA Jutia',
     configuracion: 'Configuración'
   },
 
@@ -69,6 +68,8 @@ window.appShell = () => ({
   },
 
   async cargarModulo(mod) {
+    // Ningún módulo consulta la base antes de que el arranque termine
+    if (window.AHA_LISTO) { try { await window.AHA_LISTO; } catch (e) {} }
     const skeleton = this.generarSkeleton(mod);
     this.contenido = skeleton;
     await this.$nextTick();
@@ -164,14 +165,6 @@ window.appShell = () => ({
       </div>
       <div class="space-y-3">
         <div class="sk-el sk-row"></div><div class="sk-el sk-row"></div><div class="sk-el sk-row"></div>
-      </div>`,
-      'ia-jutia': `<div class="flex items-center justify-between mb-4">
-        <div class="sk-el sk-heading" style="margin:0;width:100px;height:20px"></div>
-        <div class="sk-el sk-badge"></div>
-      </div>
-      <div class="sk-el sk-row" style="height:44px;border-radius:24px;margin-bottom:16px"></div>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <div class="sk-el" style="height:180px"></div><div class="sk-el" style="height:180px"></div>
       </div>`,
       default: '<div class="sk-el sk-heading"></div><div class="space-y-3"><div class="sk-el sk-row"></div><div class="sk-el sk-row"></div><div class="sk-el sk-row"></div></div>'
     };

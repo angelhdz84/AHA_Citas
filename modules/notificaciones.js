@@ -36,7 +36,7 @@ window.mod_notificaciones = {
         <p class="empty-state-desc" style="font-size:12px">${msgs[this.filtro]}</p>
       </div>`;
     }
-    return filtradas.sort((a, b) => (b.creadoEn || '').localeCompare(a.creadoEn || '')).map((n, i) => `
+    return filtradas.sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0)).map((n, i) => `
       <div class="card-ds p-4 flex items-start gap-3 stagger-item" id="noti-card-${n.id}" style="animation-delay:${i*50}ms;${!n.leida ? 'border-left:3px solid #1a6b4c' : ''}">
         <div class="flex items-center justify-center w-9 h-9 rounded-full flex-shrink-0" style="${n.tipo === 'cita' ? 'background:rgba(26,107,76,0.12);color:#1a6b4c' : n.tipo === 'pago' ? 'background:rgba(16,185,129,0.12);color:#10B981' : 'background:rgba(245,158,11,0.12);color:#F59E0B'}">
           <i class="bi ${n.tipo === 'cita' ? 'bi-calendar' : n.tipo === 'pago' ? 'bi-cash' : 'bi-info-circle'}" style="font-size:14px"></i>

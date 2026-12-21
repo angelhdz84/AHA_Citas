@@ -57,6 +57,15 @@ function cerrarModal(id) {
   document.getElementById(id)?.close();
 }
 
+// Resalta las coincidencias de una búsqueda con <span class="search-highlight">
+function resaltarCoincidencia(texto, q) {
+  if (!texto || !q || q.length < 2) return texto || '';
+  const escaped = String(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (!escaped) return texto || '';
+  const regex = new RegExp('(' + escaped + ')', 'ig');
+  return String(texto).replace(regex, '<span class="search-highlight">$1</span>');
+}
+
 function formatearFecha(fecha) {
   return new Date(fecha).toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' });
 }

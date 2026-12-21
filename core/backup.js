@@ -163,14 +163,6 @@ window.BackupManager = {
         console.warn('No se pudo restaurar avatar:', avatarPath, e);
       }
     }
-
-    // Resetear IA Jutia si existe
-    if (window.iaJutia) {
-      try {
-        await window.iaJutia.init();
-        await window.iaJutia.indexarTodo();
-      } catch {}
-    }
   },
 
   /**

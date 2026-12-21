@@ -3,7 +3,6 @@ const PROJECT_CONFIG = {
   version: '1.0.0',
   tipo: 'Agenda de Citas offline para negocios de servicios',
   perfil: 'professional',   // Professional: APK Capacitor (Android) — ver AGENTS.md
-  iaJutia: 'full',          // Full: knowledge base (SQLite FTS5 en APK / Dexie+FlexSearch web)
   modulo: 'citas',
   modulosActivos: [
     'dashboard',
@@ -13,8 +12,7 @@ const PROJECT_CONFIG = {
     'profesionales',
     'reportes',
     'configuracion',
-    'notificaciones',
-    'ia-jutia'
+    'notificaciones'
   ],
   tema: {
     indice: 2,

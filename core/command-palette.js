@@ -10,7 +10,6 @@ window.commandPalette = {
     { id: 'profesionales', nombre: 'Profesionales', icono: 'bi-person-badge-fill' },
     { id: 'reportes', nombre: 'Reportes', icono: 'bi-bar-chart-fill' },
     { id: 'notificaciones', nombre: 'Notificaciones', icono: 'bi-bell-fill' },
-    { id: 'ia-jutia', nombre: 'IA Jutía', icono: 'bi-robot' },
     { id: 'configuracion', nombre: 'Configuración', icono: 'bi-gear-fill' }
   ],
 

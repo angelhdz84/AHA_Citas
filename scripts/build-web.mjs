@@ -12,6 +12,15 @@ const PROD = process.env.AHA_PROD === '1';
 const FILES_TOP = ['index.html', 'project.config.js'];
 const DIRS_TOP = ['core', 'modules', 'admin', 'assets'];
 
+// El módulo de IA se retiró: sus binarios (148 MB) no viajan al APK
+const EXCLUIR = [
+  path.join('assets', 'models'),
+  path.join('assets', 'js', 'libs', 'ort.min.js'),
+  path.join('assets', 'js', 'libs', 'ort-wasm-simd-threaded.mjs'),
+  path.join('assets', 'js', 'libs', 'ort-wasm-simd-threaded.wasm'),
+  path.join('assets', 'js', 'libs', 'flexsearch.js')
+];
+
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -19,7 +28,13 @@ for (const f of FILES_TOP) {
   fs.copyFileSync(path.join(ROOT, f), path.join(OUT, f));
 }
 for (const d of DIRS_TOP) {
-  fs.cpSync(path.join(ROOT, d), path.join(OUT, d), { recursive: true });
+  fs.cpSync(path.join(ROOT, d), path.join(OUT, d), {
+    recursive: true,
+    filter: (src) => {
+      const rel = path.relative(ROOT, src);
+      return !EXCLUIR.some((ex) => rel === ex);
+    }
+  });
 }
 
 if (PROD) {

@@ -27,7 +27,7 @@
       case 'fecha_asc': sorted.sort((a, b) => (a.fecha || '').localeCompare(b.fecha || '')); break;
       case 'monto_desc': sorted.sort((a, b) => (b.monto || 0) - (a.monto || 0)); break;
       case 'cliente_asc': sorted.sort((a, b) => (a.clienteNombre || '').localeCompare(b.clienteNombre || '')); break;
-      default: sorted.sort((a, b) => (b.creadoEn || '').localeCompare(a.creadoEn || ''));
+      default: sorted.sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
     }
     return sorted;
   },

@@ -1,15 +1,22 @@
 window.mod_clientes = {
   editandoId: null,
+  ordenAsc: false,
+  busquedaActual: '',
 
   async render() {
-    const clientes = (await dbLocal.getAll('clientes')).sort((a, b) => (b.creadoEn || '').localeCompare(a.creadoEn || ''));
+    const clientes = (await dbLocal.getAll('clientes')).sort((a, b) => this.ordenAsc ? (a.creadoEn || 0) - (b.creadoEn || 0) : (b.creadoEn || 0) - (a.creadoEn || 0));
     return `
       <div class="space-y-6">
         <div class="flex items-center justify-between">
           <h2 class="text-lg font-semibold" style="color:#1F2937"><i class="bi bi-people-fill" style="color:#1a6b4c;margin-right:8px"></i> Clientes</h2>
-          <button class="btn-ds btn-ds-primary" onclick="window.mod_clientes.nuevoCliente()">
-            <i class="bi bi-plus-lg"></i> Nuevo Cliente
-          </button>
+          <div class="flex items-center gap-2">
+            <button class="sort-toggle ${this.ordenAsc ? 'active' : ''}" onclick="window.mod_clientes.toggleOrden()" title="Cambiar orden">
+              <i class="bi ${this.ordenAsc ? 'bi-sort-up-alt' : 'bi-sort-down'}"></i> ${this.ordenAsc ? 'Antiguos 1°' : 'Recientes 1°'}
+            </button>
+            <button class="btn-ds btn-ds-primary" onclick="window.mod_clientes.nuevoCliente()">
+              <i class="bi bi-plus-lg"></i> Nuevo Cliente
+            </button>
+          </div>
         </div>
 
         <div style="position:relative">
@@ -192,43 +199,56 @@ window.mod_clientes = {
           data.totalGastado = existente.totalGastado || 0;
           data.creadoEn = existente.creadoEn;
           await guardarConCifrado('clientes', { ...data, id: this.editandoId });
-          await window.iaJutia.indexarClientes();
           mostrarToast('bi-check-circle', 'Cliente actualizado', nombre, 'alert-success');
         }
       } else {
         data.totalVisitas = 0;
         data.totalGastado = 0;
-        data.creadoEn = new Date().toISOString();
+        data.creadoEn = Date.now();
         await guardarConCifrado('clientes', data);
-        await window.iaJutia.indexarClientes();
         mostrarToast('bi-check-circle', 'Cliente guardado', nombre, 'alert-success');
       }
       this.editandoId = null;
       document.getElementById('modal-cliente')?.close();
       document.querySelectorAll('#cliente-nombre, #cliente-telefono, #cliente-email, #cliente-direccion, #cliente-notas').forEach(e => e.value = '');
-      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'clientes' }));
+      document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'clientes' }));
     } finally { cargarBtn('btn-guardar-cliente', false); }
   },
 
   async buscar(query) {
+    this.busquedaActual = query;
     const container = document.getElementById('lista-clientes');
     if (!query || query.length < 2) {
-      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'clientes' }));
+      document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'clientes' }));
       return;
     }
-    const todos = await dbLocal.getAll('clientes');
+    const todos = (await dbLocal.getAll('clientes')).sort((a, b) => this.ordenAsc ? (a.creadoEn || 0) - (b.creadoEn || 0) : (b.creadoEn || 0) - (a.creadoEn || 0));
     const q = query.toLowerCase();
     const filtrados = todos.filter(c => (c.nombre || '').toLowerCase().includes(q) || (c.telefono || '').toLowerCase().includes(q));
     container.innerHTML = filtrados.map(c => `
       <div class="bg-white rounded-2xl shadow-lg p-4 flex items-center gap-3">
         ${avatarHtml(c.nombre, c.avatar, 36)}
         <div class="flex-1 min-w-0">
-          <p class="font-semibold truncate">${c.nombre || 'Sin nombre'}</p>
-          <p class="text-xs text-gray-500 truncate">${c.telefono || ''}</p>
+          <p class="font-semibold truncate">${resaltarCoincidencia(c.nombre, query)}</p>
+          <p class="text-xs text-gray-500 truncate">${resaltarCoincidencia(c.telefono, query)}</p>
         </div>
         <button class="btn btn-ghost btn-xs" onclick="window.mod_clientes.verDetalle(${c.id})"><i class="bi bi-eye"></i></button>
       </div>
     `).join('') || '<div class="col-span-full text-center py-8 text-gray-400">Sin resultados</div>';
+  },
+
+  toggleOrden() {
+    this.ordenAsc = !this.ordenAsc;
+    const btn = document.querySelector('button.sort-toggle');
+    if (btn) {
+      btn.className = 'sort-toggle' + (this.ordenAsc ? ' active' : '');
+      btn.innerHTML = `<i class="bi ${this.ordenAsc ? 'bi-sort-up-alt' : 'bi-sort-down'}"></i> ${this.ordenAsc ? 'Antiguos 1°' : 'Recientes 1°'}`;
+    }
+    if (this.busquedaActual && this.busquedaActual.length >= 2) {
+      this.buscar(this.busquedaActual);
+    } else {
+      document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'clientes' }));
+    }
   },
 
   async verDetalle(id) {
@@ -282,7 +302,7 @@ window.mod_clientes = {
     confirmarPersonalizado('Eliminar cliente', 'Esta acci\u00f3n no se puede deshacer. Los datos del cliente se borrar\u00e1n permanentemente.', 'danger', async function() {
       await db.clientes.delete(id);
       mostrarToast('bi-trash', 'Cliente eliminado', '', 'alert-success');
-      window.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'clientes' }));
+      document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'clientes' }));
     }, 'Eliminar');
   }
 };
