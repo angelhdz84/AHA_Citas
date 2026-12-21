@@ -73,6 +73,16 @@ Se borraron `core/ia.js`, `core/ia-kb.js`, `core/embeddings.js` y `modules/ia-ju
 - La UI se prepara con `node scripts/build-desktop.mjs` → `desktop/ui` (excluye modelos ONNX y libs de IA).
 - Compilar requiere Rust (`cargo`). CI: el runner `windows-latest` ya lo trae.
 
+## Caja del día
+
+- `caja_dias` usa `fechaOperativa` como PK (una fila por día operativo según `AHA_PERIODO.hoy()`, corte configurable).
+- `Abrir Caja` crea o reabre la fila del día. `Cerrar Caja` sella `cerradaEn/cerradaPor/cerradaPorNombre` y totales. `Reabrir caja` (mismo día operativo) limpia los campos de cierre y reinicia `contado/diferencia`.
+- `dashboard.js` muestra `Reabrir caja` solo cuando la caja del día actual está cerrada; al cambiar el día operativo aparece una fila nueva por abrir.
+
+## Skills (Superpowers)
+
+Las skills de Superpowers viven en `.opencode/skills/superpowers/` (copiadas del proyecto Jimena). Antes de responder o actuar, invoca con la herramienta `skill` la que aplique: `using-superpowers`, `brainstorming`, `systematic-debugging`, `test-driven-development`, `verification-before-completion`, `writing-plans`/`executing-plans`, `requesting-code-review`/`receiving-code-review`, entre otras.
+
 ## Verificación de datos
 
 ```
