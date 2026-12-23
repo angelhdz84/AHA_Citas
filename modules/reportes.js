@@ -399,7 +399,7 @@
           <td>${c.monto ? '$' + c.monto.toFixed(2) : '—'}</td>
         </tr>`).join('')}
       </tbody></table>
-      <div class="footer">AHA Citas · Reporte generado automáticamente</div>
+      <div class="footer">AHA Citas · © Copyright GDAIS Santiago de Cuba</div>
       </body></html>`;
   },
 

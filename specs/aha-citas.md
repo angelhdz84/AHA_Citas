@@ -455,8 +455,23 @@ px cap sync android → ./gradlew assembleRelease con secrets → artefacto ha-
 - **Command palette**: incluye Auditoría (solo admin) y acciones Nueva cita, Reporte de hoy y Ver auditoría.
 - **Backup**: incluye todas las tablas, registra `backup.exportar`/`backup.importar`, importa dentro de `sinAuto` y tolera backups antiguos sin las tablas nuevas.
 
+## 🔧 Actualización v1.0.1: driver Capacitor SQLite y marca
+
+### Bug 31: `Error al cargar <mod>` en todos los módulos del APK
+- **Causa**: `core/data/drivers.js` (driver `capacitor`) llamaba a `plugin.isConnection()` sobre `window.Capacitor.registerPlugin('SQLite')`, método que solo existe en la clase `SQLiteConnection` del SDK JS, **no en el plugin nativo** `@capacitor-community/sqlite` v7. `dbSql.abrir()` lanzaba `TypeError: plugin.isConnection is not a function`, `appRouter.init()` fallaba antes del login y `app.cargarModulo()` pintaba `Error al cargar <mod>` en cada módulo.
+- **Segundo defecto**: `execMultiple()` pasaba `statements` como array a `execute()`, pero el `@PluginMethod execute` nativo lee `call.getString("statements")` (un único string con sentencias separadas por `;`). La inicialización y migraciones habrían fallado aun corrigiendo `isConnection()`.
+- **Solución**: `createConnection()` con captura de `"already exists"` (reabertura), `isDBOpen()` + `open()` cuando corresponda, `execute({ statements: 'PRAGMA foreign_keys = ON;' })`, y `execMultiple()` ejecutando cada sentencia como string terminado en `;`.
+- **Regresión**: sección `[14]` de `scripts/test-data.mjs` simula el contrato estricto del plugin nativo (`createConnection`, `open`, `isDBOpen`, `execute` con string, `run`, `query`) y ejecuta `dbSql.abrir()`, migración v3, inserción/lectura, reabertura y `appRouter.init()` completo (seed, login, purga).
+
+### Versión y marca
+- `PROJECT_CONFIG.version = 1.0.1`, sincronizada en `mobile/package.json`, `desktop/package.json`, `tauri.conf.json`, `Cargo.toml`, defaults de `build.gradle` y workflows.
+- Configuración → “Acerca de” muestra `AHA Citas v${PROJECT_CONFIG.version}` (dinámico, sin texto hardcodeado).
+- Footer de la app (`index.html`: `.sidebar-footer` y `.app-footer` móvil) y pie de reportes exportados: `© Copyright GDAIS Santiago de Cuba`.
+- `landing/index.html`: HTML monolítico comercial sin dependencias externas con descargas y QR a GitHub Releases.
+- `build-apk.yml` publica en Releases al pushear tag `v*`; `v1.0.1` publica el APK corregido conservando `applicationId com.ahacitas.app` y la ruta de la base, por lo que actualizar no borra datos.
+
 ### Verificación vigente
-- `node scripts/test-data.mjs` → cubre esquema v3, dinero, PK, QR, auditoría (auto/sanitización/sinAuto/purga), empleados (PBKDF2, bloqueo, sesión, recuperación) y espera `TODO OK`.
+- `node scripts/test-data.mjs` → cubre esquema v3, dinero, PK, QR, auditoría (auto/sanitización/sinAuto/purga), empleados (PBKDF2, bloqueo, sesión, recuperación), actualización sin pérdida ([13]) y contrato nativo Capacitor v7 ([14]); espera `TODO OK`.
 - `node --check` sobre los JS afectados.
 - `node scripts/build-web.mjs` → `mobile/www`; `node scripts/build-desktop.mjs` → `desktop/ui`.
 - Playwright sobre `http://localhost:8899`: login PIN, onboarding, menú de usuario, módulos admin/no-admin, navegación contextual, modal de reembolso, badges a 390 px y consola sin errores.
@@ -471,4 +486,7 @@ px cap sync android → ./gradlew assembleRelease con secrets → artefacto ha-
 - [x] Badges `.badge-ds` y modal de reembolso con motivo (sin alertas nativas)
 - [x] Backup con tablas nuevas y auditoría
 - [x] `test-data.mjs` ampliado, builds web/desktop y Playwright verificados
+- [x] Driver Capacitor SQLite v7 corregido (`isConnection`/`execute`) y verificado contra contrato nativo
+- [x] Versión dinámica `PROJECT_CONFIG.version` y copyright `© Copyright GDAIS Santiago de Cuba`
+- [x] Landing monolítica `landing/index.html` con QR a GitHub Releases
 - [ ] APK/`.exe` reales: impresión térmica, lector USB y descarga PNG en Tauri WebView2 sin verificar en dispositivo

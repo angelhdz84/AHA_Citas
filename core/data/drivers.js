@@ -24,8 +24,10 @@ window.AHA_DRIVERS = {
 
       async abrir() {
         plugin = window.Capacitor.registerPlugin('SQLite');
-        const existe = (await plugin.isConnection({ database: dbName })).result;
-        if (!existe) {
+        // @capacitor-community/sqlite v7: isConnection() no existe en el
+        // plugin nativo; createConnection() registra la conexión y avisa si
+        // ya está registrada (p. ej. al reabrir la app).
+        try {
           await plugin.createConnection({
             database: dbName,
             encrypted: false,
@@ -33,9 +35,12 @@ window.AHA_DRIVERS = {
             version: 1,
             readonly: false
           });
+        } catch (e) {
+          if (!/already exists/i.test(String((e && e.message) || e))) throw e;
         }
-        await plugin.open({ database: dbName });
-        await plugin.execute({ database: dbName, statements: ['PRAGMA foreign_keys = ON;'] });
+        const abiertaAhora = (await plugin.isDBOpen({ database: dbName, readonly: false })).result === true;
+        if (!abiertaAhora) await plugin.open({ database: dbName, readonly: false });
+        await plugin.execute({ database: dbName, statements: 'PRAGMA foreign_keys = ON;' });
         abierta = true;
       },
 
@@ -45,8 +50,15 @@ window.AHA_DRIVERS = {
       },
 
       async execMultiple(sqlArray) {
-        if (!sqlArray || !sqlArray.length) return;
-        await plugin.execute({ database: dbName, statements: sqlArray });
+        // execute() espera `statements` como un único string con ';',
+        // no un array de sentencias.
+        for (const sql of sqlArray || []) {
+          if (!sql || !sql.trim()) continue;
+          await plugin.execute({
+            database: dbName,
+            statements: sql.trim().replace(/;+\s*$/, '') + ';'
+          });
+        }
       },
 
       async query(sql, params) {

@@ -1,6 +1,6 @@
 [package]
 name = "aha-citas"
-version = "1.0.0"
+version = "1.0.1"
 description = "AHA Citas — agenda offline con QR y caja"
 edition = "2021"
 

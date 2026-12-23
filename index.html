@@ -239,6 +239,7 @@
     .sidebar-header .logo-text { font-size: 18px; font-weight: 700; color: #fff; }
     .sidebar-header .logo-icon { color: #34D399; font-size: 22px; }
     .sidebar-footer { padding: 16px 20px; border-top: 1px solid rgba(255,255,255,0.06); color: rgba(255,255,255,0.5); font-size: 11px; text-align: center; }
+    .app-footer { padding: 12px 16px 16px; border-top: 1px solid rgba(0,0,0,0.05); color: var(--muted-2); font-size: 11px; text-align: center; }
 
     /* === SIDEBAR BADGES === */
     .nav-badge { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); min-width: 20px; height: 20px; border-radius: 10px; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; padding: 0 6px; font-variant-numeric: tabular-nums; }
@@ -686,7 +687,7 @@
           <i class="bi bi-gear-fill"></i> Configuración
         </button>
       </nav>
-      <div class="sidebar-footer">AHA Citas v1.0.0</div>
+      <div class="sidebar-footer">© Copyright GDAIS Santiago de Cuba</div>
     </aside>
 
     <!-- MOBILE OVERLAY -->
@@ -740,6 +741,7 @@
       <main class="flex-1 overflow-y-auto p-6">
         <div x-html="contenido" class="module-enter"></div>
       </main>
+      <footer class="app-footer lg:hidden">© Copyright GDAIS Santiago de Cuba</footer>
 
 <!-- BOTTOM NAV (mobile) — inside #app for Alpine scope -->
       <div class="bottom-nav">

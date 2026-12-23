@@ -13,6 +13,7 @@ window.mod_configuracion = {
       qrHoras: (await dbLocal.first('configuracion', 'clave', 'qr.expiracionHoras'))?.valor || '24'
     };
     const esAdmin = !!(window.AHA_SESION && window.AHA_SESION.rol === 'admin');
+    const version = (typeof PROJECT_CONFIG !== 'undefined' && PROJECT_CONFIG.version) || '1.0.1';
     const cfgSeg = {
       sesionMin: (await dbLocal.first('configuracion', 'clave', 'seguridad.sesionMinutos'))?.valor || '30',
       intentosMax: (await dbLocal.first('configuracion', 'clave', 'seguridad.intentosMax'))?.valor || '3',
@@ -130,9 +131,18 @@ window.mod_configuracion = {
               <button class="btn-ds btn-ds-ghost" id="btn-recargar-demo" onclick="window.mod_configuracion.recargarDemo()"><i class="bi bi-arrow-repeat" style="margin-right:4px"></i> Recargar Datos Demo</button>
             </div>
           </div>
+          <hr style="border:0;border-top:1px solid #E5E7EB">
+          <div>
+            <h3 class="text-sm font-semibold mb-4" style="color:#374151"><i class="bi bi-info-circle-fill" style="color:#1a6b4c;margin-right:6px"></i> Acerca de</h3>
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-xl" style="border:1px solid #E5E7EB;background:#F9FAFB">
+              <div>
+                <div class="text-sm font-semibold" style="color:#1F2937">AHA Citas <span style="color:#1a6b4c">v${version}</span></div>
+                <div class="text-xs mt-0.5" style="color:#6B7280">Agenda offline para negocios de servicios</div>
+              </div>
+              <span class="badge-ds badge-ok"><span class="badge-dot"></span>Versión instalada</span>
+            </div>
+          </div>
         </div>
-
-        <div class="text-center text-xs" style="color:#9CA3AF">AHA Citas v1.0.0</div>
       </div>`;
   },
 

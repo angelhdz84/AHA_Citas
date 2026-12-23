@@ -1,6 +1,6 @@
 const PROJECT_CONFIG = {
   nombre: 'AHA Citas',
-  version: '1.0.0',
+  version: '1.0.1',
   tipo: 'Agenda de Citas offline para negocios de servicios',
   perfil: 'professional',   // Professional: APK Capacitor (Android) — ver AGENTS.md
   modulo: 'citas',

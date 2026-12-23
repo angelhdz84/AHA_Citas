@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=yes">
+  <meta name="theme-color" content="#1a6b4c">
+  <title>AHA Citas - Agenda Offline para Spas y Clínicas</title>
+  <style>
+    :root {
+      --brand: #1a6b4c;
+      --brand-600: #155c40;
+      --brand-700: #14543c;
+      --teal: #7C3AED;
+      --amber: #D97706;
+      --blue: #0284C7;
+      --success: #10B981;
+      --warning: #F59E0B;
+      --error: #EF4444;
+      --ink: #1F2937;
+      --ink-soft: #374151;
+      --muted: #6B7280;
+      --muted-2: #9CA3AF;
+      --line: #E5E7EB;
+      --surface: #FFFFFF;
+      --surface-2: #F9FAFB;
+      --surface-3: #F3F4F6;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+      --dur-press: 150ms;
+      --dur-ui: 200ms;
+      --dur-panel: 280ms;
+      --shadow-1: 0 1px 2px rgba(0,0,0,0.05);
+      --shadow-2: 0 4px 12px rgba(0,0,0,0.08);
+      --shadow-3: 0 12px 24px rgba(0,0,0,0.1);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      margin: 0; color: var(--ink); background: var(--surface);
+      -webkit-tap-highlight-color: transparent;
+    }
+    a { color: inherit; text-decoration: none; }
+    img, picture, svg { max-width: 100%; display: block; }
+    /* Skip link */
+    .skip-link { position: absolute; left: -9999px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+    .skip-link:focus { position: fixed; left: 20px; top: 20px; width: auto; height: auto; padding: 8px; background: var(--brand); color: white; z-index: 100; }
+    /* Header */
+    .app-header { position: fixed; top: 0; left: 0; right: 0; z-index: 1000; background: rgba(26,107,76,0.8); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+    .header-inner { max-width: 1200px; margin: 0 auto; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; }
+    .header-brand { font-size: 1.5rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .header-brand .logo { width: 32px; height: 32px; background: var(--brand); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; }
+    .header-title { font-size: 1.25rem; font-weight: 600; }
+    .header-menu { display: flex; gap: 16px; }
+    .header-menu a { font-size: 0.875rem; color: rgba(255,255,255,0.9); transition: color var(--dur-ui) ease; }
+    .header-menu a:hover { color: white; }
+    /* Hero */
+    .hero { padding: 160px 20px 80px; max-width: 1440px; margin: 0 auto; text-align: center; }
+    .hero h1 { font-size: 3rem; font-weight: 800; line-height: 1.1; margin-bottom: 0.5rem; }
+    .hero h1 span { color: var(--brand); }
+    .hero p { font-size: 1.25rem; color: var(--muted); max-width: 600px; margin: 0 auto 2rem; }
+    .benefits { max-width: 1200px; margin: 0 auto 2rem; padding: 0 20px; }
+    .benefit-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 2rem; text-align: center; transition: transform var(--dur-press) ease; }
+    .benefit-card:hover { transform: translateY(-4px); }
+    .benefit-card .icon { width: 48px; height: 48px; background: var(--surface-2); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; }
+    .features { max-width: 1200px; margin: 2rem auto; padding: 0 20px; }
+    .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-top: 1rem; }
+    .price-block { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 1.5rem; text-align: center; }
+    .price-block .price { font-size: 2.5rem; font-weight: 800; color: var(--brand); margin: 0.5rem 0; }
+    .price-block .period { color: var(--muted); font-size: 0.875rem; }
+    .price-block .whatsapp { color: var(--green); margin-top: 0.5rem; display: inline-block; }
+    .price-block .email { color: var(--muted); font-size: 0.875rem; margin-top: 0.5rem; display: block; }
+    .faq { max-width: 800px; margin: 2rem auto; padding: 0 20px; }
+    .faq dt { font-weight: 600; margin-top: 1rem; }
+    .faq dd { color: var(--muted); margin-bottom: 0.5rem; }
+    .downloads { padding: 3rem 20px; text-align: center; }
+    .download-row { display: flex; flex-direction: column; align-items: center; gap: 1rem; margin: 1rem 0; }
+    .qr-code { width: 120px; height: 120px; }
+    .btn-download { display: inline-block; padding: 0.75rem 1.5rem; background: var(--brand); color: white; border-radius: 8px; font-weight: 500; transition: background var(--dur-press) ease; }
+    .btn-download:hover { background: var(--brand-600); }
+    .footer { max-width: 1200px; margin: 0 auto; padding: 2rem 20px; text-align: center; border-top: 1px solid var(--line); color: var(--muted-2); font-size: 0.875rem; }
+    /* Responsive */
+    @media (max-width: 768px) { .hero h1 { font-size: 2rem; } .app-header { padding: 10px 12px; } .header-inner { flex-direction: column; gap: 12px; text-align: center; } .header-menu { margin-top: 8px; } }
+    @media (max-width: 390px) { .hero h1 { font-size: 1.75rem; } .benefit-card { padding: 1.5rem 1rem; } .price-block .price { font-size: 2rem; } }
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <!-- Skip link -->
+  <a class="skip-link" href="#main">Saltar al contenido principal</a>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-brand">
+        <div class="logo">AHA</div>
+        <span class="header-title">AHA Citas</span>
+      </div>
+      <nav class="header-menu">
+        <a href="#beneficios">Beneficios</a>
+        <a href="#features">Módulos</a>
+        <a href="#precios">Precios</a>
+        <a href="#faq">FAQ</a>
+        <a href="#descargas">Descargas</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero" id="main">
+    <h1>Gestión de <span>citas</span> <br>para tu negocio</h1>
+    <p>Agenda offline, códigos QR de un solo uso, control de caja y reportes. Todo en una sola app, sin internet, sin suscripciones.</p>
+    <div class="benefits">
+      <div class="benefit-card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></div>
+        <h4>Offline-first</h4>
+        <p>Datos locales, sin dependencia de internet.</p>
+      </div>
+      <div class="benefit-card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><circle cx="9" cy="9" r="3"></circle><path d="M21 21l-4.3-4.3"></path></svg></div>
+        <h4>Códigos QR</h4>
+        <p>QR de un solo uso, expires automático.</p>
+      </div>
+      <div class="benefit-card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="20" height="20" rx="2" ry="2"></rect><path d="M16 18l6-6l-6-6"></path></svg></div>
+        <h4>Caja y reportes</h4>
+        <p>Control de ingresos, egresos y reportes completos.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="features" id="features">
+    <div class="max-width-1200 mx-auto p-6">
+      <h2 class="mb-6 text-2xl font-bold">Módulos incluidos</h2>
+      <div class="feature-grid">
+        <div class="price-block">
+          <div class="price">Agenda</div>
+          <div class="period">Programa y gestiona citas</div>
+        </div>
+        <div class="price-block">
+          <div class="price">QR</div>
+          <div class="period">Códigos únicos, un solo uso</div>
+        </div>
+        <div class="price-block">
+          <div class="price">Reportes</div>
+          <div class="period">Ingresos, egresos y KPIs</div>
+        </div>
+        <div class="price-block">
+          <div class="price">Caja</div>
+          <div class="period">Abrir/cerrar y conciliar</div>
+        </div>
+        <div class="price-block">
+          <div class="price">Configuración</div>
+          <div class="period">Empleados, PIN, seguridad</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing -->
+  <section class="price-block" id="precios" style="background: var(--surface-2); padding: 3rem 20px; text-align: center; max-width: 800px; margin: 0 auto;">
+    <div class="price">Versión 1.0.1</div>
+    <div class="period">AHA Citas Offline</div>
+    <div class="whatsapp" style="color: #25D366; font-weight: 500;">📱 WhatsApp: <a href="https://wa.me/525555000000" target="_blank">555-500-0000</a></div>
+    <div class="email" style="color: #6B7280;">📧 Contacto: <a href="mailto:atencion@gdais.cu" target="_blank">atencion@gdais.cu</a></div>
+    <p class="mt-4 text-sm" style="color: var(--muted);">© Copyright GDAIS Santiago de Cuba. Todos los derechos reservados.</p>
+  </section>
+
+  <!-- FAQ -->
+  <section class="faq" id="faq">
+    <dl>
+      <dt>¿Funciona sin internet?</dt>
+      <dd>Sí. La app funciona completamente offline con SQLite local.</dd>
+      <dt>¿Los QR son reutilizables?</dt>
+      <dd>No. Cada código QR es de un solo uso y expira tras ser escaneado o al vencer su tiempo.</dd>
+      <dt>¿Se pierden los datos al actualizar?</dt>
+      <dd>No. Las actualizaciones conservan todos los datos existentes (clientes, citas, pagos, configuración).</dd>
+    </dl>
+  </section>
+
+  <!-- Downloads -->
+  <section class="downloads" id="descargas">
+    <div class="max-width-1200 mx-auto">
+      <h2 class="mb-6 text-2xl font-bold">Descarga la app</h2>
+      <div class="download-row">
+        <div>
+          <svg class="qr-code" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="62" height="62" rx="5" ry="5"></rect><path d="M1 1h30L33 33L1 63Z" stroke-width="2"></path></svg>
+          <p>APK Android</p>
+          <p style="font-size: 0.75rem; color: var(--muted-2);">https://github.com/angelhdz84/AHA_Citas/releases/latest/download/app-release.apk</p>
+        </div>
+        <div>
+          <svg class="qr-code" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="62" height="62" rx="5" ry="5"></rect><path d="M1 1h30L33 33L1 63Z" stroke-width="2"></path></svg>
+          <p>Windows .exe</p>
+          <p style="font-size: 0.75rem; color: var(--muted-2);">https://github.com/angelhdz84/AHA_Citas/releases/latest/download/aha-citas.exe</p>
+        </div>
+      </div>
+      <p class="mt-4 text-sm" style="color: var(--muted-2);">Botón del instalador NSIS: pendiente de verificar URL real en GitHub Releases.</p>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <p>© Copyright GDAIS Santiago de Cuba. Versión AHA Citas v1.0.1.</p>
+  </footer>
+
+  <script>
+    // Modal simple para los acordeones de FAQ
+    document.addEventListener('DOMContentLoaded', () => {
+      const dts = document.querySelectorAll('dl dt');
+      dts.forEach(dt => {
+        dt.addEventListener('click', () => {
+          const dd = dt.nextElementSibling;
+          const open = dd.style.display !== 'none';
+          // Cerrar todos
+          document.querySelectorAll('dl dd').forEach(d => d.style.display = 'none');
+          // Abrir el seleccionado si estaba cerrado
+          if (!open) dd.style.display = 'block';
+        });
+      });
+    });
+  </script>
+</body>
+</html>

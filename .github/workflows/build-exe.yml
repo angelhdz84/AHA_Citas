@@ -6,7 +6,7 @@ on:
       version_name:
         description: 'Version name (ej: 1.0.0)'
         required: false
-        default: '1.0.0'
+        default: '1.0.1'
   push:
     tags:
       - 'v*'

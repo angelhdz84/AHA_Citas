@@ -12,7 +12,8 @@ App de agenda **offline-first** para spas/clínicas/barberías. Targets: **APK A
 - **Chart.js v4**: container con `style="height:260px"` + `maintainAspectRatio:false`; destruir la instancia anterior (`this._chart.destroy()`) antes de recrear; `<canvas>` explícito en el template.
 - **Auth**: PIN de 4 dígitos con PBKDF2-SHA256 + salt por empleado. Nunca guardes el PIN en claro ni lo escribas en auditoría, logs o backups. La sesión vive en memoria (`window.AHA_SESION`) y expira por inactividad.
 - **Auditoría**: toda escritura pasa por `AHA_AUDIT`; usa `sinAuto()` para seeds/importaciones y `registrar()` para eventos semánticos. Nunca audites `pinHash`, `pinSalt`, contraseñas, tokens ni frases de recuperación.
-- **APK**: JDK **21** (no 17). En CI/Linux `chmod +x ./gradlew` (el wrapper de Windows pierde el bit). Firma desde secrets (`ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
+- **Driver Capacitor SQLite v7**: `window.Capacitor.registerPlugin('SQLite')` expone el plugin nativo `@capacitor-community/sqlite` v7, **NO** la clase `SQLiteConnection`. No llames `isConnection()` (no existe). La conexión se registra con `createConnection()` (capturar `"already exists"` al reabrir) y se comprueba con `isDBOpen()`/`open()`. `execute()` exige `statements` como **string** con `;`, nunca un array; `run()`/`query()` devuelven `{ changes }` / `{ values }`. Romper este contrato hace fallar `dbSql.abrir()` y cada módulo muestra `Error al cargar <mod>`.
+- **APK**: JDK **21** (no 17). En CI/Linux `chmod +x ./gradlew` (el wrapper de Windows pierde el bit). Firma desde secrets (`ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`). `build-apk.yml` publica en Releases **solo al pushear un tag `v*`** desde el commit deseado; `workflow_dispatch` solo genera artefacto.
 - **Commits**: solo con petición explícita. **NO commitear binarios grandes** (gitignored: `assets/models/`, `ort-wasm-simd-threaded.*`); se reproducen con `scripts/descargar-libs.ps1`.
 
 ## Estructura
@@ -97,7 +98,7 @@ App de agenda **offline-first** para spas/clínicas/barberías. Targets: **APK A
 - `dashboard.js` muestra `Reabrir caja` solo cuando la caja del día actual está cerrada; al cambiar el día operativo aparece una fila nueva por abrir.
 
 ## Verificación
-- **Datos**: `node scripts/test-data.mjs` (SQLite nativo de Node 24). Cubre esquema/migración v3, dinero en centavos, PK de configuración, ganchos de citas, QR de un solo uso, auditoría automática/sanitización/`sinAuto`/purga, PIN PBKDF2, bloqueo tras 3 fallos, sesión, recuperación y reset de PIN.
+- **Datos**: `node scripts/test-data.mjs` (SQLite nativo de Node 24). Cubre esquema/migración v3, dinero en centavos, PK de configuración, ganchos de citas, QR de un solo uso, auditoría automática/sanitización/`sinAuto`/purga, PIN PBKDF2, bloqueo tras 3 fallos, sesión, recuperación y reset de PIN; actualización sin pérdida (v1→v3 + cambio de versión, [13]) y contrato real del plugin nativo Capacitor v7 ([14]).
 - **Sintaxis**: `node --check <archivo.js>` en cada archivo tocado. No hay `package.json`, lint ni tests unitarios aparte de `test-data.mjs`.
 - **UI**: sirve por HTTP (`python -m http.server 8899`) y verifica con Playwright: onboarding/login, 3 fallos/bloqueo, auditoría solo admin, modal de reembolso con motivo, navegación desde dashboard, badges a 390 px y consola sin errores.
 - **Builds**: `node scripts/build-web.mjs` y `node scripts/build-desktop.mjs`. No hay build de navegador para publicar.

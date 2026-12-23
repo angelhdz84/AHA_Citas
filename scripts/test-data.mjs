@@ -271,6 +271,235 @@ igual(otroLogin.ok, true, 'PIN restablecido funciona');
 await AUTH.bloquear('manual');
 ok((await dbSql.query("SELECT * FROM auditoria WHERE accion='empleado.reset_pin' AND entidadId=? LIMIT 1", [String(otro)])).length === 1, 'reset de PIN auditado');
 
+console.log('\n[13] Actualización: datos anteriores sobreviven a migración y cambio de versión');
+{
+  const os = await import('node:os');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aha-citas-update-'));
+  const dbPath = path.join(tmp, 'aha_citas.db');
+
+  const crearCapaArchivo = (ruta, versionConfig) => {
+    const conn = new DatabaseSync(ruta);
+    const drv = {
+      async abrir() {},
+      async exec(sql, params = []) {
+        const r = conn.prepare(sql).run(...params);
+        return { changes: Number(r.changes) };
+      },
+      async execMultiple(lista = []) {
+        for (const s of lista) conn.exec(s);
+      },
+      async query(sql, params = []) {
+        return conn.prepare(sql).all(...params);
+      },
+      async cerrar() { conn.close(); }
+    };
+    const ctx = { console, setTimeout, clearTimeout, __driver: drv };
+    ctx.window = ctx;
+    vm.createContext(ctx);
+    let proyecto = fs.readFileSync(path.join(ROOT, 'project.config.js'), 'utf8');
+    if (versionConfig) {
+      proyecto = proyecto.replace(/version:\s*'[^']+'/, `version: '${versionConfig}'`);
+    }
+    const codigoCapa = [
+      fs.readFileSync(path.join(ROOT, 'core/data/schema.js'), 'utf8'),
+      fs.readFileSync(path.join(ROOT, 'core/data/drivers.js'), 'utf8'),
+      fs.readFileSync(path.join(ROOT, 'core/data/db.js'), 'utf8'),
+      proyecto
+    ].join('\n');
+    vm.runInContext(codigoCapa, ctx);
+    vm.runInContext('window.AHA_DRIVERS.detectar = () => window.__driver;', ctx);
+    return { conn, ctx, dbSqlCtx: ctx.window.dbSql };
+  };
+
+  const versionActual = vm.runInContext('PROJECT_CONFIG.version', sandbox);
+  const baseLegacy = new DatabaseSync(dbPath);
+  const schema = vm.runInContext('JSON.stringify(window.AHA_SCHEMA)', sandbox);
+  const meta = JSON.parse(schema);
+  const nuevasV3 = ['empleados', 'caja_dias', 'caja_participacion', 'auditoria'];
+  const ddlV1 = meta.ddl
+    .filter((s) => !nuevasV3.some((t) => s.includes('CREATE TABLE IF NOT EXISTS ' + t + ' ')))
+    .map((s) => s.includes('CREATE TABLE IF NOT EXISTS citas')
+      ? s.replace(/\n\s*qrCodigo TEXT,/, '')
+      : s);
+  for (const stmt of ddlV1) baseLegacy.exec(stmt);
+  baseLegacy.prepare("INSERT INTO clientes (id, nombre, nombreNorm, totalGastadoCentavos, creadoEn) VALUES (7, ?, ?, 12345, ?)")
+    .run('Cliente Legado', 'cliente legado', Date.now());
+  baseLegacy.prepare("INSERT INTO servicios (id, nombre, precioCentavos, creadoEn) VALUES (4, ?, 25000, ?)")
+    .run('Servicio Legado', Date.now());
+  baseLegacy.prepare("INSERT INTO profesionales (id, nombre, creadoEn) VALUES (2, ?, ?)")
+    .run('Profesional Legado', Date.now());
+  baseLegacy.prepare("INSERT INTO citas (id, clienteId, servicioId, profesionalId, fecha, hora, estado, montoCentavos, descuentoCentavos, qrToken, creadoEn) VALUES (3, 7, 4, 2, '2026-12-01', '10:00', 'completada', 20000, 500, 'LEGADO-TOKEN-123', ?)")
+    .run(Date.now());
+  baseLegacy.prepare("INSERT INTO pagos (id, citaId, tipo, montoCentavos, metodo, fechaOperativa, creadoEn) VALUES (9, 3, 'pago', 20000, 'efectivo', '2026-12-01', ?)")
+    .run(Date.now());
+  baseLegacy.prepare("INSERT INTO configuracion (clave, valor) VALUES ('negocio.nombre', ?)").run('Negocio Legado');
+  baseLegacy.prepare("INSERT INTO notificaciones (id, tipo, titulo, mensaje, leida, creadoEn) VALUES (5, 'sistema', ?, ?, 0, ?)").run('Aviso legado', 'Mensaje legado', Date.now());
+  baseLegacy.prepare("INSERT INTO historial (id, clienteId, tipo, descripcion, creadoEn) VALUES (6, 7, 'nota', ?, ?)").run('Historial legado', Date.now());
+  baseLegacy.exec('PRAGMA user_version = 1');
+  baseLegacy.close();
+
+  const capaMigrada = crearCapaArchivo(dbPath, versionActual);
+  await capaMigrada.dbSqlCtx.abrir();
+  const dbm = capaMigrada.dbSqlCtx;
+  igual((await dbm.query('PRAGMA user_version', []))[0].user_version, 3, 'v1 migra a v3');
+  const cliente = await dbm.get('clientes', 7);
+  igual([cliente.nombre, cliente.totalGastado], ['Cliente Legado', 123.45], 'cliente legado intacto tras migrar');
+  const cita = await dbm.get('citas', 3);
+  ok(cita && cita.qrToken === 'LEGADO-TOKEN-123' && cita.monto === 200, 'cita legada intacta y qrCodigo agregado');
+  igual((await dbm.getAll('pagos')).length, 1, 'pago legado intacto');
+  igual((await dbm.getAll('servicios')).length, 1, 'servicio legado intacto');
+  igual((await dbm.getAll('notificaciones')).length, 1, 'notificación legada intacta');
+  igual((await dbm.getAll('historial')).length, 1, 'historial legado intacto');
+  igual((await dbm.first('configuracion', 'clave', 'negocio.nombre')).valor, 'Negocio Legado', 'configuración existente no se pisa');
+  ok(Number((await dbm.first('configuracion', 'clave', 'seguridad.sesionMinutos')).valor) === 30, 'defaults nuevos se agregan sin borrar');
+  for (const t of nuevasV3) ok((await dbm.count(t)) === 0, 'tabla nueva creada vacía: ' + t);
+  await capaMigrada.conn.close();
+
+  // Simular actualización de la app (1.0.1) sobre la misma base ya en v3
+  const capaActualizada = crearCapaArchivo(dbPath, '1.0.1');
+  await capaActualizada.dbSqlCtx.abrir();
+  const dbu = capaActualizada.dbSqlCtx;
+  igual(vm.runInContext('PROJECT_CONFIG.version', capaActualizada.ctx), '1.0.1', 'versión de app simulada');
+  igual((await dbu.getAll('clientes')).length, 1, 'clientes conservados al actualizar app');
+  igual((await dbu.getAll('citas')).length, 1, 'citas conservadas al actualizar app');
+  igual((await dbu.getAll('pagos')).length, 1, 'pagos conservados al actualizar app');
+  igual((await dbu.query('PRAGMA user_version', []))[0].user_version, 3, 'user_version no cambia sin migración');
+  await capaActualizada.conn.close();
+  fs.rmSync(tmp, { recursive: true, force: true });
+
+  // Versión visible y empaquetado estable (la actualización no debe cambiar IDs ni ruta de datos)
+  const cfgSrc = fs.readFileSync(path.join(ROOT, 'project.config.js'), 'utf8');
+  const pkgMobile = JSON.parse(fs.readFileSync(path.join(ROOT, 'mobile', 'package.json'), 'utf8'));
+  const pkgDesktop = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop', 'package.json'), 'utf8'));
+  const tauri = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop', 'src-tauri', 'tauri.conf.json'), 'utf8'));
+  const cargo = fs.readFileSync(path.join(ROOT, 'desktop', 'src-tauri', 'Cargo.toml'), 'utf8');
+  const gradle = fs.readFileSync(path.join(ROOT, 'mobile', 'android', 'app', 'build.gradle'), 'utf8');
+  const dbRs = fs.readFileSync(path.join(ROOT, 'desktop', 'src-tauri', 'src', 'db.rs'), 'utf8');
+  const cfgMod = fs.readFileSync(path.join(ROOT, 'modules', 'configuracion.js'), 'utf8');
+  const appHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const version = /version:\s*'([^']+)'/.exec(cfgSrc)[1];
+  igual(version, '1.0.1', 'versión en project.config.js');
+  igual(pkgMobile.version, version, 'versión mobile sincronizada');
+  igual(pkgDesktop.version, version, 'versión desktop sincronizada');
+  igual(tauri.version, version, 'versión Tauri sincronizada');
+  ok(new RegExp('version\\s*=\\s*"' + version.replace(/\./g, '\\.') + '"').test(cargo), 'versión Cargo sincronizada');
+  ok(gradle.includes('applicationId "com.ahacitas.app"'), 'applicationId Android estable');
+  ok(tauri.identifier === 'com.ahacitas.app', 'identifier Tauri estable');
+  igual(gradle.includes('applicationId "com.ahacitas.app"'), tauri.identifier === 'com.ahacitas.app', 'mismo identificador Android y Windows');
+  ok(dbRs.includes('join("aha_citas.db")'), 'base Tauri fuera del instalador');
+  ok(cfgMod.includes('v${version}') && cfgMod.includes('PROJECT_CONFIG.version'), 'Configuración muestra versión dinámica');
+  ok(!cfgMod.includes('AHA Citas v' + version), 'versión no hardcodeada en Configuración');
+  ok(appHtml.includes('© Copyright GDAIS Santiago de Cuba'), 'copyright app con ©');
+}
+
+console.log('\n[14] Capacitor: contrato real del plugin SQLite nativo');
+{
+  // Contrato estricto de @capacitor-community/sqlite v7 (Android):
+  // - No existe isConnection(); la conexión se crea con createConnection().
+  // - execute() recibe `statements` como STRING, no como array.
+  // - run()/query() devuelven { changes } / { values }.
+  const conn = new DatabaseSync(':memory:');
+  const conexiones = new Set();
+  const plugin = {
+    async createConnection({ database }) {
+      if (conexiones.has(database)) throw new Error('Connection ' + database + ' already exists');
+      conexiones.add(database);
+    },
+    async open({ database }) {
+      if (!conexiones.has(database)) throw new Error('No available connection for database ' + database);
+    },
+    async closeConnection({ database }) { conexiones.delete(database); },
+    async isDBOpen({ database }) { return { result: conexiones.has(database) }; },
+    async execute({ database, statements }) {
+      if (typeof statements !== 'string' || !statements.trim()) {
+        throw new Error('Execute: Must provide raw SQL statements');
+      }
+      conn.exec(statements);
+      return { changes: { changes: -1 } };
+    },
+    async run({ database, statement, values }) {
+      if (typeof statement !== 'string' || !statement.trim()) throw new Error('Run: Must provide a SQL statement');
+      if (!Array.isArray(values)) throw new Error('Run: Must provide an Array of values');
+      const r = conn.prepare(statement).run(...values);
+      return { changes: { changes: Number(r.changes) } };
+    },
+    async query({ database, statement, values }) {
+      if (typeof statement !== 'string' || !statement.trim()) throw new Error('Query: Must provide a SQL statement');
+      if (!Array.isArray(values)) throw new Error('Query: Must provide an Array of values');
+      return { values: conn.prepare(statement).all(...values) };
+    }
+  };
+  const stubEl = () => ({
+    style: {}, className: '', id: '', innerHTML: '', setAttribute() {}, appendChild() {},
+    addEventListener() {}, querySelectorAll: () => [], focus() {}
+  });
+  const ctx = {
+    console, setTimeout, clearTimeout,
+    setInterval: () => 0, clearInterval() {},
+    pako: { deflate: (x) => x, inflate: (x) => x },
+    CryptoJS: sandbox.CryptoJS,
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    document: {
+      body: stubEl(),
+      createElement: stubEl,
+      getElementById: () => null,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      addEventListener() {},
+      dispatchEvent() {}
+    },
+    mostrarToast() {}
+  };
+  ctx.window = ctx;
+  ctx.globalThis = ctx;
+  ctx.Capacitor = { registerPlugin: (nombre) => nombre === 'SQLite' ? plugin : null };
+  ctx.AHA_NATIVE = { esNativo: () => true, agendarRecordatoriosCitas: async () => {} };
+  vm.createContext(ctx);
+  vm.runInContext([
+    'core/data/schema.js',
+    'core/data/drivers.js',
+    'core/data/db.js',
+    'core/db.js',
+    'core/auditoria.js',
+    'core/data/periodo.js',
+    'project.config.js',
+    'core/ui.js',
+    'core/auth.js',
+    'admin/index.js'
+  ].map((f) => `\n// ==== ${f} ====\n` + fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n'), ctx);
+  const dbCap = ctx.window.dbSql;
+  let errorApertura = null;
+  try { await dbCap.abrir(); } catch (e) { errorApertura = e; }
+  ok(!errorApertura, 'dbSql.abrir() abre y migra con el plugin nativo' + (errorApertura ? ': ' + errorApertura.message : ''));
+  if (!errorApertura) {
+    igual((await dbCap.query('PRAGMA user_version', []))[0].user_version, 3, 'user_version = 3 en APK');
+    const id = await dbCap.put('clientes', { nombre: 'Cliente APK', nombreNorm: 'cliente apk', creadoEn: Date.now() });
+    ok(id > 0, 'inserta cliente vía plugin nativo');
+    igual((await dbCap.get('clientes', id)).nombre, 'Cliente APK', 'lee cliente vía plugin nativo');
+    igual((await dbCap.getAll('configuracion')).length, 21, 'defaults de configuración migrados');
+    // Simular reinicio de la app: la conexión sigue registrada en el plugin
+    dbCap.abierto = false;
+    dbCap.driver = null;
+    await dbCap.abrir();
+    igual((await dbCap.get('clientes', id)).nombre, 'Cliente APK', 'reabre sin perder datos tras reiniciar la app');
+    // Arranque completo (seed + empleados demo + overlay + purga + citas de hoy)
+    let errorBoot = null;
+    try {
+      const boot = ctx.window.appRouter.init();
+      for (let i = 0; i < 100 && !ctx.window.AHA_AUTH._resolver; i++) {
+        await new Promise((r) => setTimeout(r, 10));
+      }
+      ctx.window.AHA_AUTH._resolverListo();
+      await boot;
+    } catch (e) { errorBoot = e; }
+    ok(!errorBoot, 'appRouter.init() completa en APK' + (errorBoot ? ': ' + errorBoot.message : ''));
+    igual((await dbCap.getAll('empleados')).length, 3, 'empleados demo creados en APK');
+    igual(ctx.window.AHA_AUTH._modo, 'login', 'overlay de login en modo login');
+    igual((await dbCap.getAll('citas')).length, 32, 'citas demo sembradas en APK');
+  }
+  conn.close();
+}
+
 console.log(fallos === 0 ? '\nTODO OK\n' : `\n${fallos} FALLAS\n`);
 process.exit(fallos === 0 ? 0 : 1);
 
