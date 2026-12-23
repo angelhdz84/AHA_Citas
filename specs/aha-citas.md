@@ -467,7 +467,7 @@ px cap sync android → ./gradlew assembleRelease con secrets → artefacto ha-
 - `PROJECT_CONFIG.version = 1.0.1`, sincronizada en `mobile/package.json`, `desktop/package.json`, `tauri.conf.json`, `Cargo.toml`, defaults de `build.gradle` y workflows.
 - Configuración → “Acerca de” muestra `AHA Citas v${PROJECT_CONFIG.version}` (dinámico, sin texto hardcodeado).
 - Footer de la app (`index.html`: `.sidebar-footer` y `.app-footer` móvil) y pie de reportes exportados: `© Copyright GDAIS Santiago de Cuba`.
-- `landing/index.html`: HTML monolítico comercial sin dependencias externas con descargas y QR a GitHub Releases.
+- `landing/index.html`: HTML monolítico comercial sin dependencias externas (capturas base64, SVG inline), bloques `<!-- EDITAR -->` para precio/WhatsApp/correo, galería ampliable y 3 QRs a GitHub Releases: `app-release.apk`, `aha-citas.exe` y `AHA.Citas_1.0.1_x64-setup.exe`. Verificado en Playwright: 1 petición (propio archivo), 0 errores de consola, sin desbordamiento a 390 px.
 - `build-apk.yml` publica en Releases al pushear tag `v*`; `v1.0.1` publica el APK corregido conservando `applicationId com.ahacitas.app` y la ruta de la base, por lo que actualizar no borra datos.
 
 ### Verificación vigente
