@@ -378,7 +378,7 @@ console.log('\n[13] Actualización: datos anteriores sobreviven a migración y c
   const cfgMod = fs.readFileSync(path.join(ROOT, 'modules', 'configuracion.js'), 'utf8');
   const appHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const version = /version:\s*'([^']+)'/.exec(cfgSrc)[1];
-  igual(version, '1.0.2', 'versión en project.config.js');
+  igual(version, '1.0.3', 'versión en project.config.js');
   igual(pkgMobile.version, version, 'versión mobile sincronizada');
   igual(pkgDesktop.version, version, 'versión desktop sincronizada');
   igual(tauri.version, version, 'versión Tauri sincronizada');
@@ -452,7 +452,8 @@ console.log('\n[14] Capacitor: contrato real del plugin SQLite nativo');
   };
   ctx.window = ctx;
   ctx.globalThis = ctx;
-  ctx.Capacitor = { registerPlugin: (nombre) => nombre === 'SQLite' ? plugin : null };
+  // Forma real del bridge nativo de Capacitor 7: solo `Plugins`, sin registerPlugin.
+  ctx.Capacitor = { isNativePlatform: () => true, Plugins: { CapacitorSQLite: plugin } };
   ctx.AHA_NATIVE = { esNativo: () => true, agendarRecordatoriosCitas: async () => {} };
   vm.createContext(ctx);
   vm.runInContext([

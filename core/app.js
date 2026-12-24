@@ -151,7 +151,8 @@ window.appShell = () => ({
       console.error('Error cargando módulo:', mod, e);
       const msg = String((e && e.message) || e || 'Error desconocido').replace(/[<>]/g, '');
       const pila = String((e && e.stack) || '').split('\n').slice(0, 4).join('\n').replace(/[<>]/g, '');
-      const env = 'v' + (window.PROJECT_CONFIG?.version || '?') +
+      const proyecto = typeof PROJECT_CONFIG !== 'undefined' ? PROJECT_CONFIG : (window.PROJECT_CONFIG || {});
+      const env = 'v' + (proyecto.version || '?') +
         ' · driver=' + (window.dbSql?.driver?.tipo || 'sin abrir') +
         ' · esquema=' + (window.AHA_SCHEMA?.version || '?') +
         ' · nativo=' + !!(window.AHA_NATIVE && window.AHA_NATIVE.esNativo());

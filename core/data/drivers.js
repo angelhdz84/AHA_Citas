@@ -12,6 +12,22 @@
  * El SQL vive en JS (core/data/*). El driver solo ejecuta.
  * Marcadores: siempre `?`. Valores: array en orden.
  * ============================================================ */
+
+/* Capacitor inyecta en la WebView `window.Capacitor.Plugins[<nombre>]`
+ * (p. ej. `CapacitorSQLite`). `registerPlugin()` solo existe si se cargó
+ * @capacitor/core como módulo, que esta app sin bundler no usa. */
+function _capacitorPlugin(nombre) {
+  const cap = window.Capacitor;
+  if (!cap) return null;
+  if (cap.Plugins && cap.Plugins[nombre]) return cap.Plugins[nombre];
+  if (typeof cap.registerPlugin === 'function') {
+    if (!cap.Plugins) cap.Plugins = {};
+    if (!cap.Plugins[nombre]) cap.Plugins[nombre] = cap.registerPlugin(nombre);
+    return cap.Plugins[nombre] || null;
+  }
+  return null;
+}
+
 window.AHA_DRIVERS = {
 
   /* ---------- Android (Capacitor) ---------- */
@@ -23,7 +39,9 @@ window.AHA_DRIVERS = {
       tipo: 'capacitor',
 
       async abrir() {
-        plugin = window.Capacitor.registerPlugin('SQLite');
+        // Nombre real del plugin nativo: @CapacitorPlugin(name = "CapacitorSQLite")
+        plugin = _capacitorPlugin('CapacitorSQLite') || _capacitorPlugin('SQLite');
+        if (!plugin) throw new Error('Plugin nativo CapacitorSQLite no disponible');
         // @capacitor-community/sqlite v7: isConnection() no existe en el
         // plugin nativo; createConnection() registra la conexión y avisa si
         // ya está registrada (p. ej. al reabrir la app).
@@ -121,7 +139,8 @@ window.AHA_DRIVERS = {
     if (tauri && tauri.core && tauri.core.invoke) return this.tauri();
 
     const cap = window.Capacitor;
-    if (cap && cap.registerPlugin && window.AHA_NATIVE && window.AHA_NATIVE.esNativo()) {
+    if (cap && (cap.Plugins || typeof cap.registerPlugin === 'function') &&
+        window.AHA_NATIVE && window.AHA_NATIVE.esNativo()) {
       return this.capacitor(dbName);
     }
 

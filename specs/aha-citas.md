@@ -494,3 +494,7 @@ px cap sync android → ./gradlew assembleRelease con secrets → artefacto ha-
 ## v1.0.2: diagnóstico de error en módulos
 - `core/app.js` muestra el mensaje real, pila y entorno (versión, driver, esquema, nativo) cuando falla `cargarModulo()`.
 - Versión 1.0.2 sincronizada; landing apunta al instalador `AHA.Citas_1.0.2_x64-setup.exe`.
+
+## v1.0.3: plugins nativos Capacitor sin registerPlugin
+- El bridge nativo de Capacitor 7 inyecta `window.Capacitor.Plugins` (`CapacitorSQLite`, `App`, `StatusBar`, `Haptics`, `LocalNotifications`) y no expone `registerPlugin`. `core/data/drivers.js` y `core/native.js` buscan primero en `Plugins` y usan `registerPlugin` solo como respaldo.
+- `scripts/test-data.mjs` [14] simula la forma real del bridge (solo `Plugins`), sin `registerPlugin`.

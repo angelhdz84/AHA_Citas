@@ -13,13 +13,26 @@
 
   let App = null, StatusBar = null, Haptics = null, LocalNotifications = null;
 
+  // Capacitor inyecta los plugins en window.Capacitor.Plugins (sin registerPlugin).
+  function _plugin(nombre) {
+    const cap = window.Capacitor;
+    if (!cap) return null;
+    if (cap.Plugins && cap.Plugins[nombre]) return cap.Plugins[nombre];
+    if (typeof cap.registerPlugin === 'function') {
+      if (!cap.Plugins) cap.Plugins = {};
+      if (!cap.Plugins[nombre]) cap.Plugins[nombre] = cap.registerPlugin(nombre);
+      return cap.Plugins[nombre] || null;
+    }
+    return null;
+  }
+
   function _registrarPlugins() {
     if (!NATIVO || !window.Capacitor) return;
     try {
-      App = window.Capacitor.registerPlugin('App');
-      StatusBar = window.Capacitor.registerPlugin('StatusBar');
-      Haptics = window.Capacitor.registerPlugin('Haptics');
-      LocalNotifications = window.Capacitor.registerPlugin('LocalNotifications');
+      App = _plugin('App');
+      StatusBar = _plugin('StatusBar');
+      Haptics = _plugin('Haptics');
+      LocalNotifications = _plugin('LocalNotifications');
     } catch (e) {
       console.warn('AHA_NATIVE: no se pudieron registrar plugins:', e);
     }
