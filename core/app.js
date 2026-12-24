@@ -149,7 +149,21 @@ window.appShell = () => ({
       }
     } catch (e) {
       console.error('Error cargando módulo:', mod, e);
-      this.contenido = `<div class="alert alert-error"><i class="bi bi-exclamation-triangle"></i> Error al cargar ${mod}</div>`;
+      const msg = String((e && e.message) || e || 'Error desconocido').replace(/[<>]/g, '');
+      const pila = String((e && e.stack) || '').split('\n').slice(0, 4).join('\n').replace(/[<>]/g, '');
+      const env = 'v' + (window.PROJECT_CONFIG?.version || '?') +
+        ' · driver=' + (window.dbSql?.driver?.tipo || 'sin abrir') +
+        ' · esquema=' + (window.AHA_SCHEMA?.version || '?') +
+        ' · nativo=' + !!(window.AHA_NATIVE && window.AHA_NATIVE.esNativo());
+      this.contenido = `<div class="alert alert-error" role="alert">
+        <div><i class="bi bi-exclamation-triangle"></i> <strong>Error al cargar ${mod}</strong></div>
+        <div style="font-size:12px;margin-top:6px">${msg}</div>
+        <details style="font-size:11px;margin-top:8px;white-space:pre-wrap">
+          <summary style="cursor:pointer">Detalles técnicos</summary>
+          <div style="margin-top:6px">${env}</div>
+          <div style="margin-top:4px">${pila}</div>
+        </details>
+      </div>`;
     }
   },
 

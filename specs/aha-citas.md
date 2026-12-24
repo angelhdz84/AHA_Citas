@@ -490,3 +490,7 @@ px cap sync android → ./gradlew assembleRelease con secrets → artefacto ha-
 - [x] Versión dinámica `PROJECT_CONFIG.version` y copyright `© Copyright GDAIS Santiago de Cuba`
 - [x] Landing monolítica `landing/index.html` con QR a GitHub Releases
 - [ ] APK/`.exe` reales: impresión térmica, lector USB y descarga PNG en Tauri WebView2 sin verificar en dispositivo
+
+## v1.0.2: diagnóstico de error en módulos
+- `core/app.js` muestra el mensaje real, pila y entorno (versión, driver, esquema, nativo) cuando falla `cargarModulo()`.
+- Versión 1.0.2 sincronizada; landing apunta al instalador `AHA.Citas_1.0.2_x64-setup.exe`.

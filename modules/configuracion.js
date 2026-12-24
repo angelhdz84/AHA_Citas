@@ -13,7 +13,7 @@ window.mod_configuracion = {
       qrHoras: (await dbLocal.first('configuracion', 'clave', 'qr.expiracionHoras'))?.valor || '24'
     };
     const esAdmin = !!(window.AHA_SESION && window.AHA_SESION.rol === 'admin');
-    const version = (typeof PROJECT_CONFIG !== 'undefined' && PROJECT_CONFIG.version) || '1.0.1';
+    const version = (typeof PROJECT_CONFIG !== 'undefined' && PROJECT_CONFIG.version) || '1.0.2';
     const cfgSeg = {
       sesionMin: (await dbLocal.first('configuracion', 'clave', 'seguridad.sesionMinutos'))?.valor || '30',
       intentosMax: (await dbLocal.first('configuracion', 'clave', 'seguridad.intentosMax'))?.valor || '3',

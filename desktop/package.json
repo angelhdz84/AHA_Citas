@@ -1,7 +1,7 @@
 {
   "name": "aha-citas-desktop",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "AHA Citas para Windows (Tauri 2)",
   "scripts": {
     "ui": "node ../scripts/build-desktop.mjs",
