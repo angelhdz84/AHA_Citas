@@ -145,12 +145,13 @@ Feature: Reporte Diario
 5. Tras 30 min de inactividad o “Cerrar sesión” vuelve el overlay; 3 fallos bloquean 5 min
 
 ### Journey 1: Agendar cita
-1. Usuario entra al dashboard → ve KPIs y alertas clickeables
-2. Click en “Citas hoy” / “Por cobrar” / una alerta → Agenda abre en la fecha y filtro correspondientes
-3. Click "Nueva Cita" → se abre el modal
-4. Selecciona cliente, servicio, profesional
-5. Elige fecha y hora disponible
-6. Confirma → cita guardada → toast éxito → aparece en la agenda; se audita la escritura
+1. Usuario entra al dashboard → ve Caja del día como primer bloque y KPIs/alertas clickeables
+2. Si la caja del día no está abierta, la abre desde el primer bloque; sin caja abierta no puede agendar, confirmar, reprogramar ni cobrar
+3. Click en “Citas hoy” / “Por cobrar” / una alerta → Agenda abre en la fecha y filtro correspondientes
+4. Click "Nueva Cita" → se abre el modal
+5. Selecciona cliente, servicio, profesional
+6. Elige fecha y hora disponible
+7. Confirma → cita guardada → toast éxito → aparece en la agenda; se audita la escritura
 
 ### Journey 2: Reporte diario
 1. Usuario clickea “Cobrado hoy”, “Ticket prom.”, una barra del gráfico o “Ver movimientos” en el dashboard
@@ -503,3 +504,9 @@ px cap sync android → ./gradlew assembleRelease con secrets → artefacto ha-
 - Incluye el fix de `core/data/db.js` (`*Centavos` al escribir/leer), alta de cliente desde Nueva Cita con `#modal-cliente` global, Caja del día arriba en dashboard, mini-guía inicial, rango del calendario sin solape, marca única `#aha-mark`, margen del sidebar y modales ajustados al teclado.
 - Versión 1.0.4 sincronizada en `project.config.js`, mobile/desktop/Tauri/Cargo/Gradle, workflows y landing (`AHA.Citas_1.0.4_x64-setup.exe`).
 - Tag `v1.0.4` dispara Build APK y Build Desktop .exe con los cambios posteriores a v1.0.3.
+
+## Operación diaria: caja obligatoria, QR reprogramable y pase compartible
+- **Caja obligatoria**: `window.AHA_CAJA.exigir()` bloquea acciones operativas de citas sin caja abierta y lleva al dashboard; `Caja del día` es el primer bloque del dashboard.
+- **Reprogramar cita**: `AHA_QR.reprogramar(citaId, fecha, hora)` cambia fecha/hora y emite QR nuevo (token/código y vencimiento desde la nueva fecha/hora) para citas pendientes o confirmadas. Deshacer restaura cita y QR anteriores.
+- **Pase compartible**: `AHA_QR.paseDataUrl` genera PNG con QR, cliente, servicio, fecha/hora, código y vencimiento; `AHA_QR.compartirPase` lo comparte junto con `mensajePase`. Android usa `AhaNativeBridge.compartir` (`ACTION_SEND` + `FileProvider`); navegador usa Web Share y, como respaldo, descarga PNG + portapapeles.
+- **Verificación**: `scripts/test-data.mjs` [16] cubre `AHA_CAJA`, `AHA_QR.reprogramar`/deshacer, mensaje del pase y contrato del bridge; Playwright/Chrome verificó bloqueo, reprogramación con deshacer y descarga/respaldo del pase.

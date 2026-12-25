@@ -492,7 +492,8 @@ window.mod_citas = {
     if (lista) { const citas = await this._cargarCitasDia(this.diaSeleccionado); lista.innerHTML = this._renderLista(citas); }
   },
 
-  nuevaCita() {
+  async nuevaCita() {
+    if (window.AHA_CAJA && !(await window.AHA_CAJA.exigir())) return;
     const modal = document.getElementById('modal-cita');
     if (!modal) return;
     this.cargarSelects();
@@ -600,6 +601,7 @@ window.mod_citas = {
   },
 
   async guardar() {
+    if (window.AHA_CAJA && !(await window.AHA_CAJA.exigir())) return;
     limpiarErrores('form-cita-errores');
     let hasError = false;
     const clienteId = parseInt(document.getElementById('cita-cliente')?.value);
@@ -708,6 +710,7 @@ window.mod_citas = {
   },
 
   async completar(id) {
+    if (window.AHA_CAJA && !(await window.AHA_CAJA.exigir())) return;
     const cita = await dbLocal.get('citas', id);
     if (!cita) return;
     const estadoAnterior = cita.estado;
@@ -780,6 +783,7 @@ window.mod_citas = {
   },
 
   async cancelar(id) {
+    if (window.AHA_CAJA && !(await window.AHA_CAJA.exigir())) return;
     const cita = await dbLocal.get('citas', id);
     if (!cita) return;
     const estadoAnterior = cita.estado;
@@ -798,6 +802,7 @@ window.mod_citas = {
   _posponerData: null,
 
   async posponer(id) {
+    if (window.AHA_CAJA && !(await window.AHA_CAJA.exigir())) return;
     const cita = await dbLocal.get('citas', id);
     if (!cita) return;
     this._posponerData = { id: cita.id, fechaOrig: cita.fecha, horaOrig: cita.hora };
@@ -810,27 +815,54 @@ window.mod_citas = {
   },
 
   async guardarPosponer() {
+    if (window.AHA_CAJA && !(await window.AHA_CAJA.exigir())) return;
     const fecha = document.getElementById('posponer-fecha')?.value;
     const hora = document.getElementById('posponer-hora')?.value;
     if (!fecha || !hora) { mostrarToast('bi-exclamation-triangle', 'Completa fecha y hora', '', 'alert-warning'); return; }
-    const cita = await dbLocal.get('citas', this._posponerData?.id);
-    if (!cita) return;
-    const fechaOrig = this._posponerData.fechaOrig;
-    const horaOrig = this._posponerData.horaOrig;
-    cita.fecha = fecha;
-    cita.hora = hora;
-    await db.citas.put(cita);
+    if (!this._posponerData?.id) return;
+
+    // Reprogramar la cita reprograma su QR: token/código nuevos y vencimiento
+    // calculado desde la nueva fecha/hora. El QR anterior queda inválido.
+    let reprogramada;
+    try {
+      reprogramada = await window.AHA_QR.reprogramar(this._posponerData.id, fecha, hora);
+    } catch (e) {
+      console.warn('No se pudo reprogramar la cita:', e);
+      mostrarToast('bi-exclamation-triangle', 'No se pudo reprogramar', String((e && e.message) || e), 'alert-error');
+      return;
+    }
+    const anterior = reprogramada.anterior;
+    const cita = reprogramada.cita;
+    const qrReemitido = !!reprogramada.qr;
+
+    if (window.AHA_AUDIT) {
+      await AHA_AUDIT._registrarSeguro({
+        accion: 'citas.reprogramar',
+        entidad: 'citas',
+        entidadId: cita.id,
+        detalle: {
+          cliente: cita.clienteNombre || '',
+          fechaAnterior: anterior.fecha || '',
+          horaAnterior: anterior.hora || '',
+          fechaNueva: fecha,
+          horaNueva: hora,
+          qrReemitido
+        }
+      });
+    }
+
     document.getElementById('modal-posponer')?.close();
-    mostrarToastDeshacer('bi-calendar-plus', 'Cita reprogramada', `${cita.clienteNombre || ''} - ${fecha} ${hora}`, 'alert-warning', 5000, async () => {
-      cita.fecha = fechaOrig;
-      cita.hora = horaOrig;
-      await db.citas.put(cita);
+    const detalle = `${cita.clienteNombre || ''} - ${fecha} ${hora}${qrReemitido ? ' · QR actualizado' : ''}`;
+    mostrarToastDeshacer('bi-calendar-plus', 'Cita reprogramada', detalle, 'alert-warning', 5000, async () => {
+      // Deshacer restaura también el QR anterior (token, código y vencimiento)
+      await db.citas.put(anterior);
       document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
     });
     this._refreshLista();
   },
 
   async reembolsar(id) {
+    if (window.AHA_CAJA && !(await window.AHA_CAJA.exigir())) return;
     const cita = await dbLocal.get('citas', id);
     if (!cita) return;
     const monto = formatearMoneda(Number(cita.montoCentavos) / 100);
@@ -937,6 +969,7 @@ window.mod_citas = {
   },
 
   async abrirConfirmacion() {
+    if (window.AHA_CAJA && !(await window.AHA_CAJA.exigir())) return;
     const modal = document.getElementById('modal-escanear');
     if (!modal) return;
     await this._pintarLlegadas();
@@ -1026,6 +1059,7 @@ window.mod_citas = {
   },
 
   async procesarEscaneo(entrada) {
+    if (window.AHA_CAJA && !(await window.AHA_CAJA.exigir())) return;
     const r = await window.AHA_QR.consumir(entrada, this._empleado());
     this._mostrarResultadoLlegada(r);
     this._enfocarScan();
@@ -1036,6 +1070,7 @@ window.mod_citas = {
   },
 
   async confirmarManual(id) {
+    if (window.AHA_CAJA && !(await window.AHA_CAJA.exigir())) return;
     const r = await window.AHA_QR.confirmarManual(id, this._empleado());
     if (!r.ok) {
       mostrarToast('bi-exclamation-triangle', 'No se pudo confirmar', 'La cita ya no está pendiente', 'alert-warning');
@@ -1129,10 +1164,10 @@ window.mod_citas = {
 
         <div class="grid grid-cols-2 gap-2 mt-4">
           <button class="btn-ds btn-ds-primary justify-center" onclick="window.mod_citas.compartirQR()">
-            <i class="bi bi-share"></i> Compartir
+            <i class="bi bi-share"></i> Compartir pase
           </button>
           <button class="btn-ds btn-ds-ghost justify-center" onclick="window.mod_citas.copiarQR()">
-            <i class="bi bi-clipboard"></i> Copiar imagen
+            <i class="bi bi-clipboard"></i> Copiar pase
           </button>
           <button class="btn-ds btn-ds-ghost justify-center" onclick="window.mod_citas.imprimirQR()">
             <i class="bi bi-printer"></i> Imprimir ticket
@@ -1141,6 +1176,10 @@ window.mod_citas = {
             <i class="bi bi-arrow-repeat"></i> Reemitir
           </button>
         </div>
+        <p class="text-xs mt-2" style="color:#6B7280">
+          <i class="bi bi-info-circle" style="margin-right:4px"></i>
+          El pase compartido incluye el QR, el código y su fecha/hora de vencimiento.
+        </p>
 
         <div class="mt-4 pt-4" style="border-top:1px solid #F3F4F6">
           <label for="qr-expira-input" class="block text-xs font-medium mb-1.5" style="color:#374151">
@@ -1183,27 +1222,58 @@ window.mod_citas = {
     if (cita && cita.fecha === this.diaSeleccionado) await this._refreshLista();
   },
 
+  async _qrVigenteParaCompartir() {
+    let cita = await this._recargarCitaQR();
+    if (!cita) return null;
+    const ahora = Date.now();
+    const puede = cita.estado === 'pendiente' || cita.estado === 'confirmada';
+    const vigente = !!(cita.qrToken && !cita.qrUsadoEn && Number(cita.qrExpira || 0) > ahora);
+    if (puede && !vigente) {
+      await window.AHA_QR.emitir(cita.id);
+      cita = await this._recargarCitaQR();
+      await this._refrescarTrasQR(cita);
+    }
+    return cita;
+  },
+
   async compartirQR() {
-    const cita = await this._recargarCitaQR();
-    if (!cita || !cita.qrToken) return;
+    let cita;
     try {
-      const ok = await window.AHA_QR.compartirImagen(cita);
-      if (ok) mostrarToast('bi-share', 'QR listo para compartir', cita.qrCodigo || '', 'alert-success');
-      else mostrarToast('bi-exclamation-triangle', 'Compartir no disponible', 'Usa Copiar imagen', 'alert-warning');
+      cita = await this._qrVigenteParaCompartir();
+      if (!cita || !cita.qrToken) {
+        mostrarToast('bi-qr-code', 'Sin QR vigente', 'Reemítelo para poder compartir la cita', 'alert-warning');
+        return;
+      }
+      const modo = await window.AHA_QR.compartirPase(cita);
+      if (modo === 'nativo' || modo === 'compartido') {
+        mostrarToast('bi-share', 'Pase listo para compartir', `Código ${cita.qrCodigo || ''} · incluye QR y vencimiento`, 'alert-success');
+      } else if (modo === 'descargado_texto') {
+        mostrarToast('bi-download', 'Pase descargado', 'Imagen PNG descargada y mensaje copiado', 'alert-success');
+      } else if (modo === 'descargado') {
+        mostrarToast('bi-download', 'Pase descargado', 'Envía la imagen del pase como archivo', 'alert-success');
+      } else if (modo !== 'cancelado') {
+        mostrarToast('bi-exclamation-triangle', 'Compartir no disponible', 'Usa Copiar pase o Imprimir ticket', 'alert-warning');
+      }
     } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      console.warn('compartirQR:', e);
       mostrarToast('bi-exclamation-triangle', 'No se pudo compartir', '', 'alert-error');
     }
   },
 
   async copiarQR() {
-    const cita = await this._recargarCitaQR();
-    if (!cita || !cita.qrToken) return;
     try {
+      const cita = await this._qrVigenteParaCompartir();
+      if (!cita || !cita.qrToken) {
+        mostrarToast('bi-qr-code', 'Sin QR vigente', 'Reemítelo para poder copiar la cita', 'alert-warning');
+        return;
+      }
       const que = await window.AHA_QR.copiarAlPortapapeles(cita);
-      if (que === 'imagen') mostrarToast('bi-clipboard-check', 'Imagen copiada', 'Pégala en WhatsApp u otra app', 'alert-success');
-      else if (que === 'texto') mostrarToast('bi-clipboard-check', 'Código copiado', window.AHA_QR.contenido(cita.qrToken), 'alert-success');
+      if (que === 'imagen') mostrarToast('bi-clipboard-check', 'Pase copiado', 'Imagen con QR, código y vencimiento lista para pegar', 'alert-success');
+      else if (que === 'texto') mostrarToast('bi-clipboard-check', 'Mensaje copiado', 'Incluye cliente, servicio, código y vencimiento', 'alert-success');
       else mostrarToast('bi-exclamation-triangle', 'Portapapeles no disponible', '', 'alert-warning');
     } catch (e) {
+      console.warn('copiarQR:', e);
       mostrarToast('bi-exclamation-triangle', 'No se pudo copiar', '', 'alert-error');
     }
   },

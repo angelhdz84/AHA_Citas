@@ -103,6 +103,20 @@
     try { await Haptics.notification({ type: 'ERROR' }); } catch (e) { /* ignore */ }
   }
 
+  // Hoja de compartir Android con pase PNG + texto (WhatsApp, etc.).
+  function compartirPase(texto, dataUrl, nombre) {
+    if (!NATIVO || !window.AhaNative || typeof window.AhaNative.compartir !== 'function') return false;
+    try {
+      const partes = String(dataUrl || '').split(',');
+      const base64 = partes.length > 1 ? partes[1] : '';
+      window.AhaNative.compartir(String(texto || ''), base64, String(nombre || 'pase-cita.png'));
+      return true;
+    } catch (e) {
+      console.warn('compartirPase:', e);
+      return false;
+    }
+  }
+
   // Recordatorios locales: agendar notificación para cada cita de HOY (hora futura)
   // y MAÑANA (a las 8:00). Se re-agenda cada vez que la app arranca (idempotente:
   // se cancelan las previas y se re-crean). 100% offline, sin backend.
@@ -188,6 +202,7 @@
     setStatusBar: setStatusBar,
     hapticOk: hapticOk,
     hapticError: hapticError,
+    compartirPase: compartirPase,
     agendarRecordatoriosCitas: agendarRecordatoriosCitas,
     cancelarRecordatorios: cancelarRecordatorios
   };

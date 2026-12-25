@@ -32,11 +32,8 @@ window.mod_dashboard = {
           </div>
         </header>
 
-        <!-- Guía de primeros pasos -->
-        <section id="dash-guia" class="card-ds p-4" style="display:none"></section>
-
-        <!-- Caja del día: primera acción del día operativo -->
-        <section class="card-ds p-4">
+        <!-- Caja del día: primer bloque y primera acción del día operativo -->
+        <section class="card-ds p-4" id="dash-caja-card">
           <div class="flex items-center justify-between mb-3">
             <h3 class="text-sm font-semibold" style="color:#374151">
               <i class="bi bi-safe2" style="color:#1a6b4c;margin-right:6px"></i> Caja del día
@@ -54,6 +51,9 @@ window.mod_dashboard = {
             </button>
           </div>
         </section>
+
+        <!-- Guía de primeros pasos -->
+        <section id="dash-guia" class="card-ds p-4" style="display:none"></section>
 
         <!-- Cobrado hoy: la métrica que importa -->
         <button type="button" class="card-ds kpi-hero p-4 flex items-center justify-between dash-click dash-kpi-btn" onclick="navegarA('reportes',{desde:'${hoy}',hasta:'${hoy}'})" aria-label="Ver cobrado hoy en Reportes">
@@ -486,6 +486,7 @@ window.mod_dashboard = {
       estadoCaja.className = 'badge-ds badge-err';
       contCaja.innerHTML = `
         <span class="text-sm" style="color:#6B7280">Caja del ${caja.fechaOperativa} cerrada el ${new Date(caja.cerradaEn).toLocaleDateString('es-MX')}. Fondos: ${formatearMoneda(caja.fondo || 0)}</span>
+        <p class="text-xs mt-2" style="color:#B45309"><i class="bi bi-exclamation-circle" style="margin-right:4px"></i>Reábrela para seguir agendando, confirmando y cobrando.</p>
         <button class="btn-ds btn-ds-ghost w-full mt-3" onclick="window.mod_dashboard._confirmarReabrirCaja()">
           <i class="bi bi-arrow-counterclockwise"></i> Reabrir caja
         </button>
@@ -495,6 +496,10 @@ window.mod_dashboard = {
       estadoCaja.textContent = 'sin abrir';
       estadoCaja.className = 'badge-ds badge-muted';
       contCaja.innerHTML = `
+        <p class="text-xs mb-3" style="color:#B45309">
+          <i class="bi bi-exclamation-circle" style="margin-right:4px"></i>
+          Primer paso del día: abre la caja para poder agendar, confirmar y cobrar.
+        </p>
         <button class="btn-ds btn-ds-primary w-full" onclick="window.mod_dashboard.abrirCaja()">Abrir Caja</button>
       `;
     }

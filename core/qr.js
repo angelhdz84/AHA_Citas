@@ -205,7 +205,188 @@ window.AHA_QR = {
     return new Blob([bytes], { type: mime });
   },
 
-  /* Comparte/descarga la imagen del QR (APK: hoja de compartir; PC: archivo). */
+  /* Captura el cargo anterior para que deshacer conserve su QR. */
+  async reprogramar(citaId, fecha, hora) {
+    const anterior = await dbSql.get('citas', citaId);
+    if (!anterior) throw new Error('Cita no encontrada');
+    await dbSql.update('citas', citaId, { fecha, hora, actualizadoEn: Date.now() });
+    let qr = null;
+    if (anterior.estado === 'pendiente' || anterior.estado === 'confirmada') {
+      try {
+        qr = await this.emitir(citaId);
+      } catch (e) {
+        // Si falla la emisión, la cita conserva fecha/hora y QR anteriores.
+        await dbSql.update('citas', citaId, {
+          fecha: anterior.fecha,
+          hora: anterior.hora,
+          actualizadoEn: Date.now()
+        });
+        throw e;
+      }
+    }
+    return { anterior, cita: await dbSql.get('citas', citaId), qr };
+  },
+
+  /* ---------- Pase compartible por mensaje ---------- */
+  async _negocio() {
+    try {
+      const fila = (await dbSql.first('configuracion', 'clave', 'nombre_negocio')) ||
+        (await dbSql.first('configuracion', 'clave', 'negocio.nombre'));
+      return (fila && fila.valor) || 'AHA Citas';
+    } catch (e) {
+      return 'AHA Citas';
+    }
+  },
+
+  _fechaCita(cita) {
+    const texto = String(cita.fecha || '') + 'T' + String(cita.hora || '00:00') + ':00';
+    const d = new Date(texto);
+    if (isNaN(d.getTime())) return (cita.fecha || '') + ' · ' + (cita.hora || '');
+    const fecha = d.toLocaleDateString('es-MX', {
+      weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'
+    }).replace(/\./g, '');
+    return fecha + ' · ' + (cita.hora || '');
+  },
+
+  _fechaVence(ms) {
+    const n = Number(ms || 0);
+    if (!n) return 'Sin vencimiento';
+    const d = new Date(n);
+    if (isNaN(d.getTime())) return String(ms);
+    return d.toLocaleString('es-MX', {
+      day: '2-digit', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hour12: false
+    }).replace(/\./g, '');
+  },
+
+  /* Mensaje que acompaña al pase: datos, código y vencimiento. */
+  mensajePase(cita, negocio) {
+    const nombre = negocio || 'AHA Citas';
+    return [
+      `${nombre} — Pase de cita`,
+      `Cliente: ${cita.clienteNombre || 'Cliente'}`,
+      `Servicio: ${cita.servicioNombre || 'Servicio'}`,
+      `Fecha: ${this._fechaCita(cita)}`,
+      `Código: ${cita.qrCodigo || ''}`,
+      `Vence: ${this._fechaVence(cita.qrExpira)}`,
+      '',
+      'Presenta la imagen del QR o dicta el código al llegar. Un solo uso.'
+    ].join('\n');
+  },
+
+  _ajustarTexto(ctx, texto, maxAncho, px, peso, minPx) {
+    let tam = px;
+    const minimo = minPx || 14;
+    while (true) {
+      ctx.font = `${peso || 600} ${tam}px "Segoe UI", Roboto, sans-serif`;
+      if (ctx.measureText(String(texto)).width <= maxAncho || tam <= minimo) return tam;
+      tam -= 2;
+    }
+  },
+
+  /* PNG del pase: QR + cliente + servicio + fecha/hora + código + vencimiento.
+     Así el cliente lo muestra desde el celular aunque no tenga ticket impreso. */
+  async paseDataUrl(cita, negocio) {
+    if (!cita || !cita.qrToken) throw new Error('La cita no tiene QR');
+    const nombreNegocio = negocio || await this._negocio();
+    const dataQr = this.imagen(this.contenido(cita.qrToken), 512);
+    const qrImg = await new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('No se pudo cargar la imagen del QR'));
+      img.src = dataQr;
+    });
+
+    const W = 720;
+    const H = 1040;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // Cabecera
+    ctx.fillStyle = '#1a6b4c';
+    ctx.fillRect(0, 0, W, 116);
+    ctx.fillStyle = '#FFFFFF';
+    this._ajustarTexto(ctx, String(nombreNegocio), W - 80, 34, 700, 20);
+    ctx.fillText(String(nombreNegocio), W / 2, 48);
+    ctx.fillStyle = '#D1FAE5';
+    ctx.font = '600 17px "Segoe UI", Roboto, sans-serif';
+    ctx.fillText('PASE DE CITA', W / 2, 88);
+
+    // Cliente / servicio / fecha
+    ctx.fillStyle = '#6B7280';
+    ctx.font = '600 14px "Segoe UI", Roboto, sans-serif';
+    ctx.fillText('CLIENTE', W / 2, 156);
+    ctx.fillStyle = '#111827';
+    this._ajustarTexto(ctx, cita.clienteNombre || 'Cliente', W - 80, 34, 700, 20);
+    ctx.fillText(cita.clienteNombre || 'Cliente', W / 2, 192);
+
+    ctx.fillStyle = '#4B5563';
+    this._ajustarTexto(ctx, cita.servicioNombre || 'Servicio', W - 100, 24, 500, 16);
+    ctx.fillText(cita.servicioNombre || 'Servicio', W / 2, 238);
+
+    ctx.fillStyle = '#1a6b4c';
+    this._ajustarTexto(ctx, this._fechaCita(cita), W - 80, 26, 700, 16);
+    ctx.fillText(this._fechaCita(cita), W / 2, 286);
+
+    // QR
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(144, 324, 432, 432);
+    ctx.strokeStyle = '#E5E7EB';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(144, 324, 432, 432);
+    ctx.drawImage(qrImg, 160, 340, 400, 400);
+
+    // Código para dictar/teclear
+    ctx.fillStyle = '#6B7280';
+    ctx.font = '600 15px "Segoe UI", Roboto, sans-serif';
+    ctx.fillText('CÓDIGO PARA DICTAR O TECLEAR', W / 2, 786);
+    const codigoVisible = String(cita.qrCodigo || '').split('').join(' ');
+    ctx.fillStyle = '#111827';
+    this._ajustarTexto(ctx, codigoVisible, W - 100, 46, 800, 24);
+    ctx.fillText(codigoVisible, W / 2, 834);
+
+    // Vencimiento
+    ctx.fillStyle = '#FFFBEB';
+    ctx.fillRect(80, 884, 560, 64);
+    ctx.strokeStyle = '#FDE68A';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(80, 884, 560, 64);
+    ctx.fillStyle = '#92400E';
+    const vence = 'Vence: ' + this._fechaVence(cita.qrExpira);
+    this._ajustarTexto(ctx, vence, 520, 22, 700, 15);
+    ctx.fillText(vence, W / 2, 916);
+
+    // Pie
+    ctx.fillStyle = '#374151';
+    ctx.font = '600 18px "Segoe UI", Roboto, sans-serif';
+    ctx.fillText('Presenta este pase al llegar.', W / 2, 982);
+    ctx.fillStyle = '#6B7280';
+    ctx.font = '400 15px "Segoe UI", Roboto, sans-serif';
+    ctx.fillText('Un solo uso · no es comprobante de pago.', W / 2, 1010);
+
+    return canvas.toDataURL('image/png');
+  },
+
+  /* Comparte el pase (imagen + texto) por la hoja nativa de Android o Web Share. */
+  async compartirPase(cita, opciones) {
+    const negocio = (opciones && opciones.negocio) || await this._negocio();
+    const texto = this.mensajePase(cita, negocio);
+    const dataUrl = await this.paseDataUrl(cita, negocio);
+    const nombre = 'pase-cita-' + (cita.qrCodigo || cita.id) + '.png';
+    if (typeof compartirPaseArchivo === 'function') {
+      return compartirPaseArchivo(texto, dataUrl, nombre);
+    }
+    return exportarArchivo(this.dataUrlABlob(dataUrl), nombre, 'image/png') ? 'compartido' : 'no_disponible';
+  },
+
+  /* Compatibilidad: comparte solo la imagen QR (sin pase). */
   async compartirImagen(cita) {
     const token = cita.qrToken || (await this.emitir(cita.id)).token;
     const dataUrl = this.imagen(this.contenido(token), 512);
@@ -214,19 +395,23 @@ window.AHA_QR = {
     return exportarArchivo(blob, nombre, 'image/png');
   },
 
-  /* Copia la imagen al portapapeles; si no se puede, copia el texto del código. */
+  /* Copia el pase al portapapeles; si no se puede imagen, copia el mensaje completo. */
   async copiarAlPortapapeles(cita) {
-    const token = cita.qrToken;
-    const dataUrl = this.imagen(this.contenido(token), 512);
-    const blob = this.dataUrlABlob(dataUrl);
-    if (navigator.clipboard && window.ClipboardItem) {
-      try {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        return 'imagen';
-      } catch (e) {}
-    }
+    if (!cita || !cita.qrToken) return null;
+    const negocio = await this._negocio();
+    const texto = this.mensajePase(cita, negocio);
+    try {
+      const dataUrl = await this.paseDataUrl(cita, negocio);
+      const blob = this.dataUrlABlob(dataUrl);
+      if (navigator.clipboard && window.ClipboardItem) {
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          return 'imagen';
+        } catch (e) { /* cae a texto */ }
+      }
+    } catch (e) { /* cae a texto */ }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(this.contenido(token));
+      await navigator.clipboard.writeText(texto);
       return 'texto';
     }
     return null;

@@ -89,13 +89,16 @@ App de agenda **offline-first** para spas/clínicas/barberías. Targets: **APK A
 - El consumo es de un solo uso y atómico: `UPDATE citas ... WHERE id = ? AND qrUsadoEn IS NULL AND qrExpira IS NOT NULL AND qrExpira > ?`. Reemitir genera token/código nuevos e invalida el anterior.
 - La confirmación manual por nombre es el respaldo (`confirmarManual`). El modal "Llegadas" de `modules/citas.js` captura el lector USB tipo teclado en `#scan-input` y reenfoca el campo tras cada lectura.
 - `core/ticket.js` expone `window.AHA_TICKET` y genera el ticket térmico (58/80 mm según `impresion.anchoMm`) en un iframe con `@page`. `nombre_negocio` es la fuente del nombre del negocio en el ticket.
+- `AHA_QR.reprogramar(citaId, fecha, hora)` actualiza la cita y, si está `pendiente`/`confirmada`, emite token/código nuevos con vencimiento desde la nueva fecha/hora; devuelve `{ anterior, cita, qr }` para deshacer. `guardarPosponer()` lo usa y deshacer restaura el estado completo anterior (fecha/hora y QR).
+- Compartir QR usa un pase PNG (`paseDataUrl`: QR, cliente, servicio, fecha/hora, código y vencimiento) y texto (`mensajePase`). `compartirPase` intenta `AHA_NATIVE.compartirPase` (Android `ACTION_SEND` con FileProvider), luego Web Share con archivos, luego descarga PNG + texto al portapapeles. El nombre del negocio se lee de `nombre_negocio` con respaldo `negocio.nombre`.
 - `AHA_SCHEMA.version = 3`: migración 2 agrega `qrCodigo`; migración 3 crea las tablas de auth/auditoría/caja. Los índices `idx_citas_qr` (único parcial) e `idx_citas_qrcodigo` cubren las búsquedas.
 
 ## Caja del día
 - `caja_dias` usa `fechaOperativa` como PK (una fila por día operativo según `AHA_PERIODO.hoy()`, corte configurable).
 - `Abrir Caja` crea o reabre la fila del día. `Cerrar Caja` sella `cerradaEn/cerradaPor/cerradaPorNombre` y totales. `Reabrir caja` (mismo día operativo) limpia los campos de cierre y reinicia `contado/diferencia`.
 - Las acciones de caja se auditan como `caja.abrir`, `caja.cerrar` y `caja.reabrir`.
-- `dashboard.js` muestra `Reabrir caja` solo cuando la caja del día actual está cerrada; al cambiar el día operativo aparece una fila nueva por abrir.
+- `dashboard.js` muestra `Reabrir caja` solo cuando la caja del día actual está cerrada; al cambiar el día operativo aparece una fila nueva por abrir. `Caja del día` es el primer bloque del dashboard.
+- `window.AHA_CAJA` (`core/data/periodo.js`) es la puerta operativa: `estado()`, `abierta()` y `exigir()`. Sin caja abierta, `exigir()` muestra aviso y navega al dashboard. `modules/citas.js` lo llama antes de agendar/guardar, abrir Llegadas, confirmar, completar, reprogramar, cancelar, reembolsar y consumir/confirmar QR. Consultar clientes, reportes, configuración u otras vistas sigue permitido.
 
 ## Verificación
 - **Datos**: `node scripts/test-data.mjs` (SQLite nativo de Node 24). Cubre esquema/migración v3, dinero en centavos, PK de configuración, ganchos de citas, QR de un solo uso, auditoría automática/sanitización/`sinAuto`/purga, PIN PBKDF2, bloqueo tras 3 fallos, sesión, recuperación y reset de PIN; actualización sin pérdida (v1→v3 + cambio de versión, [13]) y contrato real del plugin nativo Capacitor v7 ([14]).

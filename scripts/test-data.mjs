@@ -37,6 +37,14 @@ const sandbox = {
   setTimeout,
   clearTimeout
 };
+sandbox.crypto = {
+  getRandomValues(arr) {
+    const b = randomBytes(arr.length);
+    for (let i = 0; i < arr.length; i++) arr[i] = b[i];
+    return arr;
+  }
+};
+sandbox.msCrypto = sandbox.crypto;
 const _wa = (hex) => ({ __hex: hex, toString: () => hex });
 /* Stub mínimo de CryptoJS con PBKDF2 real (node:crypto) para probar auth.js */
 sandbox.CryptoJS = {
@@ -60,9 +68,11 @@ const archivos = [
   'core/data/schema.js',
   'core/data/drivers.js',
   'core/data/db.js',
+  'core/data/periodo.js',
   'core/db.js',
   'core/auditoria.js',
   'project.config.js',
+  'core/qr.js',
   'core/auth.js'
 ];
 const codigo = archivos
@@ -544,6 +554,79 @@ console.log('\n[15] Dinero *Centavos sin doble conversión (citas y pagos)');
     citaId: idCita, tipo: 'abono', monto: 125.5, metodo: 'efectivo', fechaOperativa: '2026-12-24', creadoEn: Date.now()
   });
   igual(sqlite.prepare('SELECT montoCentavos FROM pagos WHERE id=?').get(idPago2).montoCentavos, 12550, 'pesos siguen convirtiendo a centavos');
+}
+
+console.log('\n[16] Caja obligatoria, QR reprogramado y pase compartible');
+{
+  const api = sandbox.window.dbSql;
+  const CAJA = sandbox.window.AHA_CAJA;
+  const QR = sandbox.window.AHA_QR;
+  ok(!!CAJA && typeof CAJA.exigir === 'function', 'AHA_CAJA cargado');
+  ok(!!QR && typeof QR.paseDataUrl === 'function' && typeof QR.compartirPase === 'function', 'AHA_QR con pase compartible');
+
+  const dia = await sandbox.window.AHA_PERIODO.hoy();
+  igual((await CAJA.estado(dia)).abierta, false, 'sin fila del día la caja está cerrada');
+  let toastTitulo = null;
+  let navDestino = null;
+  sandbox.mostrarToast = (icono, titulo) => { toastTitulo = titulo; };
+  sandbox.navegarA = (modulo) => { navDestino = modulo; };
+  igual(await CAJA.exigir(), false, 'exigir bloquea operación sin caja');
+  await new Promise((r) => setTimeout(r, 100));
+  igual(toastTitulo, 'Abre la caja del día', 'exigir avisa que falta abrir caja');
+  igual(navDestino, 'dashboard', 'exigir lleva al dashboard a abrir caja');
+  await api.put('caja_dias', { fechaOperativa: dia, abiertaEn: Date.now(), abiertaPor: 1, abiertaPorNombre: 'Ana', fondo: 0, contado: 0, diferencia: 0 });
+  igual(await CAJA.abierta(dia), true, 'caja abierta permite operar');
+  igual(await CAJA.exigir(), true, 'exigir permite operar con caja abierta');
+  await api.update('caja_dias', dia, { cerradaEn: Date.now(), cerradaPor: 1, cerradaPorNombre: 'Ana' });
+  igual(await CAJA.abierta(dia), false, 'caja cerrada bloquea operación');
+  await api.update('caja_dias', dia, { cerradaEn: null, cerradaPor: null, cerradaPorNombre: null });
+  igual(await CAJA.abierta(dia), true, 'reabrir caja reactiva la operación');
+
+  const clienteId = await api.put('clientes', { nombre: 'Cliente QR', nombreNorm: 'cliente qr', creadoEn: Date.now() });
+  const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const fecha1 = iso(new Date(Date.now() + 2 * 86400000));
+  const fecha2 = iso(new Date(Date.now() + 5 * 86400000));
+  const idCita = await api.put('citas', {
+    clienteId, clienteNombre: 'Cliente QR', servicioNombre: 'Corte',
+    fecha: fecha1, hora: '10:00', duracion: 30, estado: 'pendiente',
+    montoCentavos: 30000, creadoEn: Date.now()
+  });
+  const qr1 = await QR.emitir(idCita);
+  const cita1 = await api.get('citas', idCita);
+  igual(qr1.token.length, 16, 'token de 16 caracteres');
+  igual(qr1.codigo.length, 6, 'código corto de 6 caracteres');
+  ok(cita1.qrToken === qr1.token && cita1.qrCodigo === qr1.codigo, 'QR inicial guardado en la cita');
+  const inicio1 = new Date(fecha1 + 'T10:00:00').getTime();
+  igual(Number(cita1.qrExpira) - inicio1, 24 * 3600000, 'QR vence 24 h después de la cita');
+
+  const reprogramada = await QR.reprogramar(idCita, fecha2, '16:30');
+  const cita2 = await api.get('citas', idCita);
+  ok(cita2.fecha === fecha2 && cita2.hora === '16:30', 'cita reprogramada con nueva fecha/hora');
+  ok(reprogramada.cita && reprogramada.cita.qrToken === cita2.qrToken, 'reprogramar devuelve la cita actualizada');
+  ok(cita2.qrToken !== qr1.token && cita2.qrCodigo !== qr1.codigo, 'reprogramar emite token y código nuevos');
+  ok(!(await api.first('citas', 'qrToken', qr1.token)), 'token anterior queda invalidado');
+  ok(!(await api.first('citas', 'qrCodigo', qr1.codigo)), 'código anterior queda invalidado');
+  const inicio2 = new Date(fecha2 + 'T16:30:00').getTime();
+  igual(Number(cita2.qrExpira) - inicio2, 24 * 3600000, 'nuevo vencimiento sigue la nueva fecha/hora');
+
+  await api.put('citas', reprogramada.anterior);
+  const cita3 = await api.get('citas', idCita);
+  ok(cita3.fecha === fecha1 && cita3.hora === '10:00', 'deshacer restaura fecha/hora');
+  ok(cita3.qrToken === qr1.token && cita3.qrCodigo === qr1.codigo, 'deshacer restaura token/código anteriores');
+  igual(Number(cita3.qrExpira), Number(cita1.qrExpira), 'deshacer restaura vencimiento anterior');
+
+  const mensaje = QR.mensajePase(cita1, 'AHA Spa');
+  for (const parte of ['AHA Spa', 'Cliente QR', 'Corte', qr1.codigo, 'Vence:', '10:00']) {
+    ok(mensaje.includes(parte), 'mensaje del pase incluye ' + parte);
+  }
+  igual(await QR._negocio(), 'AHA Spa 2', 'pase usa el nombre del negocio configurado');
+
+  const platformSrc = fs.readFileSync(path.join(ROOT, 'core', 'platform.js'), 'utf8');
+  const nativeSrc = fs.readFileSync(path.join(ROOT, 'core', 'native.js'), 'utf8');
+  const javaSrc = fs.readFileSync(path.join(ROOT, 'mobile', 'android', 'app', 'src', 'main', 'java', 'com', 'ahacitas', 'app', 'AhaNativeBridge.java'), 'utf8');
+  ok(platformSrc.includes('async function compartirPaseArchivo'), 'plataforma expone compartirPaseArchivo');
+  ok(nativeSrc.includes('compartirPase'), 'AHA_NATIVE expone compartirPase');
+  ok(javaSrc.includes('public void compartir') && javaSrc.includes('Intent.ACTION_SEND') && javaSrc.includes('FileProvider.getUriForFile'), 'bridge Android comparte PNG por ACTION_SEND');
 }
 
 console.log(fallos === 0 ? '\nTODO OK\n' : `\n${fallos} FALLAS\n`);

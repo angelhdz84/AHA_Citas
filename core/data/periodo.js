@@ -60,3 +60,41 @@ window.AHA_PERIODO = {
     return { desde: inicio.getTime(), hasta: fin.getTime() };
   }
 };
+
+/* ============================================================
+ * AHA Citas — Puerta de caja del día
+ * ------------------------------------------------------------
+ * La caja debe abrirse antes de operar (agendar, confirmar,
+ * reprogramar, cobrar). Consultar clientes, reportes y
+ * configuración sigue permitido aunque esté cerrada.
+ * ============================================================ */
+window.AHA_CAJA = {
+  async estado(fecha) {
+    const dia = fecha || await window.AHA_PERIODO.hoy();
+    const fila = await dbSql.first('caja_dias', 'fechaOperativa', dia);
+    return { fecha: dia, fila, abierta: !!(fila && !fila.cerradaEn) };
+  },
+
+  async abierta(fecha) {
+    return (await this.estado(fecha)).abierta;
+  },
+
+  /* Devuelve true si se puede operar. Si no, avisa y lleva al dashboard. */
+  async exigir() {
+    const est = await this.estado();
+    if (est.abierta) return true;
+    if (typeof mostrarToast === 'function') {
+      mostrarToast(
+        'bi-safe2',
+        'Abre la caja del día',
+        est.fila
+          ? 'La caja está cerrada. Reábrela en el Dashboard para continuar.'
+          : 'Primero abre la caja del día en el Dashboard para continuar.',
+        'alert-warning',
+        4500
+      );
+    }
+    if (typeof navegarA === 'function') setTimeout(() => navegarA('dashboard'), 60);
+    return false;
+  }
+};
