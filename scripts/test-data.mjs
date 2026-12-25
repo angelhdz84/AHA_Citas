@@ -378,7 +378,16 @@ console.log('\n[13] Actualización: datos anteriores sobreviven a migración y c
   const cfgMod = fs.readFileSync(path.join(ROOT, 'modules', 'configuracion.js'), 'utf8');
   const appHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const version = /version:\s*'([^']+)'/.exec(cfgSrc)[1];
-  igual(version, '1.0.3', 'versión en project.config.js');
+  igual(version, '1.0.4', 'versión en project.config.js');
+  const wfApk = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
+  const wfExe = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-exe.yml'), 'utf8');
+  const landing = fs.readFileSync(path.join(ROOT, 'landing', 'index.html'), 'utf8');
+  ok(wfApk.includes("default: '" + version + "'"), 'workflow APK con versión sincronizada');
+  ok(wfApk.includes("|| '" + version + "'"), 'fallback versionName APK sincronizado');
+  ok(wfExe.includes("default: '" + version + "'"), 'workflow desktop con versión sincronizada');
+  ok(cfgMod.includes("|| '" + version + "'"), 'fallback de Configuración sincronizado');
+  ok(landing.includes('AHA Citas v' + version), 'landing con versión visible sincronizada');
+  ok(landing.includes('AHA.Citas_' + version + '_x64-setup.exe'), 'landing apunta al instalador de la versión');
   igual(pkgMobile.version, version, 'versión mobile sincronizada');
   igual(pkgDesktop.version, version, 'versión desktop sincronizada');
   igual(tauri.version, version, 'versión Tauri sincronizada');

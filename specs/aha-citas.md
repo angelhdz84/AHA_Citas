@@ -498,3 +498,8 @@ px cap sync android → ./gradlew assembleRelease con secrets → artefacto ha-
 ## v1.0.3: plugins nativos Capacitor sin registerPlugin
 - El bridge nativo de Capacitor 7 inyecta `window.Capacitor.Plugins` (`CapacitorSQLite`, `App`, `StatusBar`, `Haptics`, `LocalNotifications`) y no expone `registerPlugin`. `core/data/drivers.js` y `core/native.js` buscan primero en `Plugins` y usan `registerPlugin` solo como respaldo.
 - `scripts/test-data.mjs` [14] simula la forma real del bridge (solo `Plugins`), sin `registerPlugin`.
+
+## v1.0.4: fix guardado de citas (centavos) y adecuaciones UI
+- Incluye el fix de `core/data/db.js` (`*Centavos` al escribir/leer), alta de cliente desde Nueva Cita con `#modal-cliente` global, Caja del día arriba en dashboard, mini-guía inicial, rango del calendario sin solape, marca única `#aha-mark`, margen del sidebar y modales ajustados al teclado.
+- Versión 1.0.4 sincronizada en `project.config.js`, mobile/desktop/Tauri/Cargo/Gradle, workflows y landing (`AHA.Citas_1.0.4_x64-setup.exe`).
+- Tag `v1.0.4` dispara Build APK y Build Desktop .exe con los cambios posteriores a v1.0.3.
