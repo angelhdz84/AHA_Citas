@@ -1,6 +1,6 @@
 {
   "name": "aha-citas-mobile",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "private": true,
   "scripts": {
     "build": "node ../scripts/build-web.mjs && cap sync android"

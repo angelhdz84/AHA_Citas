@@ -505,7 +505,9 @@ px cap sync android → ./gradlew assembleRelease con secrets → artefacto ha-
 - Versión 1.0.4 sincronizada en `project.config.js`, mobile/desktop/Tauri/Cargo/Gradle, workflows y landing (`AHA.Citas_1.0.4_x64-setup.exe`).
 - Tag `v1.0.4` dispara Build APK y Build Desktop .exe con los cambios posteriores a v1.0.3.
 
-## Operación diaria: caja obligatoria, QR reprogramable y pase compartible
+## v1.0.5: caja obligatoria, QR reprogramable y pase compartible
+- Versión 1.0.5 sincronizada en `project.config.js`, mobile/desktop/Tauri/Cargo/Gradle, workflows y landing (`AHA.Citas_1.0.5_x64-setup.exe`).
+- Tag `v1.0.5` dispara Build APK (`app-release.apk`) y Build Desktop `.exe` (`aha-citas.exe` + instalador NSIS).
 - **Caja obligatoria**: `window.AHA_CAJA.exigir()` bloquea acciones operativas de citas sin caja abierta y lleva al dashboard; `Caja del día` es el primer bloque del dashboard.
 - **Reprogramar cita**: `AHA_QR.reprogramar(citaId, fecha, hora)` cambia fecha/hora y emite QR nuevo (token/código y vencimiento desde la nueva fecha/hora) para citas pendientes o confirmadas. Deshacer restaura cita y QR anteriores.
 - **Pase compartible**: `AHA_QR.paseDataUrl` genera PNG con QR, cliente, servicio, fecha/hora, código y vencimiento; `AHA_QR.compartirPase` lo comparte junto con `mensajePase`. Android usa `AhaNativeBridge.compartir` (`ACTION_SEND` + `FileProvider`); navegador usa Web Share y, como respaldo, descarga PNG + portapapeles.

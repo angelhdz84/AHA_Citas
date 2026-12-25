@@ -388,7 +388,7 @@ console.log('\n[13] Actualización: datos anteriores sobreviven a migración y c
   const cfgMod = fs.readFileSync(path.join(ROOT, 'modules', 'configuracion.js'), 'utf8');
   const appHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const version = /version:\s*'([^']+)'/.exec(cfgSrc)[1];
-  igual(version, '1.0.4', 'versión en project.config.js');
+  igual(version, '1.0.5', 'versión en project.config.js');
   const wfApk = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
   const wfExe = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-exe.yml'), 'utf8');
   const landing = fs.readFileSync(path.join(ROOT, 'landing', 'index.html'), 'utf8');
