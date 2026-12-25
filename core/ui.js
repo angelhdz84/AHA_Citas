@@ -365,7 +365,7 @@ async function abrirModalCitasProfesional(profId, diaFiltro) {
 
   document.getElementById('citas-prof-header').innerHTML = `
     ${avatarHtml(profesional.nombre, profesional.avatar, 40)}
-    <div><p class="text-sm font-semibold" style="color:#1F2937">${profesional.nombre}</p><p class="text-xs" style="color:#6B7280">${profesional.especialidad || '—'}</p></div>
+    <div><p class="text-sm font-semibold" style="color:#2B2228">${profesional.nombre}</p><p class="text-xs" style="color:#6E6470">${profesional.especialidad || '—'}</p></div>
   `;
 
   // Pestañas de periodo: una sola activa, sin estilos en línea.
@@ -378,16 +378,16 @@ async function abrirModalCitasProfesional(profId, diaFiltro) {
   const elList = document.getElementById('citas-prof-list');
   const fechas = Object.keys(agrupadas).sort();
   if (fechas.length === 0) {
-    elList.innerHTML = '<div class="text-center py-8"><i class="bi bi-calendar-check" style="font-size:28px;color:#D1D5DB;display:block;margin-bottom:6px"></i><p class="text-sm" style="color:#9CA3AF">Sin citas en este periodo</p></div>';
+    elList.innerHTML = '<div class="text-center py-8"><i class="bi bi-calendar-check" style="font-size:28px;color:#D8CCD3;display:block;margin-bottom:6px"></i><p class="text-sm" style="color:#9A8F97">Sin citas en este periodo</p></div>';
   } else {
     elList.innerHTML = fechas.map(f => `
       <div class="mb-3">
-        <p class="text-xs font-semibold" style="color:#6B7280;margin-bottom:4px;padding-left:2px"><i class="bi bi-calendar3" style="margin-right:4px"></i> ${formatearFecha(f)}</p>
+        <p class="text-xs font-semibold" style="color:#6E6470;margin-bottom:4px;padding-left:2px"><i class="bi bi-calendar3" style="margin-right:4px"></i> ${formatearFecha(f)}</p>
         ${agrupadas[f].map(c => `
           <div class="cite-row" style="margin-bottom:2px">
             <div class="flex items-center gap-2.5 min-w-0">
               ${avatarHtml(c.clienteNombre, c.clienteAvatar, 26)}
-              <div class="min-w-0"><p class="text-sm font-medium truncate" style="color:#1F2937">${c.clienteNombre || '—'}</p><p class="text-xs truncate" style="color:#6B7280">${(c.hora || '').slice(0,5)} · ${c.servicioNombre || ''}</p></div>
+              <div class="min-w-0"><p class="text-sm font-medium truncate" style="color:#2B2228">${c.clienteNombre || '—'}</p><p class="text-xs truncate" style="color:#6E6470">${(c.hora || '').slice(0,5)} · ${c.servicioNombre || ''}</p></div>
             </div>
             ${_badgeEstado(c.estado)}
           </div>
@@ -397,8 +397,8 @@ async function abrirModalCitasProfesional(profId, diaFiltro) {
   }
 
   document.getElementById('citas-prof-total').innerHTML = `
-    <span style="color:#6B7280;font-size:12px">${citasFiltradas.length} cita${citasFiltradas.length !== 1 ? 's' : ''}</span>
-    <span style="color:#1a6b4c;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums">${formatearMoneda(totalMonto)}</span>
+    <span style="color:#6E6470;font-size:12px">${citasFiltradas.length} cita${citasFiltradas.length !== 1 ? 's' : ''}</span>
+    <span style="color:#6A2C55;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums">${formatearMoneda(totalMonto)}</span>
   `;
 
   mostrarModal('modal-citas-profesional');

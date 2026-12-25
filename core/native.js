@@ -85,10 +85,10 @@
   async function setStatusBar(tema) {
     if (!NATIVO || !StatusBar) return;
     const t = tema || document.documentElement.getAttribute('data-theme') || 'light';
-    const oscuro = (t === 'dark' || t === 'emerald' || t === 'autumn');
+    const oscuro = (t === 'dark');
     try {
       await StatusBar.setStyle({ style: oscuro ? 'DARK' : 'LIGHT' });
-      const fondo = oscuro ? '#1a2e2a' : '#FFFFFF';
+      const fondo = oscuro ? '#231B21' : '#FFFFFF';
       await StatusBar.setBackgroundColor({ color: fondo });
     } catch (e) { console.warn('setStatusBar:', e); }
   }
@@ -177,7 +177,7 @@
       body: nombreCliente + servicio + ' — ' + (hora || ''),
       schedule: { at: fecha },
       smallIcon: 'ic_stat_icon_sample',
-      iconColor: '#1a6b4c',
+      iconColor: '#6A2C55',
       sound: null
     };
   }

@@ -33,7 +33,7 @@ App de agenda **offline-first** para spas/clínicas/barberías. Targets: **APK A
 - `project.config.js` — tema, tablas y módulos activos.
 - `mobile/` — wrapper Capacitor; `mobile/www/` es staging de `scripts/build-web.mjs` (no se commitea).
 - `desktop/` — proyecto Tauri 2; `desktop/src-tauri/src/db.rs` expone `sql_open`, `sql_exec`, `sql_query`, `sql_close` y `sql_ruta` sobre `rusqlite` con SQLCipher. La UI se prepara con `scripts/build-desktop.mjs` → `desktop/ui`.
-- `scripts/descargar-libs.ps1` — descarga vendor libs. `scripts/build-web.mjs` — copia la app a `mobile/www` (`AHA_PROD=1` inyecta `aha-prod.js` → arranque vacío). `scripts/build-desktop.mjs` — prepara `desktop/ui`.
+- `scripts/descargar-libs.ps1` — descarga vendor libs. `scripts/build-web.mjs` — copia la app a `mobile/www` (`AHA_PROD=1` inyecta `aha-prod.js` → arranque vacío). `scripts/build-desktop.mjs` — prepara `desktop/ui`. `scripts/dev-server.mjs` — servidor HTTP de desarrollo en 8899 con `/dev-sql` sobre SQLite real (`node:sqlite`) y `_dev/aha_citas.db`; inyecta `AHA_DEV_SQL` solo en desarrollo.
 
 ## Datos: SQLite (2026-12)
 - **Esquema** `window.AHA_SCHEMA.version = 3`. Tablas: `clientes`, `citas`, `servicios`, `profesionales`, `pagos`, `empleados`, `caja_dias`, `caja_participacion`, `configuracion`, `notificaciones`, `historial`, `auditoria`.
@@ -44,7 +44,8 @@ App de agenda **offline-first** para spas/clínicas/barberías. Targets: **APK A
 - **Día operativo**: `window.AHA_PERIODO` resuelve `fechaOperativa` con la hora de corte configurable (`negocio.horaCorte`, por defecto 16:00). Se graba al cobrar y no se recalcula.
 - **Dinero ≠ estado**: `estado='completada'` no implica ingreso. Los ingresos salen de `pagos` (pagos + anticipos + abonos − reembolsos).
 - **Arranque**: `window.AHA_LISTO = appRouter.init()` abre y migra la base. `cargarModulo()` espera esa promesa; no leas la base desde código de arranque propio.
-- **Plataformas**: solo APK (driver Capacitor) y `.exe` (driver Tauri con SQLCipher). En un navegador suelto `dbSql` usa el driver de desarrollo (`_dev/aha_citas.db`).
+- **Plataformas**: solo APK (driver Capacitor) y `.exe` (driver Tauri con SQLCipher). En un navegador suelto `dbSql` usa el driver de desarrollo (`_dev/aha_citas.db`) solo con `node scripts/dev-server.mjs`.
+- **Limpiar Datos** (`modules/configuracion.js`, Configuración → Datos): borra `pagos`, `caja_participacion`, `caja_dias`, `citas`, `clientes`, `servicios`, `profesionales`, `notificaciones`, `historial` y `configuracion`; conserva `empleados` y `auditoria`. Debe incluir `pagos` aunque `citaId` sea `null` (anticipos): si no, “Cobrado hoy” del dashboard conserva el importe. Fija `seed_done=false`, agrupa el borrado con `AHA_AUDIT.sinAuto()` y registra `datos.limpiar` con `{ tablas }`.
 
 ## Auth y seguridad (2026-12)
 - `core/auth.js` expone `window.AHA_AUTH`. Login con **nombre + PIN de 4 dígitos**; PIN hasheado con **PBKDF2-SHA256** (10 000 iteraciones) y salt de 16 bytes por empleado.
@@ -59,7 +60,7 @@ App de agenda **offline-first** para spas/clínicas/barberías. Targets: **APK A
 ## Auditoría (2026-12)
 - Tabla `auditoria` (append-only): `empleadoId`, `empleadoNombre`, `accion`, `entidad`, `entidadId`, `detalle`, `creadoEn`. Índices por fecha, acción y entidad.
 - **Automática**: `core/data/db.js` llama a `AHA_AUDIT._autoAuditar()` en `put/update/del/clear` y deriva acciones como `clientes.guardar`, `citas.actualizar`, `pagos.eliminar`, `caja_dias.actualizar`. La tabla `auditoria` queda excluida.
-- **Semántica**: `AHA_AUDIT.registrar({ accion, entidad, entidadId, detalle })` para eventos de negocio (`auth.login`, `auth.logout`, `auth.bloqueo`, `caja.abrir`, `caja.cerrar`, `caja.reabrir`, `citas.completar`, `pagos.reembolso`, `backup.exportar`, `backup.importar`, `auth.setup_inicial`, etc.).
+- **Semántica**: `AHA_AUDIT.registrar({ accion, entidad, entidadId, detalle })` para eventos de negocio (`auth.login`, `auth.logout`, `auth.bloqueo`, `caja.abrir`, `caja.cerrar`, `caja.reabrir`, `citas.completar`, `pagos.reembolso`, `backup.exportar`, `backup.importar`, `auth.setup_inicial`, `datos.limpiar`, `datos.recargar_demo`, etc.).
 - **Sanitización**: `_limpiar()` / `_resumenAuto()` eliminan claves sensibles (`pin`, `pinHash`, `pinSalt`, `password`, `token`, `frase`, `secreto`) en cualquier nivel del detalle.
 - **Sin auto-auditoría** en seeds, importaciones y operaciones masivas: `AHA_AUDIT.sinAuto(async () => { ... })`. `conEvento()` agrupa una escritura con su evento semántico.
 - **Retención**: `auditoria.retenerDias` (default 180). `purgarAntiguos()` corre al arrancar y registra `auditoria.purgar`.
@@ -80,7 +81,9 @@ App de agenda **offline-first** para spas/clínicas/barberías. Targets: **APK A
 - **Calendario**: `.cal-prof-card`, `.cal-prof-header`, `.cal-days-row`, `.cal-day-cell`, `.cal-day-empty`.
 - **Header**: `.app-header`, `.app-header-menu`, `.app-header-brand`, `.app-header-logo`, `.app-header-title`, `.app-header-dot`; usuario: `.app-user-btn`, `.app-user-menu`, `.app-user-item`.
 - **Auth**: `.auth-overlay`, `.auth-card`, `.auth-emp`, `.auth-key`, `.auth-dot`, `.auth-phrase-box`.
-- **Paleta**: teal #1a6b4c (brand), #7C3AED (violeta), #D97706 (ámbar servicios), #0284C7 (azul reportes), #10B981 (success), #F59E0B (warning), #EF4444 (error).
+- **Paleta Ciruela & Cobre**: ciruela primaria (`#6A2C55`, hover `#592449`), cobre secundario (`#A65528`, hover `#8B4420`), oro viejo acento (`#A06A1A`), azul pizarra info/reportes (`#2F6C9E`), tinta (`#2B2228`), cuerpo (`#574A53`), muted (`#6E6470`), borde (`#E4DADF`), fondo (`#F8F5F7`), sidebar (`#241A22`). Semánticos intactos: success `#10B981`, warning `#F59E0B`, error `#EF4444`.
+- Colores por módulo: dashboard/reportes `#6A2C55`; citas `#4E82A8`; clientes `#A65528`; servicios `#A06A1A`; profesionales `#B46A3C`; notificaciones `#A06A1A`; configuración `#6E6470`; auditoría `#7A4E66`.
+- **Icono**: "Calendario + destello" (ciruela `#6A2C55 → #481C3B`, cuerpo `#FFF7FA`, banda `#F1DFEA`, check `#A65528`, destello `#E9B65B`). SVG canónico en `assets/img/icono-calendario.svg`; `node scripts/generar-icono.mjs` regenera `mobile/assets/`, mipmaps/splash Android e `icon.ico` de escritorio.
 - **Motion**: curva `--ease-out`, press con `:active`, hover solo en puntero fino y `prefers-reduced-motion` desactiva desplazamientos. Los modales usan `<dialog>` con `mostrarModal()`/`cerrarModal()`.
 - **Modales**: `confirmarPersonalizado(titulo, mensaje, tipo, onConfirm, textoBoton, opciones)`. Para reembolsos usa `tipo='danger'` y `{ motivo: true, placeholder }`; el callback recibe el motivo. No uses `confirm()`/`alert()`/`prompt()` nativos.
 
@@ -103,7 +106,7 @@ App de agenda **offline-first** para spas/clínicas/barberías. Targets: **APK A
 ## Verificación
 - **Datos**: `node scripts/test-data.mjs` (SQLite nativo de Node 24). Cubre esquema/migración v3, dinero en centavos, PK de configuración, ganchos de citas, QR de un solo uso, auditoría automática/sanitización/`sinAuto`/purga, PIN PBKDF2, bloqueo tras 3 fallos, sesión, recuperación y reset de PIN; actualización sin pérdida (v1→v3 + cambio de versión, [13]) y contrato real del plugin nativo Capacitor v7 ([14]).
 - **Sintaxis**: `node --check <archivo.js>` en cada archivo tocado. No hay `package.json`, lint ni tests unitarios aparte de `test-data.mjs`.
-- **UI**: sirve por HTTP (`python -m http.server 8899`) y verifica con Playwright: onboarding/login, 3 fallos/bloqueo, auditoría solo admin, modal de reembolso con motivo, navegación desde dashboard, badges a 390 px y consola sin errores.
+- **UI**: sirve con `node scripts/dev-server.mjs` (`http://localhost:8899`) y verifica con Playwright: onboarding/login, 3 fallos/bloqueo, auditoría solo admin, modal de reembolso con motivo, navegación desde dashboard, Limpiar Datos deja dashboard en $0.00, badges a 390 px y consola sin errores.
 - **Builds**: `node scripts/build-web.mjs` y `node scripts/build-desktop.mjs`. No hay build de navegador para publicar.
 - **APK**: CI `build-apk.yml` (workflow_dispatch + tags) hace build-web → `cap sync android` → `gradlew assembleRelease` con JDK 21 y firma. `generate-keystore.yml` bootstrap del keystore. Local: `node scripts/build-web.mjs` → `npx cap sync android` → `./gradlew assembleRelease` (en `mobile/android`).
 - **`.exe`**: compilar requiere Rust (`cargo`). CI usa `windows-latest`.

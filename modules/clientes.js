@@ -9,7 +9,7 @@ window.mod_clientes = {
       <div class="space-y-6">
         <header class="page-head">
           <div class="page-head-main">
-            <h2 class="page-head-title"><i class="bi bi-people-fill" style="color:#1a6b4c"></i> Clientes</h2>
+            <h2 class="page-head-title"><i class="bi bi-people-fill" style="color:#A65528"></i> Clientes</h2>
             <p class="page-head-sub" id="clientes-sub">Directorio de clientes</p>
           </div>
           <div class="page-head-actions">
@@ -28,21 +28,21 @@ window.mod_clientes = {
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" id="lista-clientes">
-          ${clientes.length === 0 ? '<div class="col-span-full text-center py-12"><div style="width:64px;height:64px;border-radius:50%;background:rgba(26,107,76,0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 12px"><i class="bi bi-person-plus" style="font-size:28px;color:#1a6b4c"></i></div><p style="color:#4B5563;font-size:14px;font-weight:500">Tu primer cliente est\u00e1 esperando</p><p style="color:#9CA3AF;font-size:12px;margin-top:4px">Agrega tu primer cliente para comenzar</p><button class="btn-ds btn-ds-primary mt-4" onclick="window.mod_clientes.nuevoCliente()"><i class="bi bi-plus-lg"></i> Agregar Cliente</button></div>' :
+          ${clientes.length === 0 ? '<div class="col-span-full text-center py-12"><div style="width:64px;height:64px;border-radius:50%;background:rgba(166,85,40,0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 12px"><i class="bi bi-person-plus" style="font-size:28px;color:#A65528"></i></div><p style="color:#574A53;font-size:14px;font-weight:500">Tu primer cliente est\u00e1 esperando</p><p style="color:#9A8F97;font-size:12px;margin-top:4px">Agrega tu primer cliente para comenzar</p><button class="btn-ds btn-ds-primary mt-4" onclick="window.mod_clientes.nuevoCliente()"><i class="bi bi-plus-lg"></i> Agregar Cliente</button></div>' :
             clientes.map((c, i) => `
               <div class="card-ds p-4 stagger-item" style="animation-delay:${i*70}ms">
                 <div class="flex items-center gap-3 mb-3">
                   ${avatarHtml(c.nombre, c.avatar, 44)}
                   <div class="flex-1 min-w-0">
-                    <p class="text-sm font-semibold truncate" style="color:#1F2937">${c.nombre || 'Sin nombre'}</p>
-                    <p class="text-xs" style="color:#4B5563">${c.telefono || 'Sin teléfono'}</p>
+                    <p class="text-sm font-semibold truncate" style="color:#2B2228">${c.nombre || 'Sin nombre'}</p>
+                    <p class="text-xs" style="color:#574A53">${c.telefono || 'Sin teléfono'}</p>
                   </div>
                 </div>
                 <div class="flex gap-3 text-xs mb-3">
-                  <span style="color:#4B5563"><i class="bi bi-calendar" style="margin-right:4px"></i>${c.creadoEn ? formatearFecha(c.creadoEn) : '—'}</span>
-                  <span style="color:#4B5563"><i class="bi bi-clock" style="margin-right:4px"></i>${c.totalVisitas || 0} visitas</span>
+                  <span style="color:#574A53"><i class="bi bi-calendar" style="margin-right:4px"></i>${c.creadoEn ? formatearFecha(c.creadoEn) : '—'}</span>
+                  <span style="color:#574A53"><i class="bi bi-clock" style="margin-right:4px"></i>${c.totalVisitas || 0} visitas</span>
                 </div>
-                <div class="flex gap-2 pt-3" style="border-top:1px solid #F3F4F6">
+                <div class="flex gap-2 pt-3" style="border-top:1px solid #F3EDF0">
                   <button class="btn-soft btn-soft-primary flex-1" onclick="window.mod_clientes.verDetalle(${c.id})"><i class="bi bi-eye"></i> Ver</button>
                   <button class="btn-soft" onclick="window.mod_clientes.editar(${c.id})" aria-label="Editar cliente"><i class="bi bi-pencil"></i></button>
                   <button class="btn-soft btn-soft-danger" onclick="window.mod_clientes.eliminar(${c.id})" aria-label="Eliminar cliente"><i class="bi bi-trash"></i></button>
@@ -77,12 +77,12 @@ window.mod_clientes = {
     this.editandoId = null;
     this._avatarData = null;
     const titulo = document.getElementById('modal-cliente-titulo');
-    if (titulo) titulo.innerHTML = '<i class="bi bi-person-plus" style="color:#1a6b4c;margin-right:8px"></i> Nuevo Cliente';
+    if (titulo) titulo.innerHTML = '<i class="bi bi-person-plus" style="color:#A65528;margin-right:8px"></i> Nuevo Cliente';
     document.querySelectorAll('#cliente-nombre, #cliente-telefono, #cliente-email, #cliente-direccion, #cliente-notas').forEach(e => { if (e) e.value = ''; });
     const preview = document.getElementById('avatar-preview');
-    if (preview) preview.innerHTML = '<i class="bi bi-camera" style="font-size:20px;color:#9CA3AF"></i><span style="font-size:9px;color:#9CA3AF;margin-top:2px">Foto</span>';
+    if (preview) preview.innerHTML = '<i class="bi bi-camera" style="font-size:20px;color:#9A8F97"></i><span style="font-size:9px;color:#9A8F97;margin-top:2px">Foto</span>';
     const avatarLabel = document.querySelector('.avatar-upload-label');
-    if (avatarLabel) { avatarLabel.style.background = '#F3F4F6'; }
+    if (avatarLabel) { avatarLabel.style.background = '#F3EDF0'; }
     limpiarErrores('form-cliente-errores');
     document.getElementById('modal-cliente')?.showModal();
   },
@@ -118,7 +118,7 @@ window.mod_clientes = {
         preview.innerHTML = `<img src="${c.avatar}" style="width:72px;height:72px;border-radius:50%;object-fit:cover">`;
         this._avatarData = c.avatar;
       } else {
-        preview.innerHTML = '<i class="bi bi-camera" style="font-size:20px;color:#9CA3AF"></i><span style="font-size:9px;color:#9CA3AF;margin-top:2px">Foto</span>';
+        preview.innerHTML = '<i class="bi bi-camera" style="font-size:20px;color:#9A8F97"></i><span style="font-size:9px;color:#9A8F97;margin-top:2px">Foto</span>';
       }
     }
     document.getElementById('modal-cliente')?.showModal();
@@ -222,10 +222,10 @@ window.mod_clientes = {
         <div class="text-center p-3 bg-base-200 rounded-xl"><p class="text-xs text-gray-500">Gastado</p><p class="font-bold text-lg text-accent">${formatearMoneda(totalGastado)}</p></div>
       </div>
       ${c.notas ? `<div class="mb-4 p-3 bg-base-200 rounded-xl"><p class="text-xs text-gray-500 mb-1">Notas</p><p class="text-sm">${c.notas}</p></div>` : ''}
-      <h4 class="text-sm font-semibold mb-4" style="color:#374151">
-        <i class="bi bi-clock-history" style="color:#1a6b4c;margin-right:6px"></i> Historial de citas
+      <h4 class="text-sm font-semibold mb-4" style="color:#463A42">
+        <i class="bi bi-clock-history" style="color:#A65528;margin-right:6px"></i> Historial de citas
       </h4>
-      ${citas.length === 0 ? '<p class="text-sm text-center py-4" style="color:#9CA3AF">Sin citas registradas</p>' :
+      ${citas.length === 0 ? '<p class="text-sm text-center py-4" style="color:#9A8F97">Sin citas registradas</p>' :
         `<div style="position:relative;padding-left:24px">
           ${citas.sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '')).map((cita, i) => {
             const isLast = i === citas.length - 1;
@@ -236,10 +236,10 @@ window.mod_clientes = {
               <div style="position:absolute;left:-20px;top:4px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;${e.bg}">
                 <i class="bi ${e.icon}" style="color:${e.color};font-size:11px"></i>
               </div>
-              ${isLast ? '' : '<div style="position:absolute;left:-11px;top:24px;width:2px;height:calc(100% - 8px);background:#E5E7EB"></div>'}
-              <div style="background:#F9FAFB;border-radius:8px;padding:10px 14px;border:1px solid #F3F4F6">
-                <p class="text-sm font-medium" style="color:#1F2937">${cita.servicioNombre || '—'}</p>
-                <p class="text-xs" style="color:#4B5563">${cita.fecha || ''}${cita.hora ? ' · ' + cita.hora : ''}</p>
+              ${isLast ? '' : '<div style="position:absolute;left:-11px;top:24px;width:2px;height:calc(100% - 8px);background:#E4DADF"></div>'}
+              <div style="background:#FAF7F8;border-radius:8px;padding:10px 14px;border:1px solid #F3EDF0">
+                <p class="text-sm font-medium" style="color:#2B2228">${cita.servicioNombre || '—'}</p>
+                <p class="text-xs" style="color:#574A53">${cita.fecha || ''}${cita.hora ? ' · ' + cita.hora : ''}</p>
                 <span class="text-xs font-medium px-2 py-0.5 rounded-full" style="background:${e.bg};color:${e.color}">${cita.estado || 'pendiente'}</span>
               </div>
             </div>`;

@@ -89,7 +89,7 @@
           <i class="bi bi-chevron-down fs-ico"></i>
         </div>
         <div class="fs-d">
-          ${this._fsOpt(field, '', '<span style="color:#6B7280">' + label + '</span>', selectedValue === '')}
+          ${this._fsOpt(field, '', '<span style="color:#6E6470">' + label + '</span>', selectedValue === '')}
           ${options.map(o => this._fsOpt(field, o.value, o.html, o.value === selectedValue)).join('')}
         </div>
       </div>`;
@@ -132,7 +132,7 @@
     const servOpts = [...new Set(servicios.map(s => s.nombre).filter(Boolean))].sort().map(n => {
       const cat = servMap[n] || '';
       const ic = 'mod_servicios' in window ? window.mod_servicios.getCatIcon(cat) : 'bi-folder';
-      return { value: n, html: '<i class="bi ' + ic + '" style="color:#1a6b4c;font-size:14px"></i><span>' + n + '</span>' };
+      return { value: n, html: '<i class="bi ' + ic + '" style="color:#6A2C55;font-size:14px"></i><span>' + n + '</span>' };
     });
     const cliOpts = [...new Set(clientes.map(c => c.nombre).filter(Boolean))].sort().map(n => ({
       value: n,
@@ -141,22 +141,22 @@
 
     return `<style>
 .fs-w{position:relative;outline:none;display:inline-block}
-.fs-t{display:flex;align-items:center;gap:6px;height:36px;padding:0 10px;font-size:12px;background:#fff;border:1px solid #E5E7EB;border-radius:24px;cursor:pointer;transition:border .15s,box-shadow .15s;min-width:140px}
-.fs-w:focus-within .fs-t{border-color:#1a6b4c;box-shadow:0 0 0 3px rgba(26,107,76,0.1)}
-.fs-ico{font-size:10px;color:#9CA3AF;margin-left:auto}
+.fs-t{display:flex;align-items:center;gap:6px;height:36px;padding:0 10px;font-size:12px;background:#fff;border:1px solid #E4DADF;border-radius:24px;cursor:pointer;transition:border .15s,box-shadow .15s;min-width:140px}
+.fs-w:focus-within .fs-t{border-color:#6A2C55;box-shadow:0 0 0 3px rgba(106,44,85,0.1)}
+.fs-ico{font-size:10px;color:#9A8F97;margin-left:auto}
 .fs-lbl{display:flex;align-items:center;gap:6px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fs-d{display:none;position:absolute;top:calc(100% + 4px);left:0;z-index:50;min-width:100%;background:#fff;border:1px solid #E5E7EB;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.08);max-height:220px;overflow-y:auto}
+.fs-d{display:none;position:absolute;top:calc(100% + 4px);left:0;z-index:50;min-width:100%;background:#fff;border:1px solid #E4DADF;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.08);max-height:220px;overflow-y:auto}
 .fs-w:focus-within .fs-d{display:block}
 .fs-o{display:flex;align-items:center;gap:8px;padding:7px 10px;font-size:12px;cursor:pointer;transition:background .1s;white-space:nowrap}
-.fs-o:hover{background:#F3F4F6}
-.fs-sel{background:rgba(26,107,76,0.06);color:#1a6b4c;font-weight:500}
-.mc{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:12px;background:#fff;border:1px solid #E5E7EB;border-radius:24px;cursor:pointer;transition:border .15s;height:36px}
-.mc:focus-within{border-color:#1a6b4c;box-shadow:0 0 0 3px rgba(26,107,76,0.1)}
+.fs-o:hover{background:#F3EDF0}
+.fs-sel{background:rgba(106,44,85,0.06);color:#6A2C55;font-weight:500}
+.mc{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:12px;background:#fff;border:1px solid #E4DADF;border-radius:24px;cursor:pointer;transition:border .15s;height:36px}
+.mc:focus-within{border-color:#6A2C55;box-shadow:0 0 0 3px rgba(106,44,85,0.1)}
 </style>
       <div class="space-y-6">
         <header class="page-head">
           <div class="page-head-main">
-            <h2 class="page-head-title"><i class="bi bi-bar-chart-fill" style="color:#1a6b4c"></i> Reportes</h2>
+            <h2 class="page-head-title"><i class="bi bi-bar-chart-fill" style="color:#6A2C55"></i> Reportes</h2>
             <p class="page-head-sub">Métricas del período y exportables</p>
           </div>
           <div class="page-head-actions">
@@ -168,11 +168,11 @@
         <!-- Filtros -->
         <div class="card-ds p-4">
           <div class="flex items-center gap-3 flex-wrap">
-            <span class="text-xs font-medium" style="color:#4B5563"><i class="bi bi-funnel" style="margin-right:4px"></i>Filtrar:</span>
+            <span class="text-xs font-medium" style="color:#574A53"><i class="bi bi-funnel" style="margin-right:4px"></i>Filtrar:</span>
             <label for="filtro-desde" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Desde</label>
             <input type="date" id="filtro-desde" class="input-ds" style="height:36px;font-size:12px;padding:0 10px" value="${this.filtroDesde}" onchange="window.mod_reportes.filtroDesde=this.value;window.mod_reportes._pagina=0;document.dispatchEvent(new CustomEvent('modulo-refresh',{detail:'reportes'}))">
             <label for="filtro-hasta" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Hasta</label>
-            <span class="text-xs" style="color:#9CA3AF">a</span>
+            <span class="text-xs" style="color:#9A8F97">a</span>
             <input type="date" id="filtro-hasta" class="input-ds" style="height:36px;font-size:12px;padding:0 10px" value="${this.filtroHasta}" onchange="window.mod_reportes.filtroHasta=this.value;window.mod_reportes._pagina=0;document.dispatchEvent(new CustomEvent('modulo-refresh',{detail:'reportes'}))">
             <div class="flex items-center gap-1 ml-1">
               <button class="btn-ds btn-ds-ghost btn-ds-sm" onclick="window.mod_reportes.setFiltroRango(7)">7d</button>
@@ -208,22 +208,22 @@
         <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-4">
           <!-- Fila 1: conteo de citas -->
           <div class="card-ds p-5 flex flex-col items-center text-center">
-            <i class="bi bi-calendar-check" style="font-size:24px;color:#1a6b4c;margin-bottom:8px"></i>
+            <i class="bi bi-calendar-check" style="font-size:24px;color:#6A2C55;margin-bottom:8px"></i>
             <p class="kpi-label">Total Citas</p>
             <p class="kpi-value" style="font-size:28px">${citas.length}</p>
-            <p class="text-xs mt-1" style="color:#9CA3AF">${m.citasPorDia}/día</p>
+            <p class="text-xs mt-1" style="color:#9A8F97">${m.citasPorDia}/día</p>
           </div>
           <div class="card-ds p-5 flex flex-col items-center text-center">
             <i class="bi bi-check-circle" style="font-size:24px;color:#10B981;margin-bottom:8px"></i>
             <p class="kpi-label">Completadas</p>
             <p class="kpi-value" style="font-size:28px;color:#10B981">${m.completadas.length}</p>
-            <p class="text-xs mt-1" style="color:#9CA3AF">${citas.length > 0 ? Math.round(m.completadas.length / citas.length * 100) : 0}% del total</p>
+            <p class="text-xs mt-1" style="color:#9A8F97">${citas.length > 0 ? Math.round(m.completadas.length / citas.length * 100) : 0}% del total</p>
           </div>
           <div class="card-ds p-5 flex flex-col items-center text-center">
             <i class="bi bi-x-circle" style="font-size:24px;color:#EF4444;margin-bottom:8px"></i>
             <p class="kpi-label">Canceladas</p>
             <p class="kpi-value" style="font-size:28px;color:#EF4444">${m.canceladas.length}</p>
-            <p class="text-xs mt-1" style="color:#9CA3AF">${m.tasaCancelacion}% cancelación</p>
+            <p class="text-xs mt-1" style="color:#9A8F97">${m.tasaCancelacion}% cancelación</p>
           </div>
 
           <!-- Fila 2: dinero -->
@@ -231,69 +231,69 @@
             <i class="bi bi-cash-stack" style="font-size:24px;color:#059669;margin-bottom:8px"></i>
             <p class="kpi-label">Ingresos Totales</p>
             <p class="kpi-value" style="font-size:22px;color:#059669">${formatearMoneda(m.totalIngresos)}</p>
-            <p class="text-xs mt-1" style="color:#9CA3AF">en el período</p>
+            <p class="text-xs mt-1" style="color:#9A8F97">en el período</p>
           </div>
           <div class="card-ds p-5 flex flex-col items-center text-center">
-            <i class="bi bi-receipt" style="font-size:24px;color:#6366F1;margin-bottom:8px"></i>
+            <i class="bi bi-receipt" style="font-size:24px;color:#A65528;margin-bottom:8px"></i>
             <p class="kpi-label">Ticket Promedio</p>
-            <p class="kpi-value" style="font-size:22px;color:#6366F1">${formatearMoneda(m.ticketPromedio)}</p>
-            <p class="text-xs mt-1" style="color:#9CA3AF">por cita completada</p>
+            <p class="kpi-value" style="font-size:22px;color:#A65528">${formatearMoneda(m.ticketPromedio)}</p>
+            <p class="text-xs mt-1" style="color:#9A8F97">por cita completada</p>
           </div>
           <div class="card-ds p-5 flex flex-col items-center text-center">
-            <i class="bi bi-people" style="font-size:24px;color:#F59E0B;margin-bottom:8px"></i>
+            <i class="bi bi-people" style="font-size:24px;color:#A06A1A;margin-bottom:8px"></i>
             <p class="kpi-label">Clientes Atendidos</p>
-            <p class="kpi-value" style="font-size:22px;color:#F59E0B">${m.clientesUnicos}</p>
-            <p class="text-xs mt-1" style="color:#9CA3AF">${formatearMoneda(m.ingresoPorCliente)}/cliente</p>
+            <p class="kpi-value" style="font-size:22px;color:#A06A1A">${m.clientesUnicos}</p>
+            <p class="text-xs mt-1" style="color:#9A8F97">${formatearMoneda(m.ingresoPorCliente)}/cliente</p>
           </div>
 
           <!-- Fila 3: inteligencia de negocio -->
-          <div class="card-ds p-5 flex flex-col items-center text-center" style="background:linear-gradient(135deg,#f0fdf4 0%,#fff 100%)">
-            <i class="bi bi-trophy-fill" style="font-size:24px;color:#F59E0B;margin-bottom:8px"></i>
+          <div class="card-ds p-5 flex flex-col items-center text-center" style="background:linear-gradient(135deg,#F8F1F6 0%,#fff 100%)">
+            <i class="bi bi-trophy-fill" style="font-size:24px;color:#A06A1A;margin-bottom:8px"></i>
             <p class="kpi-label">Servicio Más Popular</p>
-            <p class="text-sm font-bold mt-1" style="color:#1F2937">${m.topServicio.nombre}</p>
-            <p class="text-xs mt-1" style="color:#6B7280">${m.topServicio.count} reservas · ${formatearMoneda(m.topServicio.ingresos)}</p>
+            <p class="text-sm font-bold mt-1" style="color:#2B2228">${m.topServicio.nombre}</p>
+            <p class="text-xs mt-1" style="color:#6E6470">${m.topServicio.count} reservas · ${formatearMoneda(m.topServicio.ingresos)}</p>
           </div>
-          <div class="card-ds p-5 flex flex-col items-center text-center" style="background:linear-gradient(135deg,#eef2ff 0%,#fff 100%)">
-            <i class="bi bi-person-badge-fill" style="font-size:24px;color:#6366F1;margin-bottom:8px"></i>
+          <div class="card-ds p-5 flex flex-col items-center text-center" style="background:linear-gradient(135deg,#F8EFE9 0%,#fff 100%)">
+            <i class="bi bi-person-badge-fill" style="font-size:24px;color:#B46A3C;margin-bottom:8px"></i>
             <p class="kpi-label">Profesional Top</p>
-            <p class="text-sm font-bold mt-1" style="color:#1F2937">${m.topProfesional.nombre}</p>
-            <p class="text-xs mt-1" style="color:#6B7280">${m.topProfesional.citas} citas completadas</p>
+            <p class="text-sm font-bold mt-1" style="color:#2B2228">${m.topProfesional.nombre}</p>
+            <p class="text-xs mt-1" style="color:#6E6470">${m.topProfesional.citas} citas completadas</p>
           </div>
-          <div class="card-ds p-5 flex flex-col items-center text-center" style="background:linear-gradient(135deg,#fefce8 0%,#fff 100%)">
+          <div class="card-ds p-5 flex flex-col items-center text-center" style="background:linear-gradient(135deg,#FAF4E8 0%,#fff 100%)">
             <i class="bi bi-graph-up-arrow" style="font-size:24px;color:#059669;margin-bottom:8px"></i>
             <p class="kpi-label">Ingreso por Cliente</p>
-            <p class="text-sm font-bold mt-1" style="color:#1F2937">${formatearMoneda(m.ingresoPorCliente)}</p>
-            <p class="text-xs mt-1" style="color:#6B7280">promedio en el período</p>
+            <p class="text-sm font-bold mt-1" style="color:#2B2228">${formatearMoneda(m.ingresoPorCliente)}</p>
+            <p class="text-xs mt-1" style="color:#6E6470">promedio en el período</p>
           </div>
         </div>
 
         <!-- Gráficos -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div class="card-ds p-5">
-            <h3 class="text-sm font-semibold mb-4" style="color:#374151"><i class="bi bi-pie-chart-fill" style="color:#1a6b4c;margin-right:6px"></i> Citas por Estado</h3>
+            <h3 class="text-sm font-semibold mb-4" style="color:#463A42"><i class="bi bi-pie-chart-fill" style="color:#6A2C55;margin-right:6px"></i> Citas por Estado</h3>
             <div id="chart-estados" style="height:260px"><canvas></canvas></div>
           </div>
           <div class="card-ds p-5">
-            <h3 class="text-sm font-semibold mb-4" style="color:#374151"><i class="bi bi-bar-chart-fill" style="color:#1a6b4c;margin-right:6px"></i> Ingresos por Servicio</h3>
+            <h3 class="text-sm font-semibold mb-4" style="color:#463A42"><i class="bi bi-bar-chart-fill" style="color:#6A2C55;margin-right:6px"></i> Ingresos por Servicio</h3>
             <div id="chart-servicios" style="height:260px"><canvas></canvas></div>
           </div>
         </div>
 
         <!-- Tabla -->
         <div class="card-ds p-5">
-          <h3 class="text-sm font-semibold mb-4" style="color:#374151"><i class="bi bi-table" style="color:#1a6b4c;margin-right:6px"></i> Últimas Citas</h3>
+          <h3 class="text-sm font-semibold mb-4" style="color:#463A42"><i class="bi bi-table" style="color:#6A2C55;margin-right:6px"></i> Últimas Citas</h3>
           <div class="overflow-x-auto" style="margin:0 -4px">
             <table style="width:100%;border-collapse:collapse;font-size:13px">
               <thead>
-                <tr style="border-bottom:1px solid #E5E7EB">
-                  <th style="padding:8px 12px;text-align:center;font-weight:500;color:#4B5563;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;width:40px">No.</th>
-                  <th style="padding:8px 12px;text-align:left;font-weight:500;color:#4B5563;font-size:11px;text-transform:uppercase;letter-spacing:0.5px">Cliente</th>
-                  <th style="padding:8px 12px;text-align:left;font-weight:500;color:#4B5563;font-size:11px;text-transform:uppercase;letter-spacing:0.5px">Servicio</th>
-                  <th style="padding:8px 12px;text-align:left;font-weight:500;color:#4B5563;font-size:11px;text-transform:uppercase;letter-spacing:0.5px">Profesional</th>
-                  <th style="padding:8px 12px;text-align:left;font-weight:500;color:#4B5563;font-size:11px;text-transform:uppercase;letter-spacing:0.5px">Fecha</th>
-                  <th style="padding:8px 12px;text-align:left;font-weight:500;color:#4B5563;font-size:11px;text-transform:uppercase;letter-spacing:0.5px">Hora</th>
-                  <th style="padding:8px 12px;text-align:left;font-weight:500;color:#4B5563;font-size:11px;text-transform:uppercase;letter-spacing:0.5px">Monto</th>
-                  <th style="padding:8px 12px;text-align:left;font-weight:500;color:#4B5563;font-size:11px;text-transform:uppercase;letter-spacing:0.5px">Estado</th>
+                <tr style="border-bottom:1px solid #E4DADF">
+                  <th style="padding:8px 12px;text-align:center;font-weight:500;color:#574A53;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;width:40px">No.</th>
+                  <th style="padding:8px 12px;text-align:left;font-weight:500;color:#574A53;font-size:11px;text-transform:uppercase;letter-spacing:0.5px">Cliente</th>
+                  <th style="padding:8px 12px;text-align:left;font-weight:500;color:#574A53;font-size:11px;text-transform:uppercase;letter-spacing:0.5px">Servicio</th>
+                  <th style="padding:8px 12px;text-align:left;font-weight:500;color:#574A53;font-size:11px;text-transform:uppercase;letter-spacing:0.5px">Profesional</th>
+                  <th style="padding:8px 12px;text-align:left;font-weight:500;color:#574A53;font-size:11px;text-transform:uppercase;letter-spacing:0.5px">Fecha</th>
+                  <th style="padding:8px 12px;text-align:left;font-weight:500;color:#574A53;font-size:11px;text-transform:uppercase;letter-spacing:0.5px">Hora</th>
+                  <th style="padding:8px 12px;text-align:left;font-weight:500;color:#574A53;font-size:11px;text-transform:uppercase;letter-spacing:0.5px">Monto</th>
+                  <th style="padding:8px 12px;text-align:left;font-weight:500;color:#574A53;font-size:11px;text-transform:uppercase;letter-spacing:0.5px">Estado</th>
                 </tr>
               </thead>
               <tbody>
@@ -302,18 +302,18 @@
                   if (this._pagina >= totalPag) this._pagina = totalPag - 1;
                   const desde = this._pagina * this._porPagina;
                   return ordenadas.slice(desde, desde + this._porPagina).map((c, i) => `
-                    <tr style="border-bottom:1px solid #F3F4F6">
-                      <td style="padding:10px 12px;text-align:center;color:#9CA3AF;font-size:12px;font-weight:500">${desde + i + 1}</td>
-                      <td style="padding:10px 12px;color:#1F2937">
+                    <tr style="border-bottom:1px solid #F3EDF0">
+                      <td style="padding:10px 12px;text-align:center;color:#9A8F97;font-size:12px;font-weight:500">${desde + i + 1}</td>
+                      <td style="padding:10px 12px;color:#2B2228">
                         <div class="flex items-center gap-2">
                           ${avatarHtml(c.clienteNombre, c.clienteAvatar, 28)}
                           <span>${c.clienteNombre || '—'}</span>
                         </div>
                       </td>
-                      <td style="padding:10px 12px;color:#374151">${c.servicioNombre || '—'}</td>
-                      <td style="padding:10px 12px;color:#374151">${c.profesionalNombre || '—'}</td>
-                      <td style="padding:10px 12px;color:#4B5563">${c.fecha || '—'}</td>
-                      <td style="padding:10px 12px;color:#4B5563">${c.hora ? c.hora.slice(0,5) : '—'}</td>
+                      <td style="padding:10px 12px;color:#463A42">${c.servicioNombre || '—'}</td>
+                      <td style="padding:10px 12px;color:#463A42">${c.profesionalNombre || '—'}</td>
+                      <td style="padding:10px 12px;color:#574A53">${c.fecha || '—'}</td>
+                      <td style="padding:10px 12px;color:#574A53">${c.hora ? c.hora.slice(0,5) : '—'}</td>
                       <td style="padding:10px 12px;font-weight:500">${c.monto ? formatearMoneda(c.monto) : '—'}</td>
                       <td style="padding:10px 12px">${_badgeEstado(c.estado)}</td>
                     </tr>
@@ -326,7 +326,7 @@
             const totalPag = Math.ceil(ordenadas.length / this._porPagina) || 1;
             if (totalPag <= 1) return '';
             return '<div class="flex items-center justify-between pt-3 px-1">' +
-              '<span style="color:#6B7280;font-size:12px">Página ' + (this._pagina + 1) + ' de ' + totalPag + ' (' + ordenadas.length + ' citas)</span>' +
+              '<span style="color:#6E6470;font-size:12px">Página ' + (this._pagina + 1) + ' de ' + totalPag + ' (' + ordenadas.length + ' citas)</span>' +
               '<div class="flex gap-1">' +
               (this._pagina > 0 ? '<button class="btn-ds btn-ds-ghost btn-ds-sm" onclick="window.mod_reportes.irPagina(-1)"><i class="bi bi-chevron-left"></i> Anterior</button>' : '') +
               (this._pagina < totalPag - 1 ? '<button class="btn-ds btn-ds-ghost btn-ds-sm" onclick="window.mod_reportes.irPagina(1)">Siguiente <i class="bi bi-chevron-right"></i></button>' : '') +
@@ -347,25 +347,25 @@
   _renderPdfHtml(rows, m) {
     return `<html><head><meta charset="UTF-8"><title>Reporte de Citas</title>
       <style>
-        body{font-family:Arial,sans-serif;padding:20px;color:#333;font-size:12px}
-        h1{font-size:20px;margin:0 0 2px;color:#1a6b4c}
-        .sub{color:#666;font-size:11px;margin-bottom:16px}
+        body{font-family:Arial,sans-serif;padding:20px;color:#2B2228;font-size:12px}
+        h1{font-size:20px;margin:0 0 2px;color:#6A2C55}
+        .sub{color:#574A53;font-size:11px;margin-bottom:16px}
         .kpis{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap}
-        .kpi{border:1px solid #ddd;border-radius:6px;padding:8px 12px;min-width:100px;flex:1}
-        .kpi .num{font-size:16px;font-weight:700;color:#1a6b4c;margin-top:2px}
-        .kpi .lab{font-size:9px;color:#888;text-transform:uppercase}
+        .kpi{border:1px solid #E4DADF;border-radius:6px;padding:8px 12px;min-width:100px;flex:1}
+        .kpi .num{font-size:16px;font-weight:700;color:#6A2C55;margin-top:2px}
+        .kpi .lab{font-size:9px;color:#6E6470;text-transform:uppercase}
         .metas{display:flex;gap:12px;margin-bottom:14px;flex-wrap:wrap}
-        .meta{border:1px solid #e8e8e8;border-radius:5px;padding:8px 12px;flex:1;background:#fafafa}
-        .meta .val{font-size:13px;font-weight:600;color:#1F2937;margin-top:1px}
-        .meta .lab{font-size:9px;color:#888;text-transform:uppercase}
+        .meta{border:1px solid #E9E1E6;border-radius:5px;padding:8px 12px;flex:1;background:#FAF7F8}
+        .meta .val{font-size:13px;font-weight:600;color:#2B2228;margin-top:1px}
+        .meta .lab{font-size:9px;color:#6E6470;text-transform:uppercase}
         table{width:100%;border-collapse:collapse}
-        th{background:#f5f5f5;text-align:left;padding:5px 7px;font-size:9px;text-transform:uppercase;color:#666;border:1px solid #ddd}
-        td{padding:4px 7px;border:1px solid #eee;font-size:10px}
+        th{background:#F3EDF0;text-align:left;padding:5px 7px;font-size:9px;text-transform:uppercase;color:#574A53;border:1px solid #E4DADF}
+        td{padding:4px 7px;border:1px solid #E9E1E6;font-size:10px}
         .estado{display:inline-block;padding:1px 5px;border-radius:3px;font-size:9px}
-        .completada{background:#e6f7e6;color:#2a7d2a}
-        .cancelada{background:#ffe6e6;color:#cc3333}
-        .pendiente{background:#fff3e0;color:#e67e00}
-        .footer{color:#999;font-size:9px;margin-top:12px;text-align:center;border-top:1px solid #eee;padding-top:8px}
+        .completada{background:#ECFDF5;color:#047857}
+        .cancelada{background:#FEF2F2;color:#DC2626}
+        .pendiente{background:#FFFBEB;color:#B45309}
+        .footer{color:#9A8F97;font-size:9px;margin-top:12px;text-align:center;border-top:1px solid #E9E1E6;padding-top:8px}
       </style></head><body>
       <h1>Reporte de Citas</h1>
       <p class="sub">Generado: ${new Date().toLocaleString()} · Período: ${this.filtroDesde || '—'} a ${this.filtroHasta || '—'}</p>
@@ -384,7 +384,7 @@
       </div>
       <table><thead><tr><th style="width:28px;text-align:center">No.</th><th style="width:32px"></th><th>Cliente</th><th>Servicio</th><th>Profesional</th><th>Fecha</th><th>Hora</th><th>Estado</th><th>Monto</th></tr></thead><tbody>
         ${rows.map((c, i) => `<tr>
-          <td style="text-align:center;color:#999">${i + 1}</td>
+          <td style="text-align:center;color:#9A8F97">${i + 1}</td>
           <td style="padding:4px 7px">
             <div style="display:flex;align-items:center;gap:6px">
               ${avatarHtml(c.clienteNombre, c.clienteAvatar, 24)}
@@ -467,7 +467,7 @@
         avatarHtml2 = `<img src="${c._avatarDataUri}" style="width:24px;height:24px;border-radius:50%;vertical-align:middle;margin-right:6px">`;
       } else {
         const inicial = (c.clienteNombre || '?')[0];
-        avatarHtml2 = `<span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:rgba(26,107,76,0.12);font-size:10px;font-weight:700;color:#1a6b4c;margin-right:6px;vertical-align:middle">${inicial}</span>`;
+        avatarHtml2 = `<span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:rgba(106,44,85,0.12);font-size:10px;font-weight:700;color:#6A2C55;margin-right:6px;vertical-align:middle">${inicial}</span>`;
       }
       return [i + 1, avatarHtml2 + (c.clienteNombre || ''), c.servicioNombre || '', c.profesionalNombre || '', c.fecha || '', c.hora ? c.hora.slice(0,5) : '', c.estado || 'pendiente', c.monto ? '$' + c.monto.toFixed(2) : ''];
     });
@@ -485,9 +485,9 @@
     ];
     const tablaHtml = '<table>' +
       resumenRows.map(r => '<tr>' + r.map(v => '<td style="' + (v === 'RESUMEN EJECUTIVO' || v === 'DETALLE DE CITAS' ? 'font-weight:700;font-size:13px;padding:6px 8px' : 'padding:4px 8px') + '">' + String(v || '') + '</td>').join('') + '</tr>').join('') +
-      '<tr>' + headers.map(h => '<th style="font-weight:600;padding:5px 8px;background:#f0f0f0">' + h + '</th>').join('') + '</tr>' +
+      '<tr>' + headers.map(h => '<th style="font-weight:600;padding:5px 8px;background:#F3EDF0">' + h + '</th>').join('') + '</tr>' +
       bodyRows.map(r => '<tr>' + r.map(v => '<td style="padding:4px 8px">' + String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</td>').join('') + '</tr>').join('') +
-      '<tr><td colspan="8" style="padding:6px 8px;font-weight:600;border-top:2px solid #ddd">Totales</td></tr>' +
+      '<tr><td colspan="8" style="padding:6px 8px;font-weight:600;border-top:2px solid #E4DADF">Totales</td></tr>' +
       '<tr><td colspan="4" style="padding:4px 8px">Total Citas: ' + rows.length + '</td><td colspan="4" style="padding:4px 8px">Ingresos: $' + m.totalIngresos.toFixed(2) + '</td></tr>' +
       '</table>';
     const html = '<html><head><meta charset="UTF-8"><title>Reporte Citas</title></head><body>' + tablaHtml + '</body></html>';
@@ -515,7 +515,7 @@
         this._chartEstados = new Chart(canvasEstados, {
           type: 'doughnut',
           data: { labels: ['Pendientes', 'Completadas', 'Canceladas'], datasets: [{ data: [pendientes || 0, completadas || 0, canceladas || 0], backgroundColor: ['#f59e0b', '#10b981', '#ef4444'], borderWidth: 0, hoverOffset: 4 }] },
-          options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true, pointStyle: 'circle', font: { size: 11 } } }, tooltip: { backgroundColor: '#1F2937', padding: 8, cornerRadius: 8, titleFont: { size: 12 }, bodyFont: { size: 11 } } } }
+          options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true, pointStyle: 'circle', font: { size: 11 } } }, tooltip: { backgroundColor: '#2B2228', padding: 8, cornerRadius: 8, titleFont: { size: 12 }, bodyFont: { size: 11 } } } }
         });
       } catch(e) { console.warn('Chart estados error:', e); }
     }
@@ -530,8 +530,8 @@
       if (canvasServicios) canvasServicios.style.display = '';
       try {
         this._chartServicios = new Chart(canvasServicios, {
-          type: 'bar', data: { labels: names, datasets: [{ label: 'Ingresos', data: values, backgroundColor: '#1a6b4c', borderRadius: 4, barPercentage: 0.6 }] },
-          options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1F2937', padding: 8, cornerRadius: 8, titleFont: { size: 12 }, bodyFont: { size: 11 }, callbacks: { label: function(ctx) { return formatearMoneda(ctx.raw); } } } }, scales: { x: { beginAtZero: true, ticks: { font: { size: 11 }, color: '#6B7280', callback: function(v) { return formatearMoneda(v); } }, grid: { color: '#F3F4F6' } }, y: { ticks: { font: { size: 11 }, color: '#374151' }, grid: { display: false } } } }
+          type: 'bar', data: { labels: names, datasets: [{ label: 'Ingresos', data: values, backgroundColor: '#6A2C55', borderRadius: 4, barPercentage: 0.6 }] },
+          options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { backgroundColor: '#2B2228', padding: 8, cornerRadius: 8, titleFont: { size: 12 }, bodyFont: { size: 11 }, callbacks: { label: function(ctx) { return formatearMoneda(ctx.raw); } } } }, scales: { x: { beginAtZero: true, ticks: { font: { size: 11 }, color: '#6E6470', callback: function(v) { return formatearMoneda(v); } }, grid: { color: '#F3EDF0' } }, y: { ticks: { font: { size: 11 }, color: '#463A42' }, grid: { display: false } } } }
         });
       } catch(e) { console.warn('Chart servicios error:', e); }
     } else if (elServicios && elServicios.isConnected) {
@@ -539,7 +539,7 @@
       if (!elServicios.querySelector('.sin-datos')) {
         const msg = document.createElement('div');
         msg.className = 'sin-datos';
-        msg.style.cssText = 'display:flex;align-items:center;justify-content:center;height:100%;color:#9CA3AF;font-size:13px';
+        msg.style.cssText = 'display:flex;align-items:center;justify-content:center;height:100%;color:#9A8F97;font-size:13px';
         msg.textContent = 'Sin datos';
         elServicios.appendChild(msg);
       }

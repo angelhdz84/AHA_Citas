@@ -62,7 +62,7 @@ window.mod_servicios = {
       <div class="space-y-6">
         <header class="page-head">
           <div class="page-head-main">
-            <h2 class="page-head-title"><i class="bi bi-tags-fill" style="color:#D97706"></i> Servicios</h2>
+            <h2 class="page-head-title"><i class="bi bi-tags-fill" style="color:#A06A1A"></i> Servicios</h2>
             <p class="page-head-sub">Catálogo y precios</p>
           </div>
           <div class="page-head-actions">
@@ -83,13 +83,13 @@ window.mod_servicios = {
         <div id="servicios-items">
         ${categorias.length > 0 ? categorias.map(cat => `
           <div>
-            <h3 class="text-sm font-semibold mb-3 flex items-center gap-2" style="color:#374151"><i class="bi ${this.getCatIcon(cat)}" style="color:#1a6b4c"></i> ${cat} <button class="text-xs px-2 py-1 rounded-full transition-colors" style="color:#6B7280;background:rgba(0,0,0,0.04);border:none;cursor:pointer" onclick="window.mod_servicios.editarCategoria('${cat}')" title="Editar categoría"><i class="bi bi-pencil" style="font-size:11px"></i></button></h3>
+            <h3 class="text-sm font-semibold mb-3 flex items-center gap-2" style="color:#463A42"><i class="bi ${this.getCatIcon(cat)}" style="color:#6A2C55"></i> ${cat} <button class="text-xs px-2 py-1 rounded-full transition-colors" style="color:#6E6470;background:rgba(0,0,0,0.04);border:none;cursor:pointer" onclick="window.mod_servicios.editarCategoria('${cat}')" title="Editar categoría"><i class="bi bi-pencil" style="font-size:11px"></i></button></h3>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               ${servicios.filter(s => s.categoria === cat).map((s, i) => `
                 <div class="card-ds p-4 flex items-center justify-between stagger-item" style="animation-delay:${i*70}ms">
                   <div>
-                    <p class="text-sm font-semibold" style="color:#1F2937">${s.nombre}</p>
-                    <p class="text-xs" style="color:#4B5563">${s.duracion} min</p>
+                    <p class="text-sm font-semibold" style="color:#2B2228">${s.nombre}</p>
+                    <p class="text-xs" style="color:#574A53">${s.duracion} min</p>
                   </div>
                   <div class="text-right">
                     <p class="text-sm font-bold" style="color:#10B981">${formatearMoneda(s.precio)}</p>
@@ -103,11 +103,11 @@ window.mod_servicios = {
             </div>
           </div>
         `).join('') : `<div class="text-center py-12">
-  <div style="width:64px;height:64px;border-radius:12px;background:rgba(26,107,76,0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
-    <i class="bi bi-tags" style="font-size:28px;color:#1a6b4c"></i>
+  <div style="width:64px;height:64px;border-radius:12px;background:rgba(106,44,85,0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
+    <i class="bi bi-tags" style="font-size:28px;color:#6A2C55"></i>
   </div>
-  <p style="color:#4B5563;font-size:14px;font-weight:500">Define lo que ofreces</p>
-  <p style="color:#9CA3AF;font-size:12px;margin-top:4px">Agrega servicios como "Corte de Cabello" o "Manicure"</p>
+  <p style="color:#574A53;font-size:14px;font-weight:500">Define lo que ofreces</p>
+  <p style="color:#9A8F97;font-size:12px;margin-top:4px">Agrega servicios como "Corte de Cabello" o "Manicure"</p>
 </div>`}
         </div>
       </div>
@@ -115,28 +115,28 @@ window.mod_servicios = {
       <dialog id="modal-servicio" class="modal">
         <div class="modal-box" style="border-radius:16px;padding:24px">
           <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></form>
-          <h3 class="text-lg font-semibold mb-1" id="modal-servicio-titulo" style="color:#1F2937"><i class="bi bi-tags" style="color:#1a6b4c;margin-right:8px"></i> Nuevo Servicio</h3>
-          <p class="text-xs mb-5" style="color:#9CA3AF">Define un servicio que ofreces</p>
+          <h3 class="text-lg font-semibold mb-1" id="modal-servicio-titulo" style="color:#2B2228"><i class="bi bi-tags" style="color:#6A2C55;margin-right:8px"></i> Nuevo Servicio</h3>
+          <p class="text-xs mb-5" style="color:#9A8F97">Define un servicio que ofreces</p>
           <div id="form-servicio-errores" class="space-y-4">
             <div>
-              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-tag" style="margin-right:6px;color:#1a6b4c"></i> Nombre <span style="color:#EF4444">*</span></label>
+              <label class="block text-sm font-medium mb-1.5" style="color:#463A42"><i class="bi bi-tag" style="margin-right:6px;color:#6A2C55"></i> Nombre <span style="color:#EF4444">*</span></label>
               <input type="text" id="servicio-nombre" class="input-ds w-full" placeholder="Nombre del servicio" autocomplete="off">
               <span id="error-servicio-nombre" class="field-error"></span>
             </div>
             <div>
-              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-chat" style="margin-right:6px;color:#1a6b4c"></i> Descripción</label>
+              <label class="block text-sm font-medium mb-1.5" style="color:#463A42"><i class="bi bi-chat" style="margin-right:6px;color:#6A2C55"></i> Descripción</label>
               <textarea id="servicio-descripcion" class="input-ds w-full" placeholder="Descripción (opcional)" rows="2"></textarea>
               <span id="error-servicio-descripcion" class="field-error"></span>
             </div>
             <div>
-              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-folder" style="margin-right:6px;color:#1a6b4c"></i> Categoría</label>
+              <label class="block text-sm font-medium mb-1.5" style="color:#463A42"><i class="bi bi-folder" style="margin-right:6px;color:#6A2C55"></i> Categoría</label>
               <div id="servicio-categoria-wrap">
                 <select id="servicio-categoria-select" class="input-ds w-full" onchange="window.mod_servicios.onCategoriaChange(this.value)">
                   <option value="">Seleccionar categoría...</option>
                 </select>
                 <input type="text" id="servicio-categoria" class="input-ds w-full mt-2" placeholder="Nueva categoría" style="display:none" autocomplete="off">
                 <div id="icon-picker-wrap">
-                  <label class="block text-xs font-medium mt-2 mb-1.5" style="color:#6B7280"><i class="bi bi-emoji-smile" style="margin-right:4px"></i> Icono para esta categoría</label>
+                  <label class="block text-xs font-medium mt-2 mb-1.5" style="color:#6E6470"><i class="bi bi-emoji-smile" style="margin-right:4px"></i> Icono para esta categoría</label>
                   <div class="icon-picker-grid" id="icon-picker-grid"></div>
                   <input type="hidden" id="servicio-categoria-icono" value="bi-folder">
                 </div>
@@ -145,18 +145,18 @@ window.mod_servicios = {
             </div>
             <div class="flex gap-3">
               <div class="flex-1">
-                <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-clock" style="margin-right:6px;color:#1a6b4c"></i> Duración (min) <span style="color:#EF4444">*</span></label>
+                <label class="block text-sm font-medium mb-1.5" style="color:#463A42"><i class="bi bi-clock" style="margin-right:6px;color:#6A2C55"></i> Duración (min) <span style="color:#EF4444">*</span></label>
                 <input type="number" id="servicio-duracion" class="input-ds w-full" placeholder="60" value="60">
                 <span id="error-servicio-duracion" class="field-error"></span>
               </div>
               <div class="flex-1">
-                <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-currency-dollar" style="margin-right:6px;color:#1a6b4c"></i> Precio <span style="color:#EF4444">*</span></label>
+                <label class="block text-sm font-medium mb-1.5" style="color:#463A42"><i class="bi bi-currency-dollar" style="margin-right:6px;color:#6A2C55"></i> Precio <span style="color:#EF4444">*</span></label>
                 <input type="number" id="servicio-precio" class="input-ds w-full" placeholder="0.00" step="0.01">
                 <span id="error-servicio-precio" class="field-error"></span>
               </div>
             </div>
           </div>
-          <div class="flex items-center justify-end gap-3 mt-6 pt-4" style="border-top:1px solid #F3F4F6">
+          <div class="flex items-center justify-end gap-3 mt-6 pt-4" style="border-top:1px solid #F3EDF0">
             <button class="btn-ds btn-ds-ghost" onclick="document.getElementById('modal-servicio').close()">Cancelar</button>
             <button class="btn-ds btn-ds-primary" id="btn-guardar-servicio" onclick="window.mod_servicios.guardar()"><i class="bi bi-check-lg" style="margin-right:4px"></i> Guardar</button>
           </div>
@@ -167,20 +167,20 @@ window.mod_servicios = {
       <dialog id="modal-categoria" class="modal">
         <div class="modal-box" style="border-radius:16px;padding:24px">
           <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></form>
-          <h3 class="text-lg font-semibold mb-1" style="color:#1F2937"><i class="bi bi-folder" style="color:#1a6b4c;margin-right:8px"></i> Editar Categoría</h3>
-          <p class="text-xs mb-5" style="color:#9CA3AF">Cambia el nombre, icono o elimina esta categoría</p>
+          <h3 class="text-lg font-semibold mb-1" style="color:#2B2228"><i class="bi bi-folder" style="color:#6A2C55;margin-right:8px"></i> Editar Categoría</h3>
+          <p class="text-xs mb-5" style="color:#9A8F97">Cambia el nombre, icono o elimina esta categoría</p>
           <div class="space-y-4">
             <div>
-              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-tag" style="margin-right:6px;color:#1a6b4c"></i> Nombre</label>
+              <label class="block text-sm font-medium mb-1.5" style="color:#463A42"><i class="bi bi-tag" style="margin-right:6px;color:#6A2C55"></i> Nombre</label>
               <input type="text" id="cat-edit-nombre" class="input-ds w-full" autocomplete="off">
             </div>
             <div>
-              <label class="block text-xs font-medium mb-1.5" style="color:#6B7280"><i class="bi bi-emoji-smile" style="margin-right:4px"></i> Icono</label>
+              <label class="block text-xs font-medium mb-1.5" style="color:#6E6470"><i class="bi bi-emoji-smile" style="margin-right:4px"></i> Icono</label>
               <div class="icon-picker-grid" id="cat-edit-icon-grid"></div>
               <input type="hidden" id="cat-edit-icono" value="bi-folder">
             </div>
           </div>
-          <div class="flex items-center justify-between mt-6 pt-4" style="border-top:1px solid #F3F4F6">
+          <div class="flex items-center justify-between mt-6 pt-4" style="border-top:1px solid #F3EDF0">
             <button class="btn-ds btn-ds-danger text-xs flex items-center gap-1" style="background:#EF4444;color:white;height:36px;border-radius:9999px;padding:0 16px" onclick="window.mod_servicios.eliminarCategoria()"><i class="bi bi-trash"></i> Eliminar categoría</button>
             <div class="flex gap-2">
               <button class="btn-ds btn-ds-ghost" onclick="document.getElementById('modal-categoria').close()">Cancelar</button>
@@ -237,7 +237,7 @@ window.mod_servicios = {
 
   nuevo() {
     this.editandoId = null;
-    document.getElementById('modal-servicio-titulo').innerHTML = '<i class="bi bi-tags" style="color:#1a6b4c;margin-right:8px"></i> Nuevo Servicio';
+    document.getElementById('modal-servicio-titulo').innerHTML = '<i class="bi bi-tags" style="color:#6A2C55;margin-right:8px"></i> Nuevo Servicio';
     document.getElementById('servicio-nombre').value = '';
     document.getElementById('servicio-descripcion').value = '';
     document.getElementById('servicio-duracion').value = '60';
@@ -255,7 +255,7 @@ window.mod_servicios = {
     this.editandoId = id;
     const s = await dbLocal.get('servicios', id);
     if (!s) return;
-    document.getElementById('modal-servicio-titulo').innerHTML = '<i class="bi bi-pencil" style="color:#1a6b4c;margin-right:8px"></i> Editar Servicio';
+    document.getElementById('modal-servicio-titulo').innerHTML = '<i class="bi bi-pencil" style="color:#6A2C55;margin-right:8px"></i> Editar Servicio';
     document.getElementById('servicio-nombre').value = s.nombre || '';
     document.getElementById('servicio-descripcion').value = s.descripcion || '';
     document.getElementById('servicio-duracion').value = s.duracion || 60;
@@ -406,23 +406,23 @@ window.mod_servicios = {
     );
     const categorias = [...new Set(filtrados.map(s => s.categoria).filter(Boolean))];
     if (categorias.length === 0) {
-      container.innerHTML = '<div class="text-center py-8"><p style="color:#9CA3AF;font-size:14px">Sin resultados</p></div>';
+      container.innerHTML = '<div class="text-center py-8"><p style="color:#9A8F97;font-size:14px">Sin resultados</p></div>';
       return;
     }
     container.innerHTML = categorias.map(cat => `
       <div>
-        <h3 class="text-sm font-semibold mb-3 flex items-center gap-2" style="color:#374151"><i class="bi ${this.getCatIcon(cat)}" style="color:#1a6b4c"></i> ${resaltarCoincidencia(cat, query)}</h3>
+        <h3 class="text-sm font-semibold mb-3 flex items-center gap-2" style="color:#463A42"><i class="bi ${this.getCatIcon(cat)}" style="color:#6A2C55"></i> ${resaltarCoincidencia(cat, query)}</h3>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           ${filtrados.filter(s => s.categoria === cat).map((s, i) => `
             <div class="card-ds p-4 flex items-center justify-between stagger-item" style="animation-delay:${i*70}ms">
               <div>
-                <p class="text-sm font-semibold" style="color:#1F2937">${resaltarCoincidencia(s.nombre, query)}</p>
-                <p class="text-xs" style="color:#4B5563">${s.duracion} min</p>
+                <p class="text-sm font-semibold" style="color:#2B2228">${resaltarCoincidencia(s.nombre, query)}</p>
+                <p class="text-xs" style="color:#574A53">${s.duracion} min</p>
               </div>
               <div class="text-right">
                 <p class="text-sm font-bold" style="color:#10B981">${formatearMoneda(s.precio)}</p>
                 <div class="flex gap-1 mt-1">
-                  <button class="text-xs px-2 py-1 rounded transition-colors" style="color:#4B5563;background:#F3F4F6" onclick="window.mod_servicios.editar(${s.id})"><i class="bi bi-pencil"></i></button>
+                  <button class="text-xs px-2 py-1 rounded transition-colors" style="color:#574A53;background:#F3EDF0" onclick="window.mod_servicios.editar(${s.id})"><i class="bi bi-pencil"></i></button>
                   <button class="text-xs px-2 py-1 rounded transition-colors" style="color:#EF4444;background:rgba(239,68,68,0.08)" onclick="window.mod_servicios.eliminar(${s.id})"><i class="bi bi-trash"></i></button>
                 </div>
               </div>

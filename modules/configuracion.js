@@ -26,7 +26,7 @@ window.mod_configuracion = {
       <div class="space-y-6">
         <header class="page-head">
           <div class="page-head-main">
-            <h2 class="page-head-title"><i class="bi bi-gear-fill" style="color:#6B7280"></i> Configuración</h2>
+            <h2 class="page-head-title"><i class="bi bi-gear-fill" style="color:#6E6470"></i> Configuración</h2>
             <p class="page-head-sub">Negocio, impresión, apariencia y respaldos</p>
           </div>
           <div class="page-head-actions">
@@ -36,94 +36,94 @@ window.mod_configuracion = {
 
         <div class="card-ds p-6 space-y-6">
           <div>
-            <h3 class="text-sm font-semibold mb-4" style="color:#374151"><i class="bi bi-building" style="color:#1a6b4c;margin-right:6px"></i> Datos del Negocio</h3>
+            <h3 class="text-sm font-semibold mb-4" style="color:#463A42"><i class="bi bi-building" style="color:#6A2C55;margin-right:6px"></i> Datos del Negocio</h3>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div><label for="cfg-nombre" class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-building" style="margin-right:6px;color:#1a6b4c"></i> Nombre del Negocio</label><input type="text" id="cfg-nombre" class="input-ds w-full" value="${cfg.nombre}"></div>
-              <div><label for="cfg-telefono" class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-telephone" style="margin-right:6px;color:#1a6b4c"></i> Tel\u00e9fono</label><input type="text" id="cfg-telefono" class="input-ds w-full" value="${cfg.telefono}"></div>
-              <div><label for="cfg-direccion" class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-geo-alt" style="margin-right:6px;color:#1a6b4c"></i> Direcci\u00f3n</label><input type="text" id="cfg-direccion" class="input-ds w-full" value="${cfg.direccion}"></div>
-              <div><label for="cfg-email" class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-envelope" style="margin-right:6px;color:#1a6b4c"></i> Email</label><input type="email" id="cfg-email" class="input-ds w-full" value="${cfg.email}"></div>
+              <div><label for="cfg-nombre" class="block text-sm font-medium mb-1.5" style="color:#463A42"><i class="bi bi-building" style="margin-right:6px;color:#6A2C55"></i> Nombre del Negocio</label><input type="text" id="cfg-nombre" class="input-ds w-full" value="${cfg.nombre}"></div>
+              <div><label for="cfg-telefono" class="block text-sm font-medium mb-1.5" style="color:#463A42"><i class="bi bi-telephone" style="margin-right:6px;color:#6A2C55"></i> Tel\u00e9fono</label><input type="text" id="cfg-telefono" class="input-ds w-full" value="${cfg.telefono}"></div>
+              <div><label for="cfg-direccion" class="block text-sm font-medium mb-1.5" style="color:#463A42"><i class="bi bi-geo-alt" style="margin-right:6px;color:#6A2C55"></i> Direcci\u00f3n</label><input type="text" id="cfg-direccion" class="input-ds w-full" value="${cfg.direccion}"></div>
+              <div><label for="cfg-email" class="block text-sm font-medium mb-1.5" style="color:#463A42"><i class="bi bi-envelope" style="margin-right:6px;color:#6A2C55"></i> Email</label><input type="email" id="cfg-email" class="input-ds w-full" value="${cfg.email}"></div>
             </div>
           </div>
 
-          <hr style="border:0;border-top:1px solid #E5E7EB">
+          <hr style="border:0;border-top:1px solid #E4DADF">
 
           <div>
-            <h3 class="text-sm font-semibold mb-4" style="color:#374151"><i class="bi bi-clock" style="color:#1a6b4c;margin-right:6px"></i> Horarios</h3>
+            <h3 class="text-sm font-semibold mb-4" style="color:#463A42"><i class="bi bi-clock" style="color:#6A2C55;margin-right:6px"></i> Horarios</h3>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div><label for="cfg-apertura" class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-sunrise" style="margin-right:6px;color:#1a6b4c"></i> Hora Apertura</label><input type="time" id="cfg-apertura" class="input-ds w-full" value="${cfg.apertura}"></div>
-              <div><label for="cfg-cierre" class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-sunset" style="margin-right:6px;color:#1a6b4c"></i> Hora Cierre</label><input type="time" id="cfg-cierre" class="input-ds w-full" value="${cfg.cierre}"></div>
-              <div><label for="cfg-duracion" class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-hourglass" style="margin-right:6px;color:#1a6b4c"></i> Duraci\u00f3n Cita (min)</label><input type="number" id="cfg-duracion" class="input-ds w-full" value="${cfg.duracion}"></div>
-              <div><label for="cfg-intervalo" class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-arrows-expand" style="margin-right:6px;color:#1a6b4c"></i> Intervalo (min)</label><input type="number" id="cfg-intervalo" class="input-ds w-full" value="${cfg.intervalo}"></div>
+              <div><label for="cfg-apertura" class="block text-sm font-medium mb-1.5" style="color:#463A42"><i class="bi bi-sunrise" style="margin-right:6px;color:#6A2C55"></i> Hora Apertura</label><input type="time" id="cfg-apertura" class="input-ds w-full" value="${cfg.apertura}"></div>
+              <div><label for="cfg-cierre" class="block text-sm font-medium mb-1.5" style="color:#463A42"><i class="bi bi-sunset" style="margin-right:6px;color:#6A2C55"></i> Hora Cierre</label><input type="time" id="cfg-cierre" class="input-ds w-full" value="${cfg.cierre}"></div>
+              <div><label for="cfg-duracion" class="block text-sm font-medium mb-1.5" style="color:#463A42"><i class="bi bi-hourglass" style="margin-right:6px;color:#6A2C55"></i> Duraci\u00f3n Cita (min)</label><input type="number" id="cfg-duracion" class="input-ds w-full" value="${cfg.duracion}"></div>
+              <div><label for="cfg-intervalo" class="block text-sm font-medium mb-1.5" style="color:#463A42"><i class="bi bi-arrows-expand" style="margin-right:6px;color:#6A2C55"></i> Intervalo (min)</label><input type="number" id="cfg-intervalo" class="input-ds w-full" value="${cfg.intervalo}"></div>
             </div>
           </div>
 
-          <hr style="border:0;border-top:1px solid #E5E7EB">
+          <hr style="border:0;border-top:1px solid #E4DADF">
 
           <div>
-            <h3 class="text-sm font-semibold mb-4" style="color:#374151"><i class="bi bi-printer" style="color:#1a6b4c;margin-right:6px"></i> Impresión y QR</h3>
+            <h3 class="text-sm font-semibold mb-4" style="color:#463A42"><i class="bi bi-printer" style="color:#6A2C55;margin-right:6px"></i> Impresión y QR</h3>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label for="cfg-ancho" class="block text-sm font-medium mb-1.5" style="color:#374151">Ancho del ticket térmico</label>
+                <label for="cfg-ancho" class="block text-sm font-medium mb-1.5" style="color:#463A42">Ancho del ticket térmico</label>
                 <select id="cfg-ancho" class="input-ds w-full">
                   <option value="80" ${cfg.anchoMm === '58' ? '' : 'selected'}>80 mm</option>
                   <option value="58" ${cfg.anchoMm === '58' ? 'selected' : ''}>58 mm</option>
                 </select>
               </div>
               <div>
-                <label for="cfg-qr-horas" class="block text-sm font-medium mb-1.5" style="color:#374151">Vigencia del QR (horas)</label>
+                <label for="cfg-qr-horas" class="block text-sm font-medium mb-1.5" style="color:#463A42">Vigencia del QR (horas)</label>
                 <input type="number" id="cfg-qr-horas" class="input-ds w-full" min="1" value="${cfg.qrHoras}">
               </div>
             </div>
           </div>
 
-          <hr style="border:0;border-top:1px solid #E5E7EB">
+          <hr style="border:0;border-top:1px solid #E4DADF">
 
           <div>
-            <h3 class="text-sm font-semibold mb-4" style="color:#374151"><i class="bi bi-palette" style="color:#1a6b4c;margin-right:6px"></i> Apariencia</h3>
+            <h3 class="text-sm font-semibold mb-4" style="color:#463A42"><i class="bi bi-palette" style="color:#6A2C55;margin-right:6px"></i> Apariencia</h3>
             <div class="flex flex-wrap gap-2">
               <button class="btn-ds btn-ds-ghost" onclick="window.mod_configuracion.cambiarTema('light')">Claro</button>
               <button class="btn-ds btn-ds-ghost" onclick="window.mod_configuracion.cambiarTema('dark')">Oscuro</button>
-              <button class="btn-ds btn-ds-ghost" onclick="window.mod_configuracion.cambiarTema('emerald')">Esmeralda</button>
-              <button class="btn-ds btn-ds-ghost" onclick="window.mod_configuracion.cambiarTema('autumn')">Oto\u00f1o</button>
+              <button class="btn-ds btn-ds-ghost" onclick="window.mod_configuracion.cambiarTema('emerald')">Ciruela</button>
+              <button class="btn-ds btn-ds-ghost" onclick="window.mod_configuracion.cambiarTema('autumn')">Cobre</button>
             </div>
           </div>
 
-          <hr style="border:0;border-top:1px solid #E5E7EB">
+          <hr style="border:0;border-top:1px solid #E4DADF">
 
           ${esAdmin ? `
           <div>
-            <h3 class="text-sm font-semibold mb-4" style="color:#374151"><i class="bi bi-shield-lock" style="color:#1a6b4c;margin-right:6px"></i> Seguridad y usuarios</h3>
+            <h3 class="text-sm font-semibold mb-4" style="color:#463A42"><i class="bi bi-shield-lock" style="color:#6A2C55;margin-right:6px"></i> Seguridad y usuarios</h3>
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-5">
               <div>
-                <label for="cfg-sesion-min" class="block text-xs font-medium mb-1.5" style="color:#374151">Sesión inactiva (min)</label>
+                <label for="cfg-sesion-min" class="block text-xs font-medium mb-1.5" style="color:#463A42">Sesión inactiva (min)</label>
                 <input type="number" id="cfg-sesion-min" class="input-ds w-full" min="1" max="480" value="${cfgSeg.sesionMin}">
               </div>
               <div>
-                <label for="cfg-intentos-max" class="block text-xs font-medium mb-1.5" style="color:#374151">Intentos antes de bloquear</label>
+                <label for="cfg-intentos-max" class="block text-xs font-medium mb-1.5" style="color:#463A42">Intentos antes de bloquear</label>
                 <input type="number" id="cfg-intentos-max" class="input-ds w-full" min="1" max="10" value="${cfgSeg.intentosMax}">
               </div>
               <div>
-                <label for="cfg-bloqueo-min" class="block text-xs font-medium mb-1.5" style="color:#374151">Bloqueo (min)</label>
+                <label for="cfg-bloqueo-min" class="block text-xs font-medium mb-1.5" style="color:#463A42">Bloqueo (min)</label>
                 <input type="number" id="cfg-bloqueo-min" class="input-ds w-full" min="1" max="1440" value="${cfgSeg.bloqueoMin}">
               </div>
               <div>
-                <label for="cfg-retencion-dias" class="block text-xs font-medium mb-1.5" style="color:#374151">Retención auditoría (días)</label>
+                <label for="cfg-retencion-dias" class="block text-xs font-medium mb-1.5" style="color:#463A42">Retención auditoría (días)</label>
                 <input type="number" id="cfg-retencion-dias" class="input-ds w-full" min="1" max="3650" value="${cfgSeg.retencionDias}">
               </div>
             </div>
             <div class="flex items-center justify-between gap-3 mb-3">
-              <h4 class="text-sm font-semibold" style="color:#374151"><i class="bi bi-people-fill" style="color:#1a6b4c;margin-right:6px"></i> Empleados</h4>
+              <h4 class="text-sm font-semibold" style="color:#463A42"><i class="bi bi-people-fill" style="color:#6A2C55;margin-right:6px"></i> Empleados</h4>
               <button type="button" class="btn-ds btn-ds-primary btn-ds-sm" onclick="window.mod_configuracion.abrirEmpleado()">
                 <i class="bi bi-person-plus"></i> Nuevo empleado
               </button>
             </div>
             <div id="cfg-empleados" class="space-y-2">${this._htmlEmpleados(empleados)}</div>
           </div>
-          <hr style="border:0;border-top:1px solid #E5E7EB">
+          <hr style="border:0;border-top:1px solid #E4DADF">
           ` : ''}
 
           <div>
-            <h3 class="text-sm font-semibold mb-4" style="color:#374151"><i class="bi bi-database" style="color:#1a6b4c;margin-right:6px"></i> Datos</h3>
+            <h3 class="text-sm font-semibold mb-4" style="color:#463A42"><i class="bi bi-database" style="color:#6A2C55;margin-right:6px"></i> Datos</h3>
             <div class="flex flex-wrap gap-2">
               <button class="btn-ds btn-ds-ghost" onclick="window.mod_configuracion.exportarDatos()"><i class="bi bi-download" style="margin-right:4px"></i> Exportar Backup</button>
               <button class="btn-ds btn-ds-ghost" onclick="window.BackupManager.abrirImportar()"><i class="bi bi-upload" style="margin-right:4px"></i> Importar Backup</button>
@@ -131,13 +131,13 @@ window.mod_configuracion = {
               <button class="btn-ds btn-ds-ghost" id="btn-recargar-demo" onclick="window.mod_configuracion.recargarDemo()"><i class="bi bi-arrow-repeat" style="margin-right:4px"></i> Recargar Datos Demo</button>
             </div>
           </div>
-          <hr style="border:0;border-top:1px solid #E5E7EB">
+          <hr style="border:0;border-top:1px solid #E4DADF">
           <div>
-            <h3 class="text-sm font-semibold mb-4" style="color:#374151"><i class="bi bi-info-circle-fill" style="color:#1a6b4c;margin-right:6px"></i> Acerca de</h3>
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-xl" style="border:1px solid #E5E7EB;background:#F9FAFB">
+            <h3 class="text-sm font-semibold mb-4" style="color:#463A42"><i class="bi bi-info-circle-fill" style="color:#6A2C55;margin-right:6px"></i> Acerca de</h3>
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-xl" style="border:1px solid #E4DADF;background:#FAF7F8">
               <div>
-                <div class="text-sm font-semibold" style="color:#1F2937">AHA Citas <span style="color:#1a6b4c">v${version}</span></div>
-                <div class="text-xs mt-0.5" style="color:#6B7280">Agenda offline para negocios de servicios</div>
+                <div class="text-sm font-semibold" style="color:#2B2228">AHA Citas <span style="color:#6A2C55">v${version}</span></div>
+                <div class="text-xs mt-0.5" style="color:#6E6470">Agenda offline para negocios de servicios</div>
               </div>
               <span class="badge-ds badge-ok"><span class="badge-dot"></span>Versión instalada</span>
             </div>
@@ -148,7 +148,7 @@ window.mod_configuracion = {
 
   _htmlEmpleados(lista) {
     if (!lista.length) {
-      return '<p class="text-xs" style="color:#9CA3AF">Sin empleados registrados.</p>';
+      return '<p class="text-xs" style="color:#9A8F97">Sin empleados registrados.</p>';
     }
     const ahora = Date.now();
     const self = this;
@@ -158,10 +158,10 @@ window.mod_configuracion = {
       .map((e) => {
         const activo = e.activo !== false && e.activo !== 0;
         const bloqueado = e.bloqueadoHasta && Number(e.bloqueadoHasta) > ahora;
-        return `<div class="flex items-center gap-3 p-3 rounded-xl" style="border:1px solid #E5E7EB;background:#fff">
+        return `<div class="flex items-center gap-3 p-3 rounded-xl" style="border:1px solid #E4DADF;background:#fff">
           ${avatarHtml(e.nombre, null, 36)}
           <div class="flex-1 min-w-0">
-            <p class="text-sm font-semibold truncate" style="color:#1F2937">${self._esc(e.nombre)}</p>
+            <p class="text-sm font-semibold truncate" style="color:#2B2228">${self._esc(e.nombre)}</p>
             <div class="flex flex-wrap items-center gap-1.5 mt-1">
               ${_badgeHtml(e.rol === 'admin' ? 'Administrador' : 'Empleado', e.rol === 'admin' ? 'info' : 'muted')}
               ${activo ? _badgeHtml('Activo', 'ok') : _badgeHtml('Inactivo', 'muted')}
@@ -348,16 +348,24 @@ window.mod_configuracion = {
   },
 
   async confirmarLimpiar() {
-    confirmarPersonalizado('Limpiar todos los datos', 'Esta acci\u00f3n eliminar\u00e1 TODAS las citas, clientes, servicios, profesionales y notificaciones. No podr\u00e1s recuperarlos a menos que tengas un backup.', 'danger', async function() {
-      const pasos = ["Eliminando citas...", "Eliminando clientes...", "Eliminando servicios...", "Eliminando profesionales...", "Eliminando notificaciones...", "Eliminando historial...", "Reiniciando configuraci\u00f3n..."];
+    confirmarPersonalizado('Limpiar todos los datos', 'Esta acci\u00f3n eliminar\u00e1 TODAS las citas, pagos, caja, clientes, servicios, profesionales y notificaciones. No podr\u00e1s recuperarlos a menos que tengas un backup.', 'danger', async function() {
+      const pasos = ["Eliminando pagos y caja...", "Eliminando citas...", "Eliminando clientes...", "Eliminando servicios...", "Eliminando profesionales...", "Eliminando notificaciones...", "Eliminando historial...", "Reiniciando configuraci\u00f3n..."];
       for (const paso of pasos) {
         mostrarToast('bi-trash', paso, '', 'alert-warning', 800);
         await new Promise(r => setTimeout(r, 200));
       }
-      for (const t of ['citas', 'clientes', 'servicios', 'profesionales', 'notificaciones', 'historial', 'configuracion']) {
-        try { await db[t].clear(); } catch {}
-      }
-      await db.configuracion.put({ clave: 'seed_done', valor: 'false' });
+      const tablas = ['pagos', 'caja_participacion', 'caja_dias', 'citas', 'clientes', 'servicios', 'profesionales', 'notificaciones', 'historial', 'configuracion'];
+      await AHA_AUDIT.sinAuto(async () => {
+        for (const t of tablas) {
+          try { await db[t].clear(); } catch {}
+        }
+        await db.configuracion.put({ clave: 'seed_done', valor: 'false' });
+      });
+      await AHA_AUDIT._registrarSeguro({
+        accion: 'datos.limpiar',
+        entidad: 'datos',
+        detalle: { tablas }
+      });
       mostrarToast('bi-check-circle', 'Datos eliminados', '', 'alert-success');
       document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'configuracion' }));
     }, 'Limpiar todo');

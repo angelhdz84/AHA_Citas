@@ -7,7 +7,7 @@
  * Regla de dinero: lo cobrado son PAGOS, no citas completadas.
  * ============================================================ */
 window.mod_dashboard = {
-  _profColors: ['#1a6b4c', '#7C3AED', '#D97706', '#0284C7', '#DC2626', '#0891B2', '#16A34A', '#E11D48', '#0D9488', '#6D28D9'],
+  _profColors: ['#6A2C55', '#A65528', '#2F6C9E', '#A06A1A', '#7A4E66', '#B46A3C', '#4E82A8', '#8A4420', '#4A86B8', '#481C3B'],
   _citasDia: [],
   _profesionales: [],
   _verTodosProf: false,
@@ -19,7 +19,7 @@ window.mod_dashboard = {
       <div class="space-y-5">
         <header class="page-head">
           <div class="page-head-main">
-            <h2 class="page-head-title"><i class="bi bi-speedometer2" style="color:#1a6b4c"></i> Dashboard</h2>
+            <h2 class="page-head-title"><i class="bi bi-speedometer2" style="color:#6A2C55"></i> Dashboard</h2>
             <p class="page-head-sub" id="dash-dia">Día operativo ${hoy}</p>
           </div>
           <div class="page-head-actions">
@@ -35,16 +35,16 @@ window.mod_dashboard = {
         <!-- Caja del día: primer bloque y primera acción del día operativo -->
         <section class="card-ds p-4" id="dash-caja-card">
           <div class="flex items-center justify-between mb-3">
-            <h3 class="text-sm font-semibold" style="color:#374151">
-              <i class="bi bi-safe2" style="color:#1a6b4c;margin-right:6px"></i> Caja del día
+            <h3 class="text-sm font-semibold" style="color:#463A42">
+              <i class="bi bi-safe2" style="color:#6A2C55;margin-right:6px"></i> Caja del día
             </h3>
             <span class="badge-ds badge-muted" id="dash-caja-estado">sin abrir</span>
           </div>
           <div id="dash-caja" class="space-y-3"></div>
-          <div class="mt-3 pt-3" style="border-top:1px solid #F3F4F6">
-            <div class="flex items-center justify-between text-xs mb-2" style="color:#6B7280">
+          <div class="mt-3 pt-3" style="border-top:1px solid #F3EDF0">
+            <div class="flex items-center justify-between text-xs mb-2" style="color:#6E6470">
               <span>Propinas</span>
-              <span id="dash-propinas" style="font-variant-numeric:tabular-nums;color:#374151">$0</span>
+              <span id="dash-propinas" style="font-variant-numeric:tabular-nums;color:#463A42">$0</span>
             </div>
             <button type="button" class="btn-ds btn-ds-ghost btn-ds-sm w-full" onclick="navegarA('reportes',{fecha:'${hoy}'})">
               <i class="bi bi-list-ul"></i> Ver movimientos
@@ -61,7 +61,7 @@ window.mod_dashboard = {
             <span class="kpi-label">Cobrado hoy</span>
             <span class="kpi-value block" id="kpi-cobrado"
                   style="color:var(--p);font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums">…</span>
-            <span class="text-xs mt-1 block" id="kpi-cobrado-sub" style="color:#6B7280">Calculando…</span>
+            <span class="text-xs mt-1 block" id="kpi-cobrado-sub" style="color:#6E6470">Calculando…</span>
           </div>
           <div class="flex items-center gap-2">
             <div class="kpi-hero-icon"><i class="bi bi-cash-coin"></i></div>
@@ -71,18 +71,18 @@ window.mod_dashboard = {
 
         <section class="grid grid-cols-3 gap-3">
           <button type="button" class="card-ds kpi-mini p-3 text-center dash-click dash-mini-btn" onclick="navegarA('citas',{fecha:'${hoy}',filtro:'por_cobrar'})" aria-label="Ver citas por cobrar en Agenda">
-            <i class="bi bi-hourglass-split block mb-1" style="font-size:18px;color:#D97706"></i>
-            <span class="kpi-mini-value block" id="kpi-porcobrar" style="color:#D97706;font-variant-numeric:tabular-nums">…</span>
+            <i class="bi bi-hourglass-split block mb-1" style="font-size:18px;color:#A06A1A"></i>
+            <span class="kpi-mini-value block" id="kpi-porcobrar" style="color:#A06A1A;font-variant-numeric:tabular-nums">…</span>
             <span class="kpi-mini-label">Por cobrar</span>
           </button>
           <button type="button" class="card-ds kpi-mini p-3 text-center dash-click dash-mini-btn" onclick="navegarA('citas',{fecha:'${hoy}'})" aria-label="Ver citas de hoy en Agenda">
-            <i class="bi bi-calendar-check block mb-1" style="font-size:18px;color:#0284C7"></i>
-            <span class="kpi-mini-value block" id="kpi-citas" style="color:#0284C7;font-variant-numeric:tabular-nums">…</span>
+            <i class="bi bi-calendar-check block mb-1" style="font-size:18px;color:#2F6C9E"></i>
+            <span class="kpi-mini-value block" id="kpi-citas" style="color:#2F6C9E;font-variant-numeric:tabular-nums">…</span>
             <span class="kpi-mini-label">Citas hoy</span>
           </button>
           <button type="button" class="card-ds kpi-mini p-3 text-center dash-click dash-mini-btn" onclick="navegarA('reportes',{fecha:'${hoy}'})" aria-label="Ver reporte de hoy">
-            <i class="bi bi-receipt block mb-1" style="font-size:18px;color:#7C3AED"></i>
-            <span class="kpi-mini-value block" id="kpi-ticket" style="color:#7C3AED;font-variant-numeric:tabular-nums">…</span>
+            <i class="bi bi-receipt block mb-1" style="font-size:18px;color:#A65528"></i>
+            <span class="kpi-mini-value block" id="kpi-ticket" style="color:#A65528;font-variant-numeric:tabular-nums">…</span>
             <span class="kpi-mini-label">Ticket prom.</span>
           </button>
         </section>
@@ -93,10 +93,10 @@ window.mod_dashboard = {
         <!-- Cola del día -->
         <section class="card-ds p-4">
           <div class="flex items-center justify-between mb-3">
-            <h3 class="text-sm font-semibold" style="color:#374151">
-              <i class="bi bi-list-check" style="color:#1a6b4c;margin-right:6px"></i> Cola del día
+            <h3 class="text-sm font-semibold" style="color:#463A42">
+              <i class="bi bi-list-check" style="color:#6A2C55;margin-right:6px"></i> Cola del día
             </h3>
-            <span class="text-xs" style="color:#9CA3AF" id="dash-cola-resumen"></span>
+            <span class="text-xs" style="color:#9A8F97" id="dash-cola-resumen"></span>
           </div>
           <div id="dash-cola" class="space-y-2"></div>
         </section>
@@ -104,10 +104,10 @@ window.mod_dashboard = {
         <!-- Ingresos cobrados -->
         <section class="card-ds p-4">
           <div class="flex items-center justify-between mb-3">
-            <h3 class="text-sm font-semibold" style="color:#374151">
-              <i class="bi bi-graph-up-arrow" style="color:#1a6b4c;margin-right:6px"></i> Ingresos cobrados · 7 días
+            <h3 class="text-sm font-semibold" style="color:#463A42">
+              <i class="bi bi-graph-up-arrow" style="color:#6A2C55;margin-right:6px"></i> Ingresos cobrados · 7 días
             </h3>
-            <span class="text-xs" style="color:#9CA3AF">pagos netos de reembolsos · clic en una barra para ver el día</span>
+            <span class="text-xs" style="color:#9A8F97">pagos netos de reembolsos · clic en una barra para ver el día</span>
           </div>
           <div id="dash-ingresos-chart" style="height:220px"><canvas></canvas></div>
         </section>
@@ -116,8 +116,8 @@ window.mod_dashboard = {
         <section class="card-ds p-4">
           <div class="flex items-center justify-between mb-3">
             <div class="flex items-center gap-3 min-w-0">
-              <h3 class="text-sm font-semibold flex items-center gap-2 shrink-0" style="color:#374151">
-                <i class="bi bi-calendar-week" style="color:#1a6b4c;font-size:16px"></i>
+              <h3 class="text-sm font-semibold flex items-center gap-2 shrink-0" style="color:#463A42">
+                <i class="bi bi-calendar-week" style="color:#6A2C55;font-size:16px"></i>
                 <span id="mini-cal-title">Calendario</span>
               </h3>
               <div class="segmented shrink-0">
@@ -128,12 +128,12 @@ window.mod_dashboard = {
               </div>
             </div>
           </div>
-          <div class="mb-3"><span class="text-xs font-medium" style="color:#9CA3AF" id="mini-cal-range">…</span></div>
+          <div class="mb-3"><span class="text-xs font-medium" style="color:#9A8F97" id="mini-cal-range">…</span></div>
           <div id="mini-cal-cards" class="space-y-2"></div>
           <div class="mt-3 flex items-center gap-3">
-            <span class="text-xs" style="color:#9CA3AF" id="mini-cal-subtitle"></span>
+            <span class="text-xs" style="color:#9A8F97" id="mini-cal-subtitle"></span>
             <button class="text-xs font-medium px-3 py-1 rounded-full" id="btn-ver-todos"
-                    style="display:none;background:#F3F4F6;color:#1a6b4c;border:none;font-family:inherit;cursor:pointer"
+                    style="display:none;background:#F3EDF0;color:#6A2C55;border:none;font-family:inherit;cursor:pointer"
                     onclick="window.mod_dashboard._alternarVerTodos()"></button>
           </div>
         </section>
@@ -261,16 +261,16 @@ window.mod_dashboard = {
     if ((caja && !caja.cerradaEn) || citas.length > 0) { el.style.display = 'none'; return; }
     el.style.display = '';
     el.innerHTML = `
-      <h3 class="text-sm font-semibold mb-1" style="color:#374151">
-        <i class="bi bi-compass" style="color:#1a6b4c;margin-right:6px"></i> Primeros pasos
+      <h3 class="text-sm font-semibold mb-1" style="color:#463A42">
+        <i class="bi bi-compass" style="color:#6A2C55;margin-right:6px"></i> Primeros pasos
       </h3>
-      <p class="text-xs mb-3" style="color:#6B7280">Orden recomendado para empezar el día:</p>
-      <ol class="space-y-2 text-xs" style="color:#374151;list-style:none;padding:0;margin:0">
-        <li><button type="button" class="dash-click w-full text-left p-2 rounded-lg" style="border:1px solid #E5E7EB;background:#fff" onclick="window.mod_dashboard.abrirCaja()"><strong>1. Abrir caja</strong> — registra el inicio del día antes de cobrar.</button></li>
-        <li><button type="button" class="dash-click w-full text-left p-2 rounded-lg" style="border:1px solid #E5E7EB;background:#fff" onclick="navegarA('servicios')"><strong>2. Servicios y profesionales</strong> — define precios y equipo.</button></li>
-        <li><button type="button" class="dash-click w-full text-left p-2 rounded-lg" style="border:1px solid #E5E7EB;background:#fff" onclick="navegarA('clientes')"><strong>3. Clientes</strong> — o crea uno nuevo desde la cita.</button></li>
-        <li><button type="button" class="dash-click w-full text-left p-2 rounded-lg" style="border:1px solid #E5E7EB;background:#fff" onclick="window.accionPendiente='nuevaCita';navegarA('citas')"><strong>4. Nueva cita</strong> — genera el QR de un solo uso.</button></li>
-        <li><button type="button" class="dash-click w-full text-left p-2 rounded-lg" style="border:1px solid #E5E7EB;background:#fff" onclick="navegarA('reportes')"><strong>5. Cobrar y cerrar caja</strong> — revisa ingresos y cierra el día.</button></li>
+      <p class="text-xs mb-3" style="color:#6E6470">Orden recomendado para empezar el día:</p>
+      <ol class="space-y-2 text-xs" style="color:#463A42;list-style:none;padding:0;margin:0">
+        <li><button type="button" class="dash-click w-full text-left p-2 rounded-lg" style="border:1px solid #E4DADF;background:#fff" onclick="window.mod_dashboard.abrirCaja()"><strong>1. Abrir caja</strong> — registra el inicio del día antes de cobrar.</button></li>
+        <li><button type="button" class="dash-click w-full text-left p-2 rounded-lg" style="border:1px solid #E4DADF;background:#fff" onclick="navegarA('servicios')"><strong>2. Servicios y profesionales</strong> — define precios y equipo.</button></li>
+        <li><button type="button" class="dash-click w-full text-left p-2 rounded-lg" style="border:1px solid #E4DADF;background:#fff" onclick="navegarA('clientes')"><strong>3. Clientes</strong> — o crea uno nuevo desde la cita.</button></li>
+        <li><button type="button" class="dash-click w-full text-left p-2 rounded-lg" style="border:1px solid #E4DADF;background:#fff" onclick="window.accionPendiente='nuevaCita';navegarA('citas')"><strong>4. Nueva cita</strong> — genera el QR de un solo uso.</button></li>
+        <li><button type="button" class="dash-click w-full text-left p-2 rounded-lg" style="border:1px solid #E4DADF;background:#fff" onclick="navegarA('reportes')"><strong>5. Cobrar y cerrar caja</strong> — revisa ingresos y cierra el día.</button></li>
       </ol>`;
   },
 
@@ -279,8 +279,8 @@ window.mod_dashboard = {
     if (!cont) return;
     const metodos = [
       { id: 'efectivo', nombre: 'Efectivo', icono: 'bi-cash-stack', color: '#059669' },
-      { id: 'terminal', nombre: 'Terminal', icono: 'bi-credit-card-2-front', color: '#0284C7' },
-      { id: 'transferencia', nombre: 'Transferencia', icono: 'bi-bank', color: '#7C3AED' }
+      { id: 'terminal', nombre: 'Terminal', icono: 'bi-credit-card-2-front', color: '#2F6C9E' },
+      { id: 'transferencia', nombre: 'Transferencia', icono: 'bi-bank', color: '#A65528' }
     ];
     const max = Math.max(1, ...metodos.map((m) => porMetodo[m.id] || 0));
 
@@ -290,10 +290,10 @@ window.mod_dashboard = {
       return `
         <div>
           <div class="flex items-center justify-between text-xs mb-1">
-            <span style="color:#4B5563"><i class="bi ${m.icono}" style="color:${m.color};margin-right:6px"></i>${m.nombre}</span>
-            <span style="color:#1F2937;font-weight:600;font-variant-numeric:tabular-nums">${formatearMoneda(valor)}</span>
+            <span style="color:#574A53"><i class="bi ${m.icono}" style="color:${m.color};margin-right:6px"></i>${m.nombre}</span>
+            <span style="color:#2B2228;font-weight:600;font-variant-numeric:tabular-nums">${formatearMoneda(valor)}</span>
           </div>
-          <div style="height:6px;background:#F3F4F6;border-radius:9999px;overflow:hidden">
+          <div style="height:6px;background:#F3EDF0;border-radius:9999px;overflow:hidden">
             <div style="height:100%;width:${pct}%;background:${m.color};border-radius:9999px"></div>
           </div>
         </div>`;
@@ -308,8 +308,8 @@ window.mod_dashboard = {
     if (!citas.length) {
       cont.innerHTML = `
         <div class="text-center py-8">
-          <i class="bi bi-calendar2-plus" style="font-size:30px;color:#D1D5DB;display:block;margin-bottom:8px"></i>
-          <p class="text-sm" style="color:#6B7280">Sin citas para hoy</p>
+          <i class="bi bi-calendar2-plus" style="font-size:30px;color:#D8CCD3;display:block;margin-bottom:8px"></i>
+          <p class="text-sm" style="color:#6E6470">Sin citas para hoy</p>
           <button class="btn-ds btn-ds-primary btn-ds-sm mt-3"
                   onclick="window.accionPendiente='nuevaCita'; navegarA('citas')">
             <i class="bi bi-plus-circle"></i> Agendar la primera
@@ -331,8 +331,8 @@ window.mod_dashboard = {
           <div class="flex items-center gap-3 min-w-0">
             ${avatarHtml(c.clienteNombre, c.clienteAvatar, 34)}
             <div class="min-w-0 text-left">
-              <p class="text-sm font-medium truncate" style="color:#1F2937">${c.clienteNombre || 'Sin nombre'}</p>
-              <p class="text-xs truncate" style="color:#6B7280">${c.hora} · ${c.servicioNombre || 'Servicio'}</p>
+              <p class="text-sm font-medium truncate" style="color:#2B2228">${c.clienteNombre || 'Sin nombre'}</p>
+              <p class="text-xs truncate" style="color:#6E6470">${c.hora} · ${c.servicioNombre || 'Servicio'}</p>
             </div>
           </div>
           <div class="text-right shrink-0">
@@ -376,16 +376,16 @@ window.mod_dashboard = {
 
     cont.style.display = '';
     cont.innerHTML = `
-      <h3 class="text-sm font-semibold mb-2" style="color:#374151">
+      <h3 class="text-sm font-semibold mb-2" style="color:#463A42">
         <i class="bi bi-exclamation-triangle" style="color:#B45309;margin-right:6px"></i> Requiere atención
       </h3>
       ${alertas.map((a, i) => `
         <button type="button" class="dash-alert-btn" onclick="window.mod_dashboard._irAlerta(${i})">
           <i class="bi ${a.icono}" style="color:${a.color}"></i>
           <span class="flex-1 min-w-0">${a.texto}</span>
-          <span class="text-xs font-semibold" style="color:#1a6b4c;white-space:nowrap">${a.cta} <i class="bi bi-chevron-right"></i></span>
+          <span class="text-xs font-semibold" style="color:#6A2C55;white-space:nowrap">${a.cta} <i class="bi bi-chevron-right"></i></span>
         </button>`).join('')}
-      <p class="text-xs mt-2" style="color:#9CA3AF">Día operativo ${hoy}</p>`;
+      <p class="text-xs mt-2" style="color:#9A8F97">Día operativo ${hoy}</p>`;
   },
 
   _irAlerta(i) {
@@ -407,7 +407,7 @@ window.mod_dashboard = {
         datasets: [{
           label: 'Cobrado',
           data: dias.map((d) => d.total),
-          backgroundColor: '#1a6b4c',
+          backgroundColor: '#6A2C55',
           borderRadius: 6,
           barPercentage: 0.6
         }]
@@ -418,15 +418,15 @@ window.mod_dashboard = {
         plugins: {
           legend: { display: false },
           tooltip: {
-            backgroundColor: '#1F2937',
+            backgroundColor: '#2B2228',
             padding: 8,
             cornerRadius: 8,
             callbacks: { label: (ctx) => formatearMoneda(ctx.parsed.y) }
           }
         },
         scales: {
-          y: { beginAtZero: true, ticks: { font: { size: 11 }, color: '#6B7280' }, grid: { color: '#F3F4F6' } },
-          x: { ticks: { font: { size: 11 }, color: '#6B7280' }, grid: { display: false } }
+          y: { beginAtZero: true, ticks: { font: { size: 11 }, color: '#6E6470' }, grid: { color: '#F3EDF0' } },
+          x: { ticks: { font: { size: 11 }, color: '#6E6470' }, grid: { display: false } }
         },
         onClick: (evt, elements, chart) => {
           const puntos = chart.getElementsAtEventForMode(evt, 'nearest', { intersect: true }, true);
@@ -463,20 +463,20 @@ window.mod_dashboard = {
       contCaja.innerHTML = `
         <div class="mb-3">
           <div class="flex items-center justify-between text-xs mb-1">
-            <span style="color:#4B5563">Ingresos</span>
-            <span style="color:#1F2937;font-weight:600;font-variant-numeric:tabular-nums">${formatearMoneda(totalPagos / 100)}</span>
+            <span style="color:#574A53">Ingresos</span>
+            <span style="color:#2B2228;font-weight:600;font-variant-numeric:tabular-nums">${formatearMoneda(totalPagos / 100)}</span>
           </div>
-          <div style="height:6px;background:#F3F4F6;border-radius:9999px;overflow:hidden">
-            <div style="height:100%;width:${totalPagos > 0 ? Math.min((totalPagos / (totalPagos - totalReembolsos || 1)) * 100, 100) : 0}%;background:#1a6b4c;border-radius:9999px"></div>
+          <div style="height:6px;background:#F3EDF0;border-radius:9999px;overflow:hidden">
+            <div style="height:100%;width:${totalPagos > 0 ? Math.min((totalPagos / (totalPagos - totalReembolsos || 1)) * 100, 100) : 0}%;background:#6A2C55;border-radius:9999px"></div>
           </div>
         </div>
         <div class="flex items-center justify-between text-xs mb-1">
-          <span style="color:#4B5563">Reembolsos</span>
+          <span style="color:#574A53">Reembolsos</span>
           <span style="color:#B45309;font-variant-numeric:tabular-nums">${formatearMoneda(Math.abs(totalReembolsos) / 100)}</span>
         </div>
         <div class="flex items-center justify-between text-xs">
-          <span style="color:#4B5563">Caja actual</span>
-          <span style="color:#1F2937;font-weight:600;font-variant-numeric:tabular-nums">${formatearMoneda(diferencia / 100)}</span>
+          <span style="color:#574A53">Caja actual</span>
+          <span style="color:#2B2228;font-weight:600;font-variant-numeric:tabular-nums">${formatearMoneda(diferencia / 100)}</span>
         </div>
         <button class="btn-ds btn-ds-primary w-full mt-3" onclick="window.mod_dashboard.cerrarCaja()">Cerrar Caja</button>
       `;
@@ -485,7 +485,7 @@ window.mod_dashboard = {
       estadoCaja.textContent = 'cerrada';
       estadoCaja.className = 'badge-ds badge-err';
       contCaja.innerHTML = `
-        <span class="text-sm" style="color:#6B7280">Caja del ${caja.fechaOperativa} cerrada el ${new Date(caja.cerradaEn).toLocaleDateString('es-MX')}. Fondos: ${formatearMoneda(caja.fondo || 0)}</span>
+        <span class="text-sm" style="color:#6E6470">Caja del ${caja.fechaOperativa} cerrada el ${new Date(caja.cerradaEn).toLocaleDateString('es-MX')}. Fondos: ${formatearMoneda(caja.fondo || 0)}</span>
         <p class="text-xs mt-2" style="color:#B45309"><i class="bi bi-exclamation-circle" style="margin-right:4px"></i>Reábrela para seguir agendando, confirmando y cobrando.</p>
         <button class="btn-ds btn-ds-ghost w-full mt-3" onclick="window.mod_dashboard._confirmarReabrirCaja()">
           <i class="bi bi-arrow-counterclockwise"></i> Reabrir caja
@@ -728,7 +728,7 @@ window.mod_dashboard = {
     if (!profesionales.length) {
       cont.innerHTML = `
         <div class="text-center py-6">
-          <p class="text-sm" style="color:#6B7280">Aún no hay profesionales</p>
+          <p class="text-sm" style="color:#6E6470">Aún no hay profesionales</p>
           <button class="btn-ds btn-ds-ghost btn-ds-sm mt-2"
                   onclick="window.accionPendiente='nuevoProfesional'; navegarA('profesionales')">
             <i class="bi bi-person-plus"></i> Agregar profesional
@@ -748,8 +748,8 @@ window.mod_dashboard = {
                     onclick="navegarA('citas',{fecha:'${col.dates.start}'})"
                     onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navegarA('citas',{fecha:'${col.dates.start}'})}">—</span>`;
         }
-        const bg = ['#D1FAE5', '#A7F3D0', '#6EE7B7', '#34D399', '#10B981'][Math.min(n - 1, 4)];
-        const fg = ['#065F46', '#065F46', '#064E3B', '#064E3B', '#FFFFFF'][Math.min(n - 1, 4)];
+        const bg = ['#F4E6EE', '#E7C9DA', '#D2A6BF', '#96537A', '#6A2C55'][Math.min(n - 1, 4)];
+        const fg = ['#6A2C55', '#4F1F3F', '#3D1731', '#FFFFFF', '#FFFFFF'][Math.min(n - 1, 4)];
         return `<span class="${hide} cal-day-cell" style="background:${bg};color:${fg}" role="button" tabindex="0"
                   onclick="navegarA('citas',{fecha:'${col.dates.start}'})"
                   onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navegarA('citas',{fecha:'${col.dates.start}'})}"

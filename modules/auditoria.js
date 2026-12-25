@@ -78,18 +78,18 @@ window.mod_auditoria = {
     if (a.startsWith('auth.login') || a.startsWith('auth.setup')) return { i: 'bi-box-arrow-in-right', c: '#047857', bg: '#ECFDF5' };
     if (a.startsWith('auth.fallo') || a.startsWith('auth.bloqueo') || a.startsWith('auth.recuperacion_fallida')) return { i: 'bi-shield-exclamation', c: '#B91C1C', bg: '#FEF2F2' };
     if (a.startsWith('auth.')) return { i: 'bi-box-arrow-right', c: '#B45309', bg: '#FFFBEB' };
-    if (a.startsWith('citas.')) return { i: 'bi-calendar-event-fill', c: '#0284C7', bg: '#EFF6FF' };
+    if (a.startsWith('citas.')) return { i: 'bi-calendar-event-fill', c: '#2F6C9E', bg: '#EEF5FA' };
     if (a.startsWith('pagos.')) return { i: 'bi-cash-coin', c: '#047857', bg: '#ECFDF5' };
     if (a.startsWith('caja_dias.') || a.startsWith('caja_participacion.')) return { i: 'bi-safe2', c: '#B45309', bg: '#FFFBEB' };
-    if (a.startsWith('clientes.')) return { i: 'bi-people-fill', c: '#7C3AED', bg: '#F5F3FF' };
+    if (a.startsWith('clientes.')) return { i: 'bi-people-fill', c: '#7A4E66', bg: '#F4EEF2' };
     if (a.startsWith('servicios.')) return { i: 'bi-tags-fill', c: '#B45309', bg: '#FFFBEB' };
-    if (a.startsWith('profesionales.')) return { i: 'bi-person-badge-fill', c: '#7C3AED', bg: '#F5F3FF' };
-    if (a.startsWith('empleados.') || a.startsWith('empleado.')) return { i: 'bi-person-badge', c: '#7C3AED', bg: '#F5F3FF' };
-    if (a.startsWith('backup.')) return { i: 'bi-archive-fill', c: '#0284C7', bg: '#EFF6FF' };
-    if (a.startsWith('auditoria.')) return { i: 'bi-shield-check', c: '#7C3AED', bg: '#F5F3FF' };
-    if (a.startsWith('configuracion.') || a.startsWith('datos.')) return { i: 'bi-gear-fill', c: '#6B7280', bg: '#F3F4F6' };
+    if (a.startsWith('profesionales.')) return { i: 'bi-person-badge-fill', c: '#7A4E66', bg: '#F4EEF2' };
+    if (a.startsWith('empleados.') || a.startsWith('empleado.')) return { i: 'bi-person-badge', c: '#7A4E66', bg: '#F4EEF2' };
+    if (a.startsWith('backup.')) return { i: 'bi-archive-fill', c: '#2F6C9E', bg: '#EEF5FA' };
+    if (a.startsWith('auditoria.')) return { i: 'bi-shield-check', c: '#7A4E66', bg: '#F4EEF2' };
+    if (a.startsWith('configuracion.') || a.startsWith('datos.')) return { i: 'bi-gear-fill', c: '#6E6470', bg: '#F3EDF0' };
     if (a.startsWith('notificaciones.') || a.startsWith('historial.')) return { i: 'bi-bell-fill', c: '#B45309', bg: '#FFFBEB' };
-    return { i: 'bi-activity', c: '#6B7280', bg: '#F3F4F6' };
+    return { i: 'bi-activity', c: '#6E6470', bg: '#F3EDF0' };
   },
 
   _titulo(accion) {
@@ -181,9 +181,9 @@ window.mod_auditoria = {
   async render() {
     if (!window.AHA_SESION || window.AHA_SESION.rol !== 'admin') {
       return `<div class="card-ds p-8 text-center">
-        <i class="bi bi-shield-lock" style="font-size:32px;color:#9CA3AF;display:block;margin-bottom:8px"></i>
-        <p class="text-sm font-semibold" style="color:#374151">Solo administradores</p>
-        <p class="text-xs mt-1" style="color:#6B7280">La auditoría está disponible para cuentas con rol de administrador.</p>
+        <i class="bi bi-shield-lock" style="font-size:32px;color:#9A8F97;display:block;margin-bottom:8px"></i>
+        <p class="text-sm font-semibold" style="color:#463A42">Solo administradores</p>
+        <p class="text-xs mt-1" style="color:#6E6470">La auditoría está disponible para cuentas con rol de administrador.</p>
       </div>`;
     }
     await this._inicializarFiltros();
@@ -204,7 +204,7 @@ window.mod_auditoria = {
     let listaHtml = '';
     if (!filas.length) {
       listaHtml = `<div class="empty-state">
-        <div class="empty-state-icon" style="background:#F3F4F6"><i class="bi bi-shield-check" style="color:#9CA3AF"></i></div>
+        <div class="empty-state-icon" style="background:#F3EDF0"><i class="bi bi-shield-check" style="color:#9A8F97"></i></div>
         <p class="empty-state-title">Sin eventos</p>
         <p class="empty-state-desc">No hay registros de auditoría con estos filtros.</p>
       </div>`;
@@ -226,7 +226,7 @@ window.mod_auditoria = {
           let pretty = f.detalle;
           try { pretty = JSON.stringify(JSON.parse(f.detalle), null, 2); } catch (e) { /* texto plano */ }
           detalle = `<details style="margin-top:6px">
-            <summary style="font-size:11px;font-weight:600;color:#1a6b4c;cursor:pointer">Ver detalle</summary>
+            <summary style="font-size:11px;font-weight:600;color:#6A2C55;cursor:pointer">Ver detalle</summary>
             <div class="aud-detail">${this._esc(pretty)}</div>
           </details>`;
         }
@@ -239,7 +239,7 @@ window.mod_auditoria = {
               <span><i class="bi bi-clock" style="margin-right:3px"></i>${hora}</span>
               <span><i class="bi bi-person" style="margin-right:3px"></i>${this._esc(f.empleadoNombre || 'Sistema')}</span>
               ${entidadRef ? `<span><i class="bi bi-hash" style="margin-right:2px"></i>${entidadRef}</span>` : ''}
-              <span style="font-family:ui-monospace,monospace;color:#9CA3AF">${this._esc(f.accion)}</span>
+              <span style="font-family:ui-monospace,monospace;color:#9A8F97">${this._esc(f.accion)}</span>
             </div>
             ${detalle}
           </div>
@@ -260,7 +260,7 @@ window.mod_auditoria = {
       <div class="space-y-5">
         <header class="page-head">
           <div class="page-head-main">
-            <h2 class="page-head-title"><i class="bi bi-shield-check" style="color:#7C3AED"></i> Auditoría</h2>
+            <h2 class="page-head-title"><i class="bi bi-shield-check" style="color:#7A4E66"></i> Auditoría</h2>
             <p class="page-head-sub">Historial de acciones del negocio. Solo administradores.</p>
           </div>
           <div class="page-head-actions">
@@ -275,19 +275,19 @@ window.mod_auditoria = {
 
         <section class="aud-kpi-grid">
           <div class="card-ds kpi-mini p-3 text-center">
-            <span class="kpi-mini-value block" style="color:#1a6b4c">${kpis.hoy}</span>
+            <span class="kpi-mini-value block" style="color:#6A2C55">${kpis.hoy}</span>
             <span class="kpi-mini-label">Eventos hoy</span>
           </div>
           <div class="card-ds kpi-mini p-3 text-center">
-            <span class="kpi-mini-value block" style="color:${kpis.fallos > 0 ? '#B91C1C' : '#6B7280'}">${kpis.fallos}</span>
+            <span class="kpi-mini-value block" style="color:${kpis.fallos > 0 ? '#B91C1C' : '#6E6470'}">${kpis.fallos}</span>
             <span class="kpi-mini-label">Fallos de PIN hoy</span>
           </div>
           <div class="card-ds kpi-mini p-3 text-center">
-            <span class="kpi-mini-value block" style="color:#7C3AED">${kpis.periodo}</span>
+            <span class="kpi-mini-value block" style="color:#7A4E66">${kpis.periodo}</span>
             <span class="kpi-mini-label">En el período</span>
           </div>
           <div class="card-ds kpi-mini p-3 text-center" style="display:flex;flex-direction:column;justify-content:center">
-            <span class="text-xs font-semibold" style="color:#374151">${this._esc(fmtUltimo)}</span>
+            <span class="text-xs font-semibold" style="color:#463A42">${this._esc(fmtUltimo)}</span>
             <span class="kpi-mini-label">Último evento</span>
           </div>
         </section>
@@ -342,14 +342,14 @@ window.mod_auditoria = {
         <section class="space-y-2">${listaHtml}</section>
 
         <div class="aud-pager">
-          <span class="text-xs" style="color:#6B7280">
+          <span class="text-xs" style="color:#6E6470">
             ${total === 0 ? 'Sin resultados' : `${offset + 1}–${Math.min(offset + this._porPagina, total)} de ${total}`}
           </span>
           <div class="flex items-center gap-2">
             <button type="button" class="btn-ds btn-ds-ghost btn-ds-sm" onclick="window.mod_auditoria.paginaAnterior()" ${this.pagina <= 0 ? 'disabled' : ''}>
               <i class="bi bi-chevron-left"></i> Anterior
             </button>
-            <span class="text-xs" style="color:#6B7280">${this.pagina + 1} / ${maxPag + 1}</span>
+            <span class="text-xs" style="color:#6E6470">${this.pagina + 1} / ${maxPag + 1}</span>
             <button type="button" class="btn-ds btn-ds-ghost btn-ds-sm" onclick="window.mod_auditoria.paginaSiguiente(${maxPag})" ${this.pagina >= maxPag ? 'disabled' : ''}>
               Siguiente <i class="bi bi-chevron-right"></i>
             </button>

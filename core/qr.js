@@ -182,7 +182,7 @@ window.AHA_QR = {
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, lado, lado);
-    ctx.fillStyle = '#111827';
+    ctx.fillStyle = '#2B2228';
     for (let fila = 0; fila < modulos; fila++) {
       for (let col = 0; col < modulos; col++) {
         if (!qr.isDark(fila, col)) continue;
@@ -310,45 +310,45 @@ window.AHA_QR = {
     ctx.textBaseline = 'middle';
 
     // Cabecera
-    ctx.fillStyle = '#1a6b4c';
+    ctx.fillStyle = '#6A2C55';
     ctx.fillRect(0, 0, W, 116);
     ctx.fillStyle = '#FFFFFF';
     this._ajustarTexto(ctx, String(nombreNegocio), W - 80, 34, 700, 20);
     ctx.fillText(String(nombreNegocio), W / 2, 48);
-    ctx.fillStyle = '#D1FAE5';
+    ctx.fillStyle = '#F1DFEA';
     ctx.font = '600 17px "Segoe UI", Roboto, sans-serif';
     ctx.fillText('PASE DE CITA', W / 2, 88);
 
     // Cliente / servicio / fecha
-    ctx.fillStyle = '#6B7280';
+    ctx.fillStyle = '#6E6470';
     ctx.font = '600 14px "Segoe UI", Roboto, sans-serif';
     ctx.fillText('CLIENTE', W / 2, 156);
-    ctx.fillStyle = '#111827';
+    ctx.fillStyle = '#2B2228';
     this._ajustarTexto(ctx, cita.clienteNombre || 'Cliente', W - 80, 34, 700, 20);
     ctx.fillText(cita.clienteNombre || 'Cliente', W / 2, 192);
 
-    ctx.fillStyle = '#4B5563';
+    ctx.fillStyle = '#574A53';
     this._ajustarTexto(ctx, cita.servicioNombre || 'Servicio', W - 100, 24, 500, 16);
     ctx.fillText(cita.servicioNombre || 'Servicio', W / 2, 238);
 
-    ctx.fillStyle = '#1a6b4c';
+    ctx.fillStyle = '#6A2C55';
     this._ajustarTexto(ctx, this._fechaCita(cita), W - 80, 26, 700, 16);
     ctx.fillText(this._fechaCita(cita), W / 2, 286);
 
     // QR
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(144, 324, 432, 432);
-    ctx.strokeStyle = '#E5E7EB';
+    ctx.strokeStyle = '#E4DADF';
     ctx.lineWidth = 2;
     ctx.strokeRect(144, 324, 432, 432);
     ctx.drawImage(qrImg, 160, 340, 400, 400);
 
     // Código para dictar/teclear
-    ctx.fillStyle = '#6B7280';
+    ctx.fillStyle = '#6E6470';
     ctx.font = '600 15px "Segoe UI", Roboto, sans-serif';
     ctx.fillText('CÓDIGO PARA DICTAR O TECLEAR', W / 2, 786);
     const codigoVisible = String(cita.qrCodigo || '').split('').join(' ');
-    ctx.fillStyle = '#111827';
+    ctx.fillStyle = '#2B2228';
     this._ajustarTexto(ctx, codigoVisible, W - 100, 46, 800, 24);
     ctx.fillText(codigoVisible, W / 2, 834);
 
@@ -364,10 +364,10 @@ window.AHA_QR = {
     ctx.fillText(vence, W / 2, 916);
 
     // Pie
-    ctx.fillStyle = '#374151';
+    ctx.fillStyle = '#463A42';
     ctx.font = '600 18px "Segoe UI", Roboto, sans-serif';
     ctx.fillText('Presenta este pase al llegar.', W / 2, 982);
-    ctx.fillStyle = '#6B7280';
+    ctx.fillStyle = '#6E6470';
     ctx.font = '400 15px "Segoe UI", Roboto, sans-serif';
     ctx.fillText('Un solo uso · no es comprobante de pago.', W / 2, 1010);
 

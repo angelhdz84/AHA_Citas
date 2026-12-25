@@ -57,7 +57,7 @@ Feature: Reporte Diario
 | Servicios | `modules/servicios.js` | dbSql |
 | Profesionales | `modules/profesionales.js` | dbSql |
 | Reportes | `modules/reportes.js` | dbSql, Chart.js |
-| Configuración | `modules/configuracion.js` | dbSql, BackupManager, AHA_AUTH |
+| Configuración | `modules/configuracion.js` | dbSql, BackupManager, AHA_AUTH, AHA_AUDIT |
 | Notificaciones | `modules/notificaciones.js` | dbSql |
 | Auditoría | `modules/auditoria.js` | dbSql, AHA_AUDIT (solo admin) |
 
@@ -115,8 +115,9 @@ Feature: Reporte Diario
 - **Import**: reemplaza todos los datos y restaura avatares; la operación se audita como `backup.importar`.
 
 ## 🎨 UI/UX y Animaciones
-- **Paleta unificada**: teal primario (#1a6b4c), violeta secundario (#7C3AED), ámbar servicios (#D97706), azul reportes (#0284C7). Success (#10B981), warning (#F59E0B), error (#EF4444)
-- Fondo verde muy claro (#f0fdf4) y superficies blancas
+- **Paleta Ciruela & Cobre**: ciruela primaria (#6A2C55), cobre secundario (#A65528), oro viejo servicios (#A06A1A), azul pizarra reportes (#2F6C9E). Success (#10B981), warning (#F59E0B), error (#EF4444)
+- Fondo ciruela muy claro (#F8F5F7 / #F8F1F6 selección) y superficies blancas
+- Icono: Calendario + destello (check cobre, destello oro) sobre fondo ciruela (#6A2C55 → #481C3B)
 - Esquinas redondeadas, sombras suaves y una sola curva de salida (`--ease-out`); press con `:active` y hover solo con puntero fino
 - `prefers-reduced-motion` desactiva desplazamientos y transiciones
 - Skeleton loading en todos los módulos
@@ -352,7 +353,7 @@ db.tables: ['clientes', 'citas', 'servicios', 'profesionales', 'configuracion', 
 - [x] Seed data: 10 clientes (7 con avatares), 10 servicios, 3 profesionales, 32 citas (14 días), 12 notis, stats calculados
 - [x] Avatares: upload en formulario, fotos en assets/avatars/, helper avatarHtml(), rendering en 6 ubicaciones
 - [x] Skeleton loading en todos los módulos (8 templates)
-- [x] UI Mobile redesign: badges con fondo real, header con logo+brand, KPI hero, calendario cards, quick-actions grid 3 cols, paleta unificada (teal/violeta/ámbar/azul), CSS classes (.badge-*, .kpi-*, .qa-card-*, .cal-*, .app-header-*)
+- [x] UI Mobile redesign: badges con fondo real, header con logo+brand, KPI hero, calendario cards, quick-actions grid 3 cols, paleta Ciruela & Cobre, CSS classes (.badge-*, .kpi-*, .qa-card-*, .cal-*, .app-header-*)
 - [x] Abrir `index.html` en navegador
 - [x] Backup/Restore: .ahabackup ZIP con datos + avatares (JSZip)
 - [x] PDF: avatares visibles como columna en reportes
@@ -393,9 +394,10 @@ avigator.share con File) — share sheet Android (WhatsApp/Drive/guardar/imprimi
 - Invocado desde JS: window.AhaNative?.imprimirHtml(html) si existe
 
 ### Iconos y status bar
-- scripts/generar-icono.mjs — genera PNGs Forest Clinic (icono 1024, splash 2732, foreground/background) en mobile/assets/
-- mobile/assets/*.png son fuente; cap sync/Android resources los usan
-- Status bar: ndroid:statusBarColor (verde primario) en themes.xml; bottom-nav y FAB con safe-area (env(safe-area-inset-bottom, 8px))
+- `assets/img/icono-calendario.svg` — SVG canónico del icono (Calendario + destello, Ciruela & Cobre)
+- `scripts/generar-icono.mjs` — genera iconos/splash Ciruela & Cobre: PNG 1024 y splash 2732 en `mobile/assets/`, mipmaps y splash Android por densidad, `desktop/src-tauri/icons/icon.ico` multirresolución
+- Android adaptativo: `drawable/ic_launcher_background.xml` (gradiente ciruela), `drawable/ic_launcher_foreground.xml` (calendario+destello en zona segura 66dp, también en drawable-v24) y `drawable/ic_launcher_monochrome.xml` referenciada desde `mipmap-anydpi-v33/`
+- Status bar: `android:statusBarColor` ciruela oscuro (#481C3B) en `values/colors.xml`/`styles.xml`; bottom-nav y FAB con safe-area (env(safe-area-inset-bottom, 8px))
 
 ### CI (GitHub Actions)
 - .github/workflows/build-apk.yml — workflow_dispatch (include_demo 0/1, version_name) + push de tags *:
@@ -415,7 +417,7 @@ px cap sync android → ./gradlew assembleRelease con secrets → artefacto ha-
 - [x] Backup/PDF/Excel nativos (share sheet en APK)
 - [x] Bridge AhaNative.imprimirHtml (Java)
 - [x] AHA_DISABLE_DEMO_SEED (arranque vacío en prod)
-- [x] Icono/splash Forest Clinic + status bar
+- [x] Icono/splash Ciruela & Cobre (Calendario + destello) + status bar
 - [x] Safe areas (bottom-nav/FAB)
 - [x] Firma release + versión parametrizable (build.gradle)
 - [x] CI build-apk.yml + generate-keystore.yml (build firmado verificado)
@@ -430,6 +432,7 @@ px cap sync android → ./gradlew assembleRelease con secrets → artefacto ha-
 - **Dinero**: centavos INTEGER en SQLite, pesos en JS (`AHA_SCHEMA.tablas[t].dinero`). **Fechas**: `fecha`/`hora` TEXT e instantes epoch ms INTEGER.
 - **Migración v2**: `ALTER TABLE citas ADD COLUMN qrCodigo TEXT`. **v3**: tablas `empleados`, `caja_dias`, `caja_participacion`, `auditoria`; defaults `seguridad.sesionMinutos=30`, `seguridad.intentosMax=3`, `seguridad.bloqueoMinutos=5`, `auditoria.retenerDias=180`.
 - `.exe` usa SQLCipher. En APK la base queda en almacenamiento privado. En navegador suelto se usa `_dev/aha_citas.db` solo para pruebas.
+- **Limpiar Datos** (Configuración → Datos): borra `pagos`, `caja_participacion`, `caja_dias`, `citas`, `clientes`, `servicios`, `profesionales`, `notificaciones`, `historial` y `configuracion`; conserva `empleados` y `auditoria`. Fija `seed_done=false` y registra `datos.limpiar` con la lista de tablas. Los pagos con `citaId=null` (anticipos) también se eliminan; antes quedaban y el dashboard seguía mostrando “Cobrado hoy”.
 
 ### Acceso de empleados (`core/auth.js`)
 - `window.AHA_AUTH` inicia overlay de login al arrancar; `AHA_LISTO` se resuelve cuando hay sesión activa.
@@ -443,7 +446,7 @@ px cap sync android → ./gradlew assembleRelease con secrets → artefacto ha-
 
 ### Auditoría (`core/auditoria.js`, `modules/auditoria.js`)
 - **Automática**: hook en `core/data/db.js` sobre `put/update/del/clear`. Registra acción derivada (`tabla.guardar/actualizar/eliminar/limpiar`), entidad, id y resumen de campos. Excluye la tabla `auditoria`.
-- **Semántica**: `AHA_AUDIT.registrar({ accion, entidad, entidadId, detalle })`. Eventos clave: `auth.login`, `auth.logout`, `auth.expiro`, `auth.fallo`, `auth.bloqueo`, `auth.setup_inicial`, `auth.recuperar`, `caja.abrir/cerrar/reabrir`, `citas.completar`, `pagos.reembolso`, `backup.exportar/importar`, `datos.recargar_demo`.
+- **Semántica**: `AHA_AUDIT.registrar({ accion, entidad, entidadId, detalle })`. Eventos clave: `auth.login`, `auth.logout`, `auth.expiro`, `auth.fallo`, `auth.bloqueo`, `auth.setup_inicial`, `auth.recuperar`, `caja.abrir/cerrar/reabrir`, `citas.completar`, `pagos.reembolso`, `backup.exportar/importar`, `datos.limpiar`, `datos.recargar_demo`.
 - **Sanitización**: se eliminan claves `pin`, `pinHash`, `pinSalt`, `password`, `token`, `frase`, `secreto` en cualquier profundidad del detalle.
 - **Control**: `AHA_AUDIT.sinAuto(async () => { ... })` para seeds e importaciones; `AHA_AUDIT.conEvento()` para agrupar operación + evento; `purgarAntiguos()` aplica retención de `auditoria.retenerDias` y se ejecuta al arrancar.
 - **Módulo**: solo admin. KPIs (eventos hoy, fallos de PIN hoy, eventos del período, último evento), filtros por rango/empleado/entidad/acción/texto, paginación de 25, export CSV/JSON. `appRouter.navegar()` redirige a dashboard si un no-admin pide `auditoria`.

@@ -19,7 +19,7 @@ window.mod_citas = {
       <div class="space-y-6">
         <header class="page-head">
           <div class="page-head-main">
-            <h2 class="page-head-title"><i class="bi bi-calendar-event-fill" style="color:#1a6b4c"></i> Agenda</h2>
+            <h2 class="page-head-title"><i class="bi bi-calendar-event-fill" style="color:#4E82A8"></i> Agenda</h2>
             <p class="page-head-sub">Confirma llegadas, cobra y gestiona el día</p>
           </div>
           <div class="page-head-actions">
@@ -37,19 +37,19 @@ window.mod_citas = {
 
         <div class="card-ds p-4">
           <div class="flex items-center justify-between mb-4 cal-header-row">
-            <button class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors" style="color:#4B5563;background:#F3F4F6" onclick="window.mod_citas.cambiarPeriodo(-1)"><i class="bi bi-chevron-left"></i></button>
+            <button class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors" style="color:#574A53;background:#F3EDF0" onclick="window.mod_citas.cambiarPeriodo(-1)"><i class="bi bi-chevron-left"></i></button>
             <div class="flex items-center gap-3 cal-header-center">
-              <h3 class="text-sm font-semibold" style="color:#1F2937" id="calendario-titulo">${this._tituloPeriodo()}</h3>
-              <div class="flex rounded-lg overflow-hidden" style="border:1px solid #E5E7EB">
-                <button id="cal-toggle-hoy" class="px-2.5 py-1 text-xs font-medium" style="color:#1a6b4c;background:rgba(26,107,76,0.08)" onclick="window.mod_citas.irAHoy()">Hoy</button>
-                <button id="cal-toggle-semana" class="px-2.5 py-1 text-xs font-medium transition-colors ${this.vista === 'semana' ? 'text-white' : ''}" style="border-left:1px solid #E5E7EB;${this.vista === 'semana' ? 'background:#1a6b4c' : 'color:#4B5563;background:#F9FAFB'}" onclick="window.mod_citas.cambiarVista('semana')">Sem</button>
-                <button id="cal-toggle-mes" class="px-2.5 py-1 text-xs font-medium transition-colors ${this.vista === 'mes' ? 'text-white' : ''}" style="border-left:1px solid #E5E7EB;${this.vista === 'mes' ? 'background:#1a6b4c' : 'color:#4B5563;background:#F9FAFB'}" onclick="window.mod_citas.cambiarVista('mes')">Mes</button>
+              <h3 class="text-sm font-semibold" style="color:#2B2228" id="calendario-titulo">${this._tituloPeriodo()}</h3>
+              <div class="flex rounded-lg overflow-hidden" style="border:1px solid #E4DADF">
+                <button id="cal-toggle-hoy" class="px-2.5 py-1 text-xs font-medium" style="color:#6A2C55;background:rgba(106,44,85,0.08)" onclick="window.mod_citas.irAHoy()">Hoy</button>
+                <button id="cal-toggle-semana" class="px-2.5 py-1 text-xs font-medium transition-colors ${this.vista === 'semana' ? 'text-white' : ''}" style="border-left:1px solid #E4DADF;${this.vista === 'semana' ? 'background:#6A2C55' : 'color:#574A53;background:#FAF7F8'}" onclick="window.mod_citas.cambiarVista('semana')">Sem</button>
+                <button id="cal-toggle-mes" class="px-2.5 py-1 text-xs font-medium transition-colors ${this.vista === 'mes' ? 'text-white' : ''}" style="border-left:1px solid #E4DADF;${this.vista === 'mes' ? 'background:#6A2C55' : 'color:#574A53;background:#FAF7F8'}" onclick="window.mod_citas.cambiarVista('mes')">Mes</button>
               </div>
             </div>
-            <button class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors" style="color:#4B5563;background:#F3F4F6" onclick="window.mod_citas.cambiarPeriodo(1)"><i class="bi bi-chevron-right"></i></button>
+            <button class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors" style="color:#574A53;background:#F3EDF0" onclick="window.mod_citas.cambiarPeriodo(1)"><i class="bi bi-chevron-right"></i></button>
           </div>
           <div class="cal-header-dias grid grid-cols-7 gap-1 text-center text-xs mb-2">
-            ${diasSemana().map((d) => `<div class="font-medium py-1" style="color:#4B5563">${d.slice(0, 3)}</div>`).join('')}
+            ${diasSemana().map((d) => `<div class="font-medium py-1" style="color:#574A53">${d.slice(0, 3)}</div>`).join('')}
           </div>
           <div class="grid grid-cols-7 gap-1 mb-4" id="calendario-dias">
             ${await this._generarCalendario()}
@@ -69,12 +69,12 @@ window.mod_citas = {
       <dialog id="modal-cita" class="modal">
         <div class="modal-box" style="border-radius:16px;padding:24px">
           <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></form>
-          <h3 class="text-lg font-semibold mb-1" style="color:#1F2937"><i class="bi bi-calendar-plus" style="color:#1a6b4c;margin-right:8px"></i> Nueva Cita</h3>
-          <p class="text-xs mb-5" style="color:#9CA3AF">Programa una nueva cita</p>
+          <h3 class="text-lg font-semibold mb-1" style="color:#2B2228"><i class="bi bi-calendar-plus" style="color:#6A2C55;margin-right:8px"></i> Nueva Cita</h3>
+          <p class="text-xs mb-5" style="color:#9A8F97">Programa una nueva cita</p>
           <div id="form-cita-errores" class="space-y-4">
             <div>
               <div class="flex items-center justify-between mb-1.5">
-                <label class="block text-sm font-medium" style="color:#374151"><i class="bi bi-people" style="margin-right:6px;color:#1a6b4c"></i> Cliente <span style="color:#EF4444">*</span></label>
+                <label class="block text-sm font-medium" style="color:#463A42"><i class="bi bi-people" style="margin-right:6px;color:#6A2C55"></i> Cliente <span style="color:#EF4444">*</span></label>
                 <button type="button" class="btn-ds btn-ds-ghost btn-ds-sm" onclick="window.mod_citas.nuevoClienteDesdeCita()"><i class="bi bi-person-plus" style="margin-right:4px"></i> Cliente nuevo</button>
               </div>
               <div class="custom-select-wrap">
@@ -88,14 +88,14 @@ window.mod_citas = {
               <span id="error-cita-cliente" class="field-error"></span>
             </div>
             <div>
-              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-tags" style="margin-right:6px;color:#1a6b4c"></i> Servicio <span style="color:#EF4444">*</span></label>
+              <label class="block text-sm font-medium mb-1.5" style="color:#463A42"><i class="bi bi-tags" style="margin-right:6px;color:#6A2C55"></i> Servicio <span style="color:#EF4444">*</span></label>
               <select id="cita-servicio" class="input-ds w-full">
                 <option value="">Seleccionar servicio...</option>
               </select>
               <span id="error-cita-servicio" class="field-error"></span>
             </div>
             <div>
-              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-person-badge" style="margin-right:6px;color:#1a6b4c"></i> Profesional</label>
+              <label class="block text-sm font-medium mb-1.5" style="color:#463A42"><i class="bi bi-person-badge" style="margin-right:6px;color:#6A2C55"></i> Profesional</label>
               <div class="custom-select-wrap">
                 <button type="button" class="custom-select-trigger" id="trigger-profesional" onclick="window.mod_citas.toggleDropdown('profesional')">
                   <span class="trigger-text placeholder" id="text-profesional">Seleccionar profesional...</span>
@@ -108,30 +108,30 @@ window.mod_citas = {
             </div>
             <div class="flex gap-3">
               <div class="flex-1">
-                <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-calendar" style="margin-right:6px;color:#1a6b4c"></i> Fecha <span style="color:#EF4444">*</span></label>
+                <label class="block text-sm font-medium mb-1.5" style="color:#463A42"><i class="bi bi-calendar" style="margin-right:6px;color:#6A2C55"></i> Fecha <span style="color:#EF4444">*</span></label>
                 <input type="date" id="cita-fecha" class="input-ds w-full" value="${hoy()}">
                 <span id="error-cita-fecha" class="field-error"></span>
               </div>
               <div class="flex-1">
-                <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-clock" style="margin-right:6px;color:#1a6b4c"></i> Hora <span style="color:#EF4444">*</span></label>
+                <label class="block text-sm font-medium mb-1.5" style="color:#463A42"><i class="bi bi-clock" style="margin-right:6px;color:#6A2C55"></i> Hora <span style="color:#EF4444">*</span></label>
                 <input type="time" id="cita-hora" class="input-ds w-full" value="${ahora()}">
                 <span id="error-cita-hora" class="field-error"></span>
               </div>
             </div>
             <div class="flex gap-3">
               <div class="flex-1">
-                <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-percent" style="margin-right:6px;color:#1a6b4c"></i> Propina %</label>
+                <label class="block text-sm font-medium mb-1.5" style="color:#463A42"><i class="bi bi-percent" style="margin-right:6px;color:#6A2C55"></i> Propina %</label>
                 <input type="number" id="cita-propina" class="input-ds w-full" value="0" min="0" step="1">
-                <span class="text-xs" style="color:#6B7280">% sobre el monto de la cita</span>
+                <span class="text-xs" style="color:#6E6470">% sobre el monto de la cita</span>
               </div>
               <div class="flex-1">
-                <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-discount" style="margin-right:6px;color:#1a6b4c"></i> Descuento %</label>
+                <label class="block text-sm font-medium mb-1.5" style="color:#463A42"><i class="bi bi-discount" style="margin-right:6px;color:#6A2C55"></i> Descuento %</label>
                 <input type="number" id="cita-descuento" class="input-ds w-full" value="0" min="0" step="1">
-                <span class="text-xs" style="color:#6B7280">% sobre el monto de la cita</span>
+                <span class="text-xs" style="color:#6E6470">% sobre el monto de la cita</span>
               </div>
             </div>
           </div>
-          <div class="flex items-center justify-end gap-3 mt-6 pt-4" style="border-top:1px solid #F3F4F6">
+          <div class="flex items-center justify-end gap-3 mt-6 pt-4" style="border-top:1px solid #F3EDF0">
             <button class="btn-ds btn-ds-ghost" onclick="document.getElementById('modal-cita').close()">Cancelar</button>
             <button class="btn-ds btn-ds-primary" id="btn-guardar-cita" onclick="window.mod_citas.guardar()"><i class="bi bi-check-lg" style="margin-right:4px"></i> Guardar</button>
           </div>
@@ -143,26 +143,26 @@ window.mod_citas = {
         <div class="modal-box" style="border-radius:16px;padding:24px;max-width:400px">
           <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></form>
           <div class="flex items-center gap-2 mb-1">
-            <i class="bi bi-calendar-plus" style="font-size:22px;color:#F59E0B"></i>
-            <h3 class="text-lg font-semibold" style="color:#1F2937">Reprogramar Cita</h3>
+            <i class="bi bi-calendar-plus" style="font-size:22px;color:#A06A1A"></i>
+            <h3 class="text-lg font-semibold" style="color:#2B2228">Reprogramar Cita</h3>
           </div>
-          <p class="text-xs mb-4" style="color:#6B7280">Selecciona la nueva fecha y hora</p>
-          <div class="flex items-center gap-2 p-2.5 rounded-lg mb-4" style="background:#F9FAFB">
-            <span id="posponer-info" style="font-size:13px;color:#374151"></span>
+          <p class="text-xs mb-4" style="color:#6E6470">Selecciona la nueva fecha y hora</p>
+          <div class="flex items-center gap-2 p-2.5 rounded-lg mb-4" style="background:#FAF7F8">
+            <span id="posponer-info" style="font-size:13px;color:#463A42"></span>
           </div>
           <div class="space-y-4">
             <div>
-              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-calendar" style="margin-right:6px;color:#1a6b4c"></i> Nueva fecha</label>
+              <label class="block text-sm font-medium mb-1.5" style="color:#463A42"><i class="bi bi-calendar" style="margin-right:6px;color:#6A2C55"></i> Nueva fecha</label>
               <input type="date" id="posponer-fecha" class="input-ds w-full">
             </div>
             <div>
-              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-clock" style="margin-right:6px;color:#1a6b4c"></i> Nueva hora</label>
+              <label class="block text-sm font-medium mb-1.5" style="color:#463A42"><i class="bi bi-clock" style="margin-right:6px;color:#6A2C55"></i> Nueva hora</label>
               <input type="time" id="posponer-hora" class="input-ds w-full">
             </div>
           </div>
-          <div class="flex items-center justify-end gap-3 mt-6 pt-4" style="border-top:1px solid #F3F4F6">
+          <div class="flex items-center justify-end gap-3 mt-6 pt-4" style="border-top:1px solid #F3EDF0">
             <button class="btn-ds btn-ds-ghost" onclick="document.getElementById('modal-posponer').close()">Cancelar</button>
-            <button class="btn-ds btn-ds-primary" style="background:#F59E0B" onclick="window.mod_citas.guardarPosponer()"><i class="bi bi-check-lg" style="margin-right:4px"></i> Guardar</button>
+            <button class="btn-ds btn-ds-primary" style="background:#A06A1A" onclick="window.mod_citas.guardarPosponer()"><i class="bi bi-check-lg" style="margin-right:4px"></i> Guardar</button>
           </div>
         </div>
         <form method="dialog" class="modal-backdrop"><button>cerrar</button></form>
@@ -171,21 +171,21 @@ window.mod_citas = {
       <dialog id="modal-escanear" class="modal">
         <div class="modal-box" style="border-radius:16px;padding:24px;max-width:520px">
           <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></form>
-          <h3 class="text-lg font-semibold mb-1" style="color:#1F2937"><i class="bi bi-qr-code-scan" style="color:#1a6b4c;margin-right:8px"></i> Llegadas</h3>
-          <p class="text-xs mb-4" style="color:#9CA3AF">Escanea el QR, teclea el código de 6 caracteres o confirma por nombre.</p>
+          <h3 class="text-lg font-semibold mb-1" style="color:#2B2228"><i class="bi bi-qr-code-scan" style="color:#6A2C55;margin-right:8px"></i> Llegadas</h3>
+          <p class="text-xs mb-4" style="color:#9A8F97">Escanea el QR, teclea el código de 6 caracteres o confirma por nombre.</p>
 
-          <label for="scan-input" class="block text-sm font-medium mb-1.5" style="color:#374151">
-            <i class="bi bi-upc-scan" style="margin-right:6px;color:#1a6b4c"></i> Código del QR
+          <label for="scan-input" class="block text-sm font-medium mb-1.5" style="color:#463A42">
+            <i class="bi bi-upc-scan" style="margin-right:6px;color:#6A2C55"></i> Código del QR
           </label>
           <input type="text" id="scan-input" class="input-ds w-full" autocomplete="off" autocapitalize="characters"
                  placeholder="Escanea o escribe el código…" aria-describedby="scan-ayuda">
-          <p id="scan-ayuda" class="text-xs mt-1.5" style="color:#9CA3AF">El lector USB escribe aquí. Enter para confirmar. Un QR solo sirve una vez.</p>
+          <p id="scan-ayuda" class="text-xs mt-1.5" style="color:#9A8F97">El lector USB escribe aquí. Enter para confirmar. Un QR solo sirve una vez.</p>
           <div id="scan-resultado" class="mt-3" role="status" aria-live="polite"></div>
 
-          <div class="mt-5 pt-4" style="border-top:1px solid #F3F4F6">
+          <div class="mt-5 pt-4" style="border-top:1px solid #F3EDF0">
             <div class="flex items-center justify-between mb-2">
-              <h4 class="text-sm font-semibold" style="color:#374151"><i class="bi bi-people" style="margin-right:6px;color:#1a6b4c"></i>Confirmar por nombre</h4>
-              <span class="text-xs" style="color:#9CA3AF">citas de hoy sin confirmar</span>
+              <h4 class="text-sm font-semibold" style="color:#463A42"><i class="bi bi-people" style="margin-right:6px;color:#6A2C55"></i>Confirmar por nombre</h4>
+              <span class="text-xs" style="color:#9A8F97">citas de hoy sin confirmar</span>
             </div>
             <div id="scan-nombres" class="space-y-2"></div>
           </div>
@@ -200,8 +200,8 @@ window.mod_citas = {
       <dialog id="modal-qr" class="modal">
         <div class="modal-box" style="border-radius:16px;padding:24px;max-width:420px">
           <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></form>
-          <h3 class="text-lg font-semibold mb-1" style="color:#1F2937"><i class="bi bi-qr-code" style="color:#1a6b4c;margin-right:8px"></i> QR de la cita</h3>
-          <div id="qr-contexto" class="text-xs mb-4" style="color:#6B7280"></div>
+          <h3 class="text-lg font-semibold mb-1" style="color:#2B2228"><i class="bi bi-qr-code" style="color:#6A2C55;margin-right:8px"></i> QR de la cita</h3>
+          <div id="qr-contexto" class="text-xs mb-4" style="color:#6E6470"></div>
           <div id="qr-contenido"></div>
         </div>
         <form method="dialog" class="modal-backdrop"><button>cerrar</button></form>
@@ -252,9 +252,9 @@ window.mod_citas = {
       const esHoy = fechaStr === hoy();
       const esSel = fechaStr === this.diaSeleccionado;
       const dot = dots[fechaStr];
-      const dotColor = dot ? (dot.canceladas > 0 ? '#EF4444' : dot.total >= 3 ? '#1a6b4c' : '#10B981') : null;
-      html += `<button class="p-2 rounded-xl text-center relative transition-all duration-150 ${esSel ? 'text-white shadow-md' : esHoy ? '' : 'hover:bg-base-200'}" style="${esSel ? 'background:#1a6b4c' : esHoy ? 'background:rgba(26,107,76,0.1)' : ''}" onclick="window.mod_citas.seleccionarDia('${fechaStr}')">
-        <div class="text-xs font-bold ${esSel ? 'text-white' : esHoy ? 'text-primary' : ''}" style="${!esSel && !esHoy ? 'color:#374151' : ''}">${d.getDate()}</div>
+      const dotColor = dot ? (dot.canceladas > 0 ? '#EF4444' : dot.total >= 3 ? '#6A2C55' : '#10B981') : null;
+      html += `<button class="p-2 rounded-xl text-center relative transition-all duration-150 ${esSel ? 'text-white shadow-md' : esHoy ? '' : 'hover:bg-base-200'}" style="${esSel ? 'background:#6A2C55' : esHoy ? 'background:rgba(106,44,85,0.1)' : ''}" onclick="window.mod_citas.seleccionarDia('${fechaStr}')">
+        <div class="text-xs font-bold ${esSel ? 'text-white' : esHoy ? 'text-primary' : ''}" style="${!esSel && !esHoy ? 'color:#463A42' : ''}">${d.getDate()}</div>
         ${dotColor ? `<span class="cal-dot absolute bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full" style="background:${dotColor}"></span>` : ''}
       </button>`;
     }
@@ -276,9 +276,9 @@ window.mod_citas = {
       const esHoy = fechaStr === hoy() && esMesActual;
       const esSel = fechaStr === this.diaSeleccionado;
       const dot = dots[fechaStr];
-      const dotColor = dot ? (dot.canceladas > 0 ? '#EF4444' : dot.total >= 3 ? '#1a6b4c' : '#10B981') : null;
-      html += `<button class="p-1.5 rounded-lg text-center relative transition-all duration-150 ${esSel ? 'text-white shadow-md' : esHoy ? '' : 'hover:bg-base-200'}" style="${esSel ? 'background:#1a6b4c' : esHoy ? 'background:rgba(26,107,76,0.1)' : ''}${!esMesActual ? 'opacity:0.35' : ''}" onclick="window.mod_citas.seleccionarDia('${fechaStr}')">
-        <div class="text-xs font-bold ${esSel ? 'text-white' : esHoy ? 'text-primary' : ''}" style="${!esSel && !esHoy ? 'color:#374151' : ''}">${d.getDate()}</div>
+      const dotColor = dot ? (dot.canceladas > 0 ? '#EF4444' : dot.total >= 3 ? '#6A2C55' : '#10B981') : null;
+      html += `<button class="p-1.5 rounded-lg text-center relative transition-all duration-150 ${esSel ? 'text-white shadow-md' : esHoy ? '' : 'hover:bg-base-200'}" style="${esSel ? 'background:#6A2C55' : esHoy ? 'background:rgba(106,44,85,0.1)' : ''}${!esMesActual ? 'opacity:0.35' : ''}" onclick="window.mod_citas.seleccionarDia('${fechaStr}')">
+        <div class="text-xs font-bold ${esSel ? 'text-white' : esHoy ? 'text-primary' : ''}" style="${!esSel && !esHoy ? 'color:#463A42' : ''}">${d.getDate()}</div>
         ${dotColor ? `<span class="cal-dot absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full" style="background:${dotColor}"></span>` : ''}
       </button>`;
     }
@@ -299,8 +299,8 @@ window.mod_citas = {
   _chipFiltro() {
     const texto = this._filtroTexto(this._filtro);
     if (!texto) return '';
-    return `<div class="flex items-center gap-2 flex-wrap p-2.5 rounded-xl" style="background:#F0FDF4;border:1px solid #A7F3D0">
-      <span class="text-xs font-semibold" style="color:#047857"><i class="bi bi-funnel-fill" style="margin-right:5px"></i>Filtro: ${texto}</span>
+    return `<div class="flex items-center gap-2 flex-wrap p-2.5 rounded-xl" style="background:#F8F1F6;border:1px solid #E3CBD9">
+      <span class="text-xs font-semibold" style="color:#6A2C55"><i class="bi bi-funnel-fill" style="margin-right:5px"></i>Filtro: ${texto}</span>
       <button type="button" class="btn-ds btn-ds-ghost btn-ds-sm" onclick="window.mod_citas.limpiarFiltro()">
         <i class="bi bi-x-lg"></i> Quitar filtro
       </button>
@@ -353,9 +353,9 @@ window.mod_citas = {
 
   _renderLista(citas, query) {
     if (citas.length === 0) return `<div class="text-center py-12">
-  <i class="bi bi-calendar-plus" style="font-size:36px;color:#D1D5DB;display:block;margin-bottom:8px"></i>
-  <p style="color:#4B5563;font-size:14px;font-weight:500">${this._filtro ? 'Sin citas con este filtro' : 'Sin citas para este día'}</p>
-  <p style="color:#9CA3AF;font-size:12px;margin-top:4px">${this._filtro ? 'Prueba quitar el filtro o cambia de día.' : '¿Un hueco en la agenda?'}</p>
+  <i class="bi bi-calendar-plus" style="font-size:36px;color:#D8CCD3;display:block;margin-bottom:8px"></i>
+  <p style="color:#574A53;font-size:14px;font-weight:500">${this._filtro ? 'Sin citas con este filtro' : 'Sin citas para este día'}</p>
+  <p style="color:#9A8F97;font-size:12px;margin-top:4px">${this._filtro ? 'Prueba quitar el filtro o cambia de día.' : '¿Un hueco en la agenda?'}</p>
   <button class="btn-ds btn-ds-primary mt-4" onclick="window.mod_citas.nuevaCita()">
     <i class="bi bi-plus-lg"></i> Agendar ahora
   </button>
@@ -369,13 +369,13 @@ window.mod_citas = {
               <div class="card-ds p-4 stagger-item${target ? ' is-target' : ''}" ${target ? 'data-cita-target="1"' : ''} style="animation-delay:${i*70}ms${c.estado !== 'pendiente' && !target ? ';opacity:0.7' : ''}">
                 <div class="flex items-center gap-4 mb-2">
                   <div class="text-center" style="min-width:56px">
-                    <div class="text-base font-bold" style="color:#1a6b4c">${(c.hora || '').slice(0, 5)}</div>
+                    <div class="text-base font-bold" style="color:#6A2C55">${(c.hora || '').slice(0, 5)}</div>
                   </div>
                   <div class="flex items-center gap-3 flex-1 min-w-0">
                     ${avatarHtml(c.clienteNombre, c.clienteAvatar, 36)}
                     <div class="min-w-0">
-                      <p class="text-sm font-semibold truncate" style="color:#1F2937">${resaltarCoincidencia(c.clienteNombre, query) || 'Cliente'}</p>
-                      <p class="text-xs truncate" style="color:#4B5563">${resaltarCoincidencia(c.servicioNombre, query) || ''}${c.profesionalNombre ? ' · ' + resaltarCoincidencia(c.profesionalNombre, query) : ''}</p>
+                      <p class="text-sm font-semibold truncate" style="color:#2B2228">${resaltarCoincidencia(c.clienteNombre, query) || 'Cliente'}</p>
+                      <p class="text-xs truncate" style="color:#574A53">${resaltarCoincidencia(c.servicioNombre, query) || ''}${c.profesionalNombre ? ' · ' + resaltarCoincidencia(c.profesionalNombre, query) : ''}</p>
                     </div>
                   </div>
                   <div class="text-right shrink-0">
@@ -427,7 +427,7 @@ window.mod_citas = {
       botones.push(`<button class="btn-action-icon btn-posponer" data-tip="Reprogramar" onclick="window.mod_citas.posponer(${c.id})"><i class="bi bi-calendar-plus"></i></button>`);
       botones.push(`<button class="btn-action-icon btn-cancelar-icon" data-tip="Cancelar" onclick="window.mod_citas.cancelar(${c.id})"><i class="bi bi-x-lg"></i></button>`);
     }
-    return `<div class="flex items-center gap-2 pt-2.5" style="border-top:1px solid #F3F4F6">${botones.join('')}</div>`;
+    return `<div class="flex items-center gap-2 pt-2.5" style="border-top:1px solid #F3EDF0">${botones.join('')}</div>`;
   },
 
   async seleccionarDia(dia) {
@@ -456,8 +456,8 @@ window.mod_citas = {
     const sem = document.getElementById('cal-toggle-semana');
     const mes = document.getElementById('cal-toggle-mes');
     const isSem = this.vista === 'semana';
-    if (sem) { sem.style.cssText = 'border-left:1px solid #E5E7EB;' + (isSem ? 'background:#1a6b4c;color:white' : 'color:#4B5563;background:#F9FAFB'); }
-    if (mes) { mes.style.cssText = 'border-left:1px solid #E5E7EB;' + (isSem ? 'color:#4B5563;background:#F9FAFB' : 'background:#1a6b4c;color:white'); }
+    if (sem) { sem.style.cssText = 'border-left:1px solid #E4DADF;' + (isSem ? 'background:#6A2C55;color:white' : 'color:#574A53;background:#FAF7F8'); }
+    if (mes) { mes.style.cssText = 'border-left:1px solid #E4DADF;' + (isSem ? 'color:#574A53;background:#FAF7F8' : 'background:#6A2C55;color:white'); }
   },
 
   irAHoy() {
@@ -808,7 +808,7 @@ window.mod_citas = {
     this._posponerData = { id: cita.id, fechaOrig: cita.fecha, horaOrig: cita.hora };
     const modal = document.getElementById('modal-posponer');
     if (!modal) return;
-    document.getElementById('posponer-info').innerHTML = `<i class="bi bi-person" style="color:#1a6b4c;font-size:14px"></i> ${cita.clienteNombre || ''} · ${cita.servicioNombre || ''}`;
+    document.getElementById('posponer-info').innerHTML = `<i class="bi bi-person" style="color:#6A2C55;font-size:14px"></i> ${cita.clienteNombre || ''} · ${cita.servicioNombre || ''}`;
     document.getElementById('posponer-fecha').value = cita.fecha || hoy();
     document.getElementById('posponer-hora').value = cita.hora || '';
     modal.showModal();
@@ -1007,14 +1007,14 @@ window.mod_citas = {
       .filter((c) => c.estado === 'pendiente' || !c.estado)
       .sort((a, b) => (a.hora || '').localeCompare(b.hora || ''));
     if (!citas.length) {
-      cont.innerHTML = '<p class="text-xs" style="color:#6B7280">No hay citas pendientes por confirmar hoy.</p>';
+      cont.innerHTML = '<p class="text-xs" style="color:#6E6470">No hay citas pendientes por confirmar hoy.</p>';
       return;
     }
     cont.innerHTML = citas.map((c) => `
       <div class="card-ds p-3 flex items-center justify-between gap-3">
         <div class="min-w-0">
-          <p class="text-sm font-medium truncate" style="color:#1F2937">${this._esc(c.hora)} · ${this._esc(c.clienteNombre || 'Cliente')}</p>
-          <p class="text-xs truncate" style="color:#6B7280">${this._esc(c.servicioNombre || '')}</p>
+          <p class="text-sm font-medium truncate" style="color:#2B2228">${this._esc(c.hora)} · ${this._esc(c.clienteNombre || 'Cliente')}</p>
+          <p class="text-xs truncate" style="color:#6E6470">${this._esc(c.servicioNombre || '')}</p>
         </div>
         <button class="btn-ds btn-ds-primary btn-ds-sm" onclick="window.mod_citas.confirmarManual(${c.id})">
           <i class="bi bi-check2-circle"></i> Confirmar
@@ -1052,8 +1052,8 @@ window.mod_citas = {
       <div class="flex items-start gap-3 p-3 rounded-xl" style="background:${r.ok ? '#ECFDF5' : '#FFFBEB'};border:1px solid ${r.ok ? '#A7F3D0' : '#FDE68A'}">
         <i class="bi ${icono}" style="color:${color};font-size:18px;margin-top:1px"></i>
         <div class="min-w-0">
-          <p class="text-sm font-semibold" style="color:#1F2937">${this._esc(titulo)}</p>
-          <p class="text-xs mt-0.5" style="color:#4B5563">${this._esc(detalle)}</p>
+          <p class="text-sm font-semibold" style="color:#2B2228">${this._esc(titulo)}</p>
+          <p class="text-xs mt-0.5" style="color:#574A53">${this._esc(detalle)}</p>
         </div>
       </div>`;
   },
@@ -1130,7 +1130,7 @@ window.mod_citas = {
     const puedeEmitir = cita.estado === 'pendiente' || cita.estado === 'confirmada';
 
     const estadoHtml = usado
-      ? `<div class="p-3 rounded-xl mb-4 text-xs" style="background:#F3F4F6;color:#4B5563">
+      ? `<div class="p-3 rounded-xl mb-4 text-xs" style="background:#F3EDF0;color:#574A53">
            <i class="bi bi-check2-all" style="color:#059669;margin-right:6px"></i>
            QR usado ${this._esc(this._fechaHoraMs(cita.qrUsadoEn))}${cita.qrUsadoPor ? ' por ' + this._esc(cita.qrUsadoPor) : ''}. Ya no sirve para confirmar.
          </div>`
@@ -1140,7 +1140,7 @@ window.mod_citas = {
              El QR venció ${this._esc(this._fechaHoraMs(cita.qrExpira))}. Reemítelo para enviarlo de nuevo.
            </div>`
         : !tieneQR
-          ? `<div class="p-3 rounded-xl mb-4 text-xs" style="background:#F3F4F6;color:#4B5563">
+          ? `<div class="p-3 rounded-xl mb-4 text-xs" style="background:#F3EDF0;color:#574A53">
                <i class="bi bi-qr-code" style="margin-right:6px"></i>
                Sin QR vigente. Emite uno para compartir la cita.
              </div>`
@@ -1154,10 +1154,10 @@ window.mod_citas = {
       cuerpo = `
         <div class="text-center">
           <img src="${dataUrl}" alt="Código QR de la cita de ${this._esc(cita.clienteNombre || 'cliente')}"
-               style="width:220px;height:220px;background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:8px;display:block;margin:0 auto">
-          <p class="text-xs mt-3" style="color:#6B7280">Código para dictar o teclear</p>
-          <p class="font-bold" style="font-size:26px;letter-spacing:4px;color:#1F2937;font-variant-numeric:tabular-nums">${this._esc(cita.qrCodigo || '')}</p>
-          <p class="text-xs mt-1" style="color:#6B7280">
+               style="width:220px;height:220px;background:#fff;border:1px solid #E4DADF;border-radius:12px;padding:8px;display:block;margin:0 auto">
+          <p class="text-xs mt-3" style="color:#6E6470">Código para dictar o teclear</p>
+          <p class="font-bold" style="font-size:26px;letter-spacing:4px;color:#2B2228;font-variant-numeric:tabular-nums">${this._esc(cita.qrCodigo || '')}</p>
+          <p class="text-xs mt-1" style="color:#6E6470">
             <i class="bi bi-clock" style="margin-right:4px"></i>Vence ${this._esc(this._fechaHoraMs(cita.qrExpira))}
           </p>
         </div>
@@ -1176,14 +1176,14 @@ window.mod_citas = {
             <i class="bi bi-arrow-repeat"></i> Reemitir
           </button>
         </div>
-        <p class="text-xs mt-2" style="color:#6B7280">
+        <p class="text-xs mt-2" style="color:#6E6470">
           <i class="bi bi-info-circle" style="margin-right:4px"></i>
           El pase compartido incluye el QR, el código y su fecha/hora de vencimiento.
         </p>
 
-        <div class="mt-4 pt-4" style="border-top:1px solid #F3F4F6">
-          <label for="qr-expira-input" class="block text-xs font-medium mb-1.5" style="color:#374151">
-            <i class="bi bi-calendar-event" style="margin-right:4px;color:#1a6b4c"></i> Vence en (fecha y hora)
+        <div class="mt-4 pt-4" style="border-top:1px solid #F3EDF0">
+          <label for="qr-expira-input" class="block text-xs font-medium mb-1.5" style="color:#463A42">
+            <i class="bi bi-calendar-event" style="margin-right:4px;color:#6A2C55"></i> Vence en (fecha y hora)
           </label>
           <div class="flex gap-2">
             <input type="datetime-local" id="qr-expira-input" class="input-ds flex-1" value="${expLocal}" min="${expLocal}">

@@ -167,7 +167,7 @@ window.commandPalette = {
     const filas = this.resultados.map((m, i) => `
       <a href="#${m.id}" class="cmd-item ${i === this.seleccionado ? 'is-selected' : ''}"
          onclick="event.preventDefault();window.commandPalette._ejecutar(${i})">
-        <i class="bi ${m.icono}" style="font-size:16px;width:20px;text-align:center;color:${m.tipo === 'accion' ? '#7C3AED' : m.tipo === 'modulo' ? 'var(--brand)' : m.tipo === 'profesional' ? '#8B5CF6' : m.tipo === 'cliente' ? '#0284C7' : '#D97706'}"></i>
+        <i class="bi ${m.icono}" style="font-size:16px;width:20px;text-align:center;color:${m.tipo === 'accion' ? '#A65528' : m.tipo === 'modulo' ? 'var(--brand)' : m.tipo === 'profesional' ? '#B46A3C' : m.tipo === 'cliente' ? '#2F6C9E' : '#A06A1A'}"></i>
         <div class="cmd-item-main">
           <div class="cmd-item-name">${m.nombre}</div>
           ${m.sub ? `<div class="cmd-item-sub">${m.sub}</div>` : ''}
