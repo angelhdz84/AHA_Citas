@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1a6b4c">
   <title>AHA Citas</title>
   <meta name="description" content="Agenda de Citas offline para negocios de servicios">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231a6b4c'/%3E%3Cpath d='M18 26h28v20H18z' fill='none' stroke='white' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M18 26l14 11 14-11' fill='none' stroke='white' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231a6b4c'/%3E%3Crect x='14' y='18' width='36' height='32' rx='5' fill='none' stroke='white' stroke-width='4'/%3E%3Cpath d='M14 28h36M22 14v8M42 14v8' fill='none' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M24 39l6 6 11-12' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="assets/css/inter.css">
   <link rel="stylesheet" href="assets/css/tailwind.min.css">
   <link rel="stylesheet" href="assets/css/daisyui.min.css">
@@ -235,9 +235,9 @@
     .nav-item i { font-size: 18px; width: 20px; text-align: center; }
     @media (hover: hover) and (pointer: fine) { .nav-item:hover { background-color: rgba(255,255,255,0.08); color: #fff; } }
     .sidebar { width: 260px; min-width: 260px; background: linear-gradient(180deg, #1E293B 0%, #182333 100%); display: flex; flex-direction: column; transition: transform var(--dur-drawer) var(--ease-drawer); }
-    .sidebar-header { padding: 20px 20px 16px; border-bottom: 1px solid rgba(255,255,255,0.06); display: flex; align-items: center; gap: 10px; }
+    .sidebar-header { padding: max(28px, env(safe-area-inset-top) + 16px) 20px 16px; border-bottom: 1px solid rgba(255,255,255,0.06); display: flex; align-items: center; gap: 10px; }
     .sidebar-header .logo-text { font-size: 18px; font-weight: 700; color: #fff; }
-    .sidebar-header .logo-icon { color: #34D399; font-size: 22px; }
+    .sidebar-header .logo-icon { width: 30px; height: 30px; flex-shrink: 0; display: block; }
     .sidebar-footer { padding: 16px 20px; border-top: 1px solid rgba(255,255,255,0.06); color: rgba(255,255,255,0.5); font-size: 11px; text-align: center; }
     .app-footer { padding: 12px 16px 16px; border-top: 1px solid rgba(0,0,0,0.05); color: var(--muted-2); font-size: 11px; text-align: center; }
 
@@ -360,7 +360,7 @@
     .auth-card { width:100%; max-width:400px; background:#fff; border-radius:20px; padding:24px; box-shadow:0 24px 64px rgba(0,0,0,.35); animation:fadeInUp .2s var(--ease-out) both; }
     .auth-card-wide { max-width:640px; }
     .auth-brand { display:flex; align-items:center; gap:10px; margin-bottom:18px; }
-    .auth-logo { width:40px; height:40px; border-radius:12px; background:#1a6b4c; color:#fff; font-weight:700; font-size:18px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .auth-logo { width:40px; height:40px; flex-shrink:0; display:block; }
     .auth-brand strong { display:block; font-size:15px; color:#1F2937; }
     .auth-brand span { font-size:11px; color:#6B7280; }
     .auth-card h1 { font-size:20px; font-weight:700; color:#111827; letter-spacing:-.01em; }
@@ -449,7 +449,7 @@
     .app-header-menu { display:flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:10px; background:var(--surface-2); color:var(--ink-soft); border:none; cursor:pointer; font-size:20px; transition:background-color var(--dur-ui) ease, transform var(--dur-press) var(--ease-out); }
     .app-header-menu:active { transform:scale(0.95); background:#E5E7EB; }
     .app-header-brand { display:flex; align-items:center; gap:8px; flex:1; min-width:0; }
-    .app-header-logo { width:30px; height:30px; border-radius:8px; background:var(--brand); color:#fff; font-weight:700; font-size:14px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .app-header-logo { width:30px; height:30px; flex-shrink:0; display:block; }
     .app-header-title { font-size:15px; font-weight:600; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .app-header-crumb { font-size:12px; font-weight:500; color:var(--muted-2); white-space:nowrap; }
     .app-header-crumb-sep { font-size:10px; color:#D1D5DB; }
@@ -549,7 +549,7 @@
         max-width: 100% !important;
         margin: auto auto 0 !important;
         border-radius: 20px 20px 0 0 !important;
-        max-height: 90dvh;
+        max-height: calc(var(--modal-vh, 90dvh) - 16px);
         overflow-y: auto;
         position: relative;
         --tw-translate-y: 100%;
@@ -645,12 +645,21 @@
   </style>
 </head>
 <body class="bg-base-100 text-base-content min-h-screen">
+  <!-- Marca única AHA Citas: calendario + check sobre cuadrado redondo -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+    <symbol id="aha-mark" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="14" fill="#1a6b4c"/>
+      <rect x="14" y="18" width="36" height="32" rx="5" fill="none" stroke="#fff" stroke-width="4"/>
+      <path d="M14 28h36M22 14v8M42 14v8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+      <path d="M24 39l6 6 11-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </svg>
   <div id="app" x-data="appShell()" x-init="init()" class="min-h-screen flex">
     <!-- SIDEBAR -->
     <!-- FIX hamburguesa: -translate-x-full movida al binding condicional. En Tailwind v2 pre-compilado, -translate-x-full (orden CSS posterior a translate-x-0) ganaba SIEMPRE la variable --tw-translate-x, dejando el drawer fuera de pantalla aunque Alpine añadiera translate-x-0. Ahora solo una de las dos clases está presente a la vez. -->
     <aside class="fixed inset-y-0 left-0 z-40 sidebar transform transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:z-auto" :class="drawerOpen ? 'translate-x-0' : '-translate-x-full'">
       <div class="sidebar-header">
-        <i class="bi bi-calendar-check logo-icon"></i>
+        <svg class="logo-icon" role="img" aria-label="AHA Citas"><use href="#aha-mark"></use></svg>
         <span class="logo-text">AHA Citas</span>
         <button class="ml-auto text-white/40 hover:text-white lg:hidden" @click="toggleDrawer" aria-label="Cerrar menú">
           <i class="bi bi-x-lg text-lg"></i>
@@ -701,7 +710,7 @@
           <i class="bi bi-list"></i>
         </button>
         <div class="app-header-brand lg:hidden">
-          <span class="app-header-logo">A</span>
+          <svg class="app-header-logo" role="img" aria-label="AHA Citas"><use href="#aha-mark"></use></svg>
           <span class="app-header-title" x-text="moduloLabels[modulo] || modulo"></span>
         </div>
         <div class="hidden lg:flex items-center gap-2 min-w-0">
@@ -855,6 +864,60 @@
       <div class="flex gap-3 justify-end mt-6">
         <button type="button" class="btn-ds btn-ds-ghost" onclick="cerrarModal('modal-empleado')">Cancelar</button>
         <button type="button" class="btn-ds btn-ds-primary" onclick="window.mod_configuracion.guardarEmpleado()"><i class="bi bi-check-lg"></i> Guardar</button>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>cerrar</button></form>
+  </dialog>
+
+  <!-- MODAL CLIENTE (global) -->
+  <dialog id="modal-cliente" class="modal">
+    <div class="modal-box" style="border-radius:16px;padding:24px">
+      <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></form>
+      <h3 class="text-lg font-semibold mb-1" id="modal-cliente-titulo" style="color:#1F2937"><i class="bi bi-person-plus" style="color:#1a6b4c;margin-right:8px"></i> Nuevo Cliente</h3>
+      <p class="text-xs mb-5" style="color:#9CA3AF">Ingresa los datos del cliente</p>
+      <div class="flex items-center gap-4 mb-5">
+        <label for="cliente-avatar" class="avatar-upload-label" style="width:72px;height:72px;background:#F3F4F6" title="Subir foto">
+          <div id="avatar-preview" class="flex flex-col items-center justify-center">
+            <i class="bi bi-camera" style="font-size:20px;color:#9CA3AF"></i>
+            <span style="font-size:9px;color:#9CA3AF;margin-top:2px">Foto</span>
+          </div>
+        </label>
+        <input type="file" id="cliente-avatar" accept="image/*" style="display:none" onchange="window.mod_clientes.previewAvatar(this)">
+        <div>
+          <p class="text-sm font-medium" style="color:#374151">Foto del cliente</p>
+          <p class="text-xs" style="color:#9CA3AF">Opcional. JPG, PNG.</p>
+        </div>
+      </div>
+      <div id="form-cliente-errores" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-person" style="margin-right:6px;color:#1a6b4c"></i> Nombre <span style="color:#EF4444">*</span></label>
+          <input type="text" id="cliente-nombre" class="input-ds w-full" placeholder="Nombre completo" autocomplete="name">
+          <span id="error-cliente-nombre" class="field-error"></span>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-telephone" style="margin-right:6px;color:#1a6b4c"></i> Teléfono</label>
+          <input type="tel" id="cliente-telefono" class="input-ds w-full" placeholder="Teléfono" autocomplete="tel">
+          <span id="error-cliente-telefono" class="field-error"></span>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-envelope" style="margin-right:6px;color:#1a6b4c"></i> Email</label>
+          <input type="email" id="cliente-email" class="input-ds w-full" placeholder="Email" autocomplete="email">
+          <span id="error-cliente-email" class="field-error"></span>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-geo-alt" style="margin-right:6px;color:#1a6b4c"></i> Dirección</label>
+          <textarea id="cliente-direccion" class="input-ds w-full" placeholder="Dirección" rows="2"></textarea>
+          <span id="error-cliente-direccion" class="field-error"></span>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-chat" style="margin-right:6px;color:#1a6b4c"></i> Notas</label>
+          <textarea id="cliente-notas" class="input-ds w-full" placeholder="Notas (opcional)" rows="2"></textarea>
+          <span id="error-cliente-notas" class="field-error"></span>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-3 mt-6 pt-4" style="border-top:1px solid #F3F4F6">
+        <button class="btn-ds btn-ds-ghost" onclick="document.getElementById('modal-cliente').close()">Cancelar</button>
+        <button class="btn-ds btn-ds-primary" id="btn-guardar-cliente" onclick="window.mod_clientes.guardar()"><i class="bi bi-check-lg" style="margin-right:4px"></i> Guardar</button>
       </div>
     </div>
     <form method="dialog" class="modal-backdrop"><button>cerrar</button></form>

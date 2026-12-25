@@ -429,13 +429,20 @@ console.log('\n[14] Capacitor: contrato real del plugin SQLite nativo');
       return { values: conn.prepare(statement).all(...values) };
     }
   };
-  const stubEl = () => ({
-    style: {}, className: '', id: '', innerHTML: '', setAttribute() {}, appendChild() {},
-    addEventListener() {}, querySelectorAll: () => [], focus() {}
-  });
+  const stubEl = () => {
+    const el = {
+      style: {}, className: '', id: '', innerHTML: '', children: [], parentNode: null,
+      classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+      setAttribute() {}, appendChild(hijo) { this.children.push(hijo); if (hijo) hijo.parentNode = this; },
+      remove() {}, addEventListener() {}, removeEventListener() {},
+      querySelector: () => null, querySelectorAll: () => [], focus() {}, scrollIntoView() {}
+    };
+    return el;
+  };
   const ctx = {
     console, setTimeout, clearTimeout,
     setInterval: () => 0, clearInterval() {},
+    requestAnimationFrame: (fn) => { try { fn(0); } catch (e) { /* stub */ } }, cancelAnimationFrame() {},
     pako: { deflate: (x) => x, inflate: (x) => x },
     CryptoJS: sandbox.CryptoJS,
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
@@ -499,6 +506,35 @@ console.log('\n[14] Capacitor: contrato real del plugin SQLite nativo');
     igual((await dbCap.getAll('citas')).length, 32, 'citas demo sembradas en APK');
   }
   conn.close();
+}
+
+console.log('\n[15] Dinero *Centavos sin doble conversión (citas y pagos)');
+{
+  const api = sandbox.window.dbSql;
+  const idCli = await api.put('clientes', { nombre: 'Cliente Centavos', nombreNorm: 'cliente centavos', creadoEn: Date.now() });
+  const idServ = await api.put('servicios', { nombre: 'Masaje', nombreNorm: 'masaje', precio: 300, duracion: 60, activo: 1, creadoEn: Date.now() });
+  const idCita = await api.put('citas', {
+    clienteId: idCli, clienteNombre: 'Cliente Centavos', servicioId: idServ, servicioNombre: 'Masaje',
+    fecha: '2026-12-24', hora: '10:00', estado: 'pendiente',
+    montoCentavos: 30000, descuentoCentavos: 5000, creadoEn: Date.now()
+  });
+  igual(sqlite.prepare('SELECT montoCentavos FROM citas WHERE id=?').get(idCita).montoCentavos, 30000, 'cita escribe montoCentavos tal cual');
+  igual(sqlite.prepare('SELECT descuentoCentavos FROM citas WHERE id=?').get(idCita).descuentoCentavos, 5000, 'cita escribe descuentoCentavos tal cual');
+  const cita = await api.get('citas', idCita);
+  igual(cita.montoCentavos, 30000, 'cita lee montoCentavos');
+  igual(cita.monto, 300, 'cita lee monto en pesos');
+  const idPago = await api.put('pagos', {
+    citaId: idCita, tipo: 'anticipo', montoCentavos: 30000, propinaCentavos: 2000,
+    metodo: 'efectivo', fechaOperativa: '2026-12-24', creadoEn: Date.now()
+  });
+  igual(sqlite.prepare('SELECT montoCentavos FROM pagos WHERE id=?').get(idPago).montoCentavos, 30000, 'pago escribe montoCentavos tal cual');
+  igual(sqlite.prepare('SELECT propinaCentavos FROM pagos WHERE id=?').get(idPago).propinaCentavos, 2000, 'pago escribe propinaCentavos tal cual');
+  igual((await api.get('pagos', idPago)).propinaCentavos, 2000, 'pago lee propinaCentavos');
+  // Compatibilidad: escritura en pesos sigue convirtiendo a centavos
+  const idPago2 = await api.put('pagos', {
+    citaId: idCita, tipo: 'abono', monto: 125.5, metodo: 'efectivo', fechaOperativa: '2026-12-24', creadoEn: Date.now()
+  });
+  igual(sqlite.prepare('SELECT montoCentavos FROM pagos WHERE id=?').get(idPago2).montoCentavos, 12550, 'pesos siguen convirtiendo a centavos');
 }
 
 console.log(fallos === 0 ? '\nTODO OK\n' : `\n${fallos} FALLAS\n`);

@@ -159,11 +159,32 @@ function _cerrarDialogo(dialog) {
   setTimeout(unaVez, 220);
 }
 
+/* Teclado virtual: ajusta la altura del modal al viewport visible y mantiene
+   el campo con foco dentro del área libre. Android usa adjustResize, pero
+   dvh no siempre refleja el teclado en WebView. */
+if (window.visualViewport) {
+  const _ajustarTeclado = () => {
+    const vv = window.visualViewport;
+    document.documentElement.style.setProperty('--modal-vh', Math.round(vv.height) + 'px');
+    const activo = document.activeElement;
+    if (activo && activo.closest && activo.closest('dialog[open] .modal-box')) {
+      activo.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  };
+  window.visualViewport.addEventListener('resize', _ajustarTeclado);
+  window.visualViewport.addEventListener('scroll', _ajustarTeclado);
+  document.addEventListener('focusin', () => {
+    if (document.querySelector('dialog[open]')) _ajustarTeclado();
+  });
+  window._ahaAjustarTeclado = _ajustarTeclado;
+}
+
 function mostrarModal(id) {
   const dialog = document.getElementById(id);
   if (!dialog) return;
   dialog.classList.remove('modal-closing');
   if (!dialog.open) dialog.showModal();
+  if (window._ahaAjustarTeclado) window._ahaAjustarTeclado();
   if (window.AHA_NATIVE && window.AHA_NATIVE.esNativo()) window.AHA_NATIVE.hapticOk().catch(() => {});
 }
 

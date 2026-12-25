@@ -32,6 +32,29 @@ window.mod_dashboard = {
           </div>
         </header>
 
+        <!-- Guía de primeros pasos -->
+        <section id="dash-guia" class="card-ds p-4" style="display:none"></section>
+
+        <!-- Caja del día: primera acción del día operativo -->
+        <section class="card-ds p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-semibold" style="color:#374151">
+              <i class="bi bi-safe2" style="color:#1a6b4c;margin-right:6px"></i> Caja del día
+            </h3>
+            <span class="badge-ds badge-muted" id="dash-caja-estado">sin abrir</span>
+          </div>
+          <div id="dash-caja" class="space-y-3"></div>
+          <div class="mt-3 pt-3" style="border-top:1px solid #F3F4F6">
+            <div class="flex items-center justify-between text-xs mb-2" style="color:#6B7280">
+              <span>Propinas</span>
+              <span id="dash-propinas" style="font-variant-numeric:tabular-nums;color:#374151">$0</span>
+            </div>
+            <button type="button" class="btn-ds btn-ds-ghost btn-ds-sm w-full" onclick="navegarA('reportes',{fecha:'${hoy}'})">
+              <i class="bi bi-list-ul"></i> Ver movimientos
+            </button>
+          </div>
+        </section>
+
         <!-- Cobrado hoy: la métrica que importa -->
         <button type="button" class="card-ds kpi-hero p-4 flex items-center justify-between dash-click dash-kpi-btn" onclick="navegarA('reportes',{desde:'${hoy}',hasta:'${hoy}'})" aria-label="Ver cobrado hoy en Reportes">
           <div class="min-w-0 text-left">
@@ -67,38 +90,16 @@ window.mod_dashboard = {
         <!-- Alertas accionables: solo aparecen si hay algo que hacer -->
         <section id="dash-alertas" class="card-ds p-4" style="display:none"></section>
 
-        <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
-          <!-- Cola del día -->
-          <section class="card-ds p-4 lg:col-span-3">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="text-sm font-semibold" style="color:#374151">
-                <i class="bi bi-list-check" style="color:#1a6b4c;margin-right:6px"></i> Cola del día
-              </h3>
-              <span class="text-xs" style="color:#9CA3AF" id="dash-cola-resumen"></span>
-            </div>
-            <div id="dash-cola" class="space-y-2"></div>
-          </section>
-
-          <!-- Caja del día -->
-          <section class="card-ds p-4 lg:col-span-2">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="text-sm font-semibold" style="color:#374151">
-                <i class="bi bi-safe2" style="color:#1a6b4c;margin-right:6px"></i> Caja del día
-              </h3>
-              <span class="badge-ds badge-muted" id="dash-caja-estado">sin abrir</span>
-            </div>
-            <div id="dash-caja" class="space-y-3"></div>
-            <div class="mt-3 pt-3" style="border-top:1px solid #F3F4F6">
-              <div class="flex items-center justify-between text-xs mb-2" style="color:#6B7280">
-                <span>Propinas</span>
-                <span id="dash-propinas" style="font-variant-numeric:tabular-nums;color:#374151">$0</span>
-              </div>
-              <button type="button" class="btn-ds btn-ds-ghost btn-ds-sm w-full" onclick="navegarA('reportes',{fecha:'${hoy}'})">
-                <i class="bi bi-list-ul"></i> Ver movimientos
-              </button>
-            </div>
-          </section>
-        </div>
+        <!-- Cola del día -->
+        <section class="card-ds p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-semibold" style="color:#374151">
+              <i class="bi bi-list-check" style="color:#1a6b4c;margin-right:6px"></i> Cola del día
+            </h3>
+            <span class="text-xs" style="color:#9CA3AF" id="dash-cola-resumen"></span>
+          </div>
+          <div id="dash-cola" class="space-y-2"></div>
+        </section>
 
         <!-- Ingresos cobrados -->
         <section class="card-ds p-4">
@@ -126,8 +127,8 @@ window.mod_dashboard = {
                         onclick="window.mod_dashboard._cambiarVista('month')">Mes</button>
               </div>
             </div>
-            <span class="text-xs font-medium" style="color:#9CA3AF" id="mini-cal-range">…</span>
           </div>
+          <div class="mb-3"><span class="text-xs font-medium" style="color:#9CA3AF" id="mini-cal-range">…</span></div>
           <div id="mini-cal-cards" class="space-y-2"></div>
           <div class="mt-3 flex items-center gap-3">
             <span class="text-xs" style="color:#9CA3AF" id="mini-cal-subtitle"></span>
@@ -238,6 +239,7 @@ window.mod_dashboard = {
       estadoCaja.className = 'badge-ds ' + (caja && !caja.cerradaEn ? 'badge-ok' : 'badge-muted');
     }
 
+    this._pintarGuia(caja, citas);
     this._pintarCaja(porMetodo);
     this._pintarCola(citas, porCobrar, hoy);
     this._pintarAlertas(citas, hoy);
@@ -251,6 +253,25 @@ window.mod_dashboard = {
   _texto(id, valor) {
     const el = document.getElementById(id);
     if (el) el.textContent = valor;
+  },
+
+  _pintarGuia(caja, citas) {
+    const el = document.getElementById('dash-guia');
+    if (!el) return;
+    if ((caja && !caja.cerradaEn) || citas.length > 0) { el.style.display = 'none'; return; }
+    el.style.display = '';
+    el.innerHTML = `
+      <h3 class="text-sm font-semibold mb-1" style="color:#374151">
+        <i class="bi bi-compass" style="color:#1a6b4c;margin-right:6px"></i> Primeros pasos
+      </h3>
+      <p class="text-xs mb-3" style="color:#6B7280">Orden recomendado para empezar el día:</p>
+      <ol class="space-y-2 text-xs" style="color:#374151;list-style:none;padding:0;margin:0">
+        <li><button type="button" class="dash-click w-full text-left p-2 rounded-lg" style="border:1px solid #E5E7EB;background:#fff" onclick="window.mod_dashboard.abrirCaja()"><strong>1. Abrir caja</strong> — registra el inicio del día antes de cobrar.</button></li>
+        <li><button type="button" class="dash-click w-full text-left p-2 rounded-lg" style="border:1px solid #E5E7EB;background:#fff" onclick="navegarA('servicios')"><strong>2. Servicios y profesionales</strong> — define precios y equipo.</button></li>
+        <li><button type="button" class="dash-click w-full text-left p-2 rounded-lg" style="border:1px solid #E5E7EB;background:#fff" onclick="navegarA('clientes')"><strong>3. Clientes</strong> — o crea uno nuevo desde la cita.</button></li>
+        <li><button type="button" class="dash-click w-full text-left p-2 rounded-lg" style="border:1px solid #E5E7EB;background:#fff" onclick="window.accionPendiente='nuevaCita';navegarA('citas')"><strong>4. Nueva cita</strong> — genera el QR de un solo uso.</button></li>
+        <li><button type="button" class="dash-click w-full text-left p-2 rounded-lg" style="border:1px solid #E5E7EB;background:#fff" onclick="navegarA('reportes')"><strong>5. Cobrar y cerrar caja</strong> — revisa ingresos y cierra el día.</button></li>
+      </ol>`;
   },
 
   _pintarCaja(porMetodo) {

@@ -117,10 +117,15 @@ window.dbSql = {
     if (obj[pk] !== undefined && obj[pk] !== null) fila[pk] = obj[pk];
 
     for (const campo of meta.campos) {
+      const col = meta.dinero[campo] || campo;
+      // Los módulos escriben *Centavos directamente: no convertir dos veces.
+      if (col !== campo && obj[col] !== undefined) {
+        fila[col] = this._escalar(obj[col]);
+        continue;
+      }
       if (!(campo in obj)) continue;
       const valor = obj[campo];
       if (valor === undefined) continue;
-      const col = meta.dinero[campo] || campo;
       if (this._esEpoch(campo)) fila[col] = this._aEpoch(valor);
       else fila[col] = meta.dinero[campo] ? this._aCentavos(valor) : this._escalar(valor);
     }
@@ -142,7 +147,10 @@ window.dbSql = {
       const col = meta.dinero[campo] || campo;
       if (!(col in fila)) continue;
       if (this._esEpoch(campo)) obj[campo] = this._aEpoch(fila[col]);
-      else obj[campo] = meta.dinero[campo] ? this._aPesos(fila[col]) : fila[col];
+      else if (meta.dinero[campo]) {
+        obj[campo] = this._aPesos(fila[col]);
+        obj[col] = fila[col]; // compatibilidad con módulos que leen *Centavos
+      } else obj[campo] = fila[col];
     }
     return obj;
   },
@@ -289,6 +297,10 @@ window.dbSql = {
     const pk = this._pk(tabla);
     const ganchos = window.AHA_GANCHOS && window.AHA_GANCHOS[tabla];
     let unido = Object.assign({}, actual, cambios);
+    // Evitar que un alias *Centavos viejo pise el valor en pesos recién pasado
+    for (const [campo, col] of Object.entries(this._meta(tabla).dinero)) {
+      if (Object.prototype.hasOwnProperty.call(cambios, campo)) delete unido[col];
+    }
     unido[pk] = id;
     if (ganchos && ganchos.antesDeGuardar) unido = ganchos.antesDeGuardar(unido);
     const fila = this._aFila(tabla, unido);

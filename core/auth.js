@@ -264,7 +264,7 @@ window.AHA_AUTH = {
       ${this._ok ? `<div class="auth-msg auth-msg-ok" role="status"><i class="bi bi-check-circle-fill"></i><span>${this._e(this._ok)}</span></div>` : ''}`;
     if (!activos.length) {
       return `<div class="auth-card">
-        <div class="auth-brand"><span class="auth-logo">A</span><div><strong>AHA Citas</strong><span>Agenda local</span></div></div>
+        <div class="auth-brand"><svg class="auth-logo" role="img" aria-label="AHA Citas"><use href="#aha-mark"></use></svg><div><strong>AHA Citas</strong><span>Agenda local</span></div></div>
         <h1>Sin empleados activos</h1>
         <p class="auth-sub">Activa o crea un empleado desde Configuración con una cuenta administradora.</p>
         ${msgs}
@@ -310,7 +310,7 @@ window.AHA_AUTH = {
     }
 
     return `<div class="auth-card">
-      <div class="auth-brand"><span class="auth-logo">A</span><div><strong>AHA Citas</strong><span>Acceso local · sin internet</span></div></div>
+      <div class="auth-brand"><svg class="auth-logo" role="img" aria-label="AHA Citas"><use href="#aha-mark"></use></svg><div><strong>AHA Citas</strong><span>Acceso local · sin internet</span></div></div>
       <h1>${sel ? 'Ingresa tu PIN' : '¿Quién eres?'}</h1>
       <p class="auth-sub">${sel ? 'Tu sesión se bloquea por inactividad para proteger la caja.' : 'Selecciona tu perfil para continuar.'}</p>
       ${msgs}
@@ -326,7 +326,7 @@ window.AHA_AUTH = {
   _htmlSetup() {
     const frase = this._sugerirFraseTexto();
     return `<div class="auth-card auth-card-wide">
-      <div class="auth-brand"><span class="auth-logo">A</span><div><strong>AHA Citas</strong><span>Configuración inicial</span></div></div>
+      <div class="auth-brand"><svg class="auth-logo" role="img" aria-label="AHA Citas"><use href="#aha-mark"></use></svg><div><strong>AHA Citas</strong><span>Configuración inicial</span></div></div>
       <h1>Configura tu negocio</h1>
       <p class="auth-sub">Crea los dos administradores obligatorios y una frase de recuperación de al menos 20 caracteres.</p>
       <div id="auth-error" class="auth-msg auth-msg-error" role="alert" style="${this._error ? '' : 'display:none'}"><i class="bi bi-exclamation-circle-fill"></i><span>${this._e(this._error)}</span></div>
@@ -361,7 +361,7 @@ window.AHA_AUTH = {
   _htmlSetupListo() {
     const s = this._setup || {};
     return `<div class="auth-card">
-      <div class="auth-brand"><span class="auth-logo">A</span><div><strong>AHA Citas</strong><span>Todo listo</span></div></div>
+      <div class="auth-brand"><svg class="auth-logo" role="img" aria-label="AHA Citas"><use href="#aha-mark"></use></svg><div><strong>AHA Citas</strong><span>Todo listo</span></div></div>
       <h1>Guarda tu frase</h1>
       <p class="auth-sub">Esta es la única vez que se muestra. Anótala en un lugar seguro.</p>
       <div class="auth-phrase-box" id="auth-frase-final">${this._e(s.frase || '')}</div>
@@ -373,7 +373,7 @@ window.AHA_AUTH = {
   _htmlRecuperar() {
     const admins = this._empleados.filter((e) => e.rol === 'admin' && e.activo !== false && e.activo !== 0);
     return `<div class="auth-card">
-      <div class="auth-brand"><span class="auth-logo">A</span><div><strong>AHA Citas</strong><span>Recuperación</span></div></div>
+      <div class="auth-brand"><svg class="auth-logo" role="img" aria-label="AHA Citas"><use href="#aha-mark"></use></svg><div><strong>AHA Citas</strong><span>Recuperación</span></div></div>
       <h1>Recuperar administrador</h1>
       <p class="auth-sub">Usa la frase de recuperación para restablecer el PIN de una cuenta administradora.</p>
       <div id="auth-error" class="auth-msg auth-msg-error" role="alert" style="${this._error ? '' : 'display:none'}"><i class="bi bi-exclamation-circle-fill"></i><span>${this._e(this._error)}</span></div>

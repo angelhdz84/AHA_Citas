@@ -52,59 +52,6 @@ window.mod_clientes = {
         </div>
       </div>
 
-      <dialog id="modal-cliente" class="modal">
-        <div class="modal-box" style="border-radius:16px;padding:24px">
-          <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></form>
-          <h3 class="text-lg font-semibold mb-1" id="modal-cliente-titulo" style="color:#1F2937"><i class="bi bi-person-plus" style="color:#1a6b4c;margin-right:8px"></i> Nuevo Cliente</h3>
-          <p class="text-xs mb-5" style="color:#9CA3AF">Ingresa los datos del cliente</p>
-          <div class="flex items-center gap-4 mb-5">
-            <label for="cliente-avatar" class="avatar-upload-label" style="width:72px;height:72px;background:#F3F4F6" title="Subir foto">
-              <div id="avatar-preview" class="flex flex-col items-center justify-center">
-                <i class="bi bi-camera" style="font-size:20px;color:#9CA3AF"></i>
-                <span style="font-size:9px;color:#9CA3AF;margin-top:2px">Foto</span>
-              </div>
-            </label>
-            <input type="file" id="cliente-avatar" accept="image/*" style="display:none" onchange="window.mod_clientes.previewAvatar(this)">
-            <div>
-              <p class="text-sm font-medium" style="color:#374151">Foto del cliente</p>
-              <p class="text-xs" style="color:#9CA3AF">Opcional. JPG, PNG.</p>
-            </div>
-          </div>
-          <div id="form-cliente-errores" class="space-y-4">
-            <div>
-              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-person" style="margin-right:6px;color:#1a6b4c"></i> Nombre <span style="color:#EF4444">*</span></label>
-              <input type="text" id="cliente-nombre" class="input-ds w-full" placeholder="Nombre completo" autocomplete="name">
-              <span id="error-cliente-nombre" class="field-error"></span>
-            </div>
-            <div>
-              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-telephone" style="margin-right:6px;color:#1a6b4c"></i> Teléfono</label>
-              <input type="tel" id="cliente-telefono" class="input-ds w-full" placeholder="Teléfono" autocomplete="tel">
-              <span id="error-cliente-telefono" class="field-error"></span>
-            </div>
-            <div>
-              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-envelope" style="margin-right:6px;color:#1a6b4c"></i> Email</label>
-              <input type="email" id="cliente-email" class="input-ds w-full" placeholder="Email" autocomplete="email">
-              <span id="error-cliente-email" class="field-error"></span>
-            </div>
-            <div>
-              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-geo-alt" style="margin-right:6px;color:#1a6b4c"></i> Dirección</label>
-              <textarea id="cliente-direccion" class="input-ds w-full" placeholder="Dirección" rows="2"></textarea>
-              <span id="error-cliente-direccion" class="field-error"></span>
-            </div>
-            <div>
-              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-chat" style="margin-right:6px;color:#1a6b4c"></i> Notas</label>
-              <textarea id="cliente-notas" class="input-ds w-full" placeholder="Notas (opcional)" rows="2"></textarea>
-              <span id="error-cliente-notas" class="field-error"></span>
-            </div>
-          </div>
-          <div class="flex items-center justify-end gap-3 mt-6 pt-4" style="border-top:1px solid #F3F4F6">
-            <button class="btn-ds btn-ds-ghost" onclick="document.getElementById('modal-cliente').close()">Cancelar</button>
-            <button class="btn-ds btn-ds-primary" id="btn-guardar-cliente" onclick="window.mod_clientes.guardar()"><i class="bi bi-check-lg" style="margin-right:4px"></i> Guardar</button>
-          </div>
-        </div>
-        <form method="dialog" class="modal-backdrop"><button>cerrar</button></form>
-      </dialog>
-
       <dialog id="modal-cliente-detalle" class="modal">
         <div class="modal-box max-w-lg" style="border-radius:16px">
           <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></form>
@@ -208,7 +155,8 @@ window.mod_clientes = {
         data.totalVisitas = 0;
         data.totalGastado = 0;
         data.creadoEn = Date.now();
-        await guardarConCifrado('clientes', data);
+        const id = await guardarConCifrado('clientes', data);
+        if (window.AHA_CLIENTE_DESDE_CITA) window.AHA_ULTIMO_CLIENTE_ID = id;
         mostrarToast('bi-check-circle', 'Cliente guardado', nombre, 'alert-success');
       }
       this.editandoId = null;

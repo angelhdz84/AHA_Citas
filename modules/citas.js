@@ -73,7 +73,10 @@ window.mod_citas = {
           <p class="text-xs mb-5" style="color:#9CA3AF">Programa una nueva cita</p>
           <div id="form-cita-errores" class="space-y-4">
             <div>
-              <label class="block text-sm font-medium mb-1.5" style="color:#374151"><i class="bi bi-people" style="margin-right:6px;color:#1a6b4c"></i> Cliente <span style="color:#EF4444">*</span></label>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-sm font-medium" style="color:#374151"><i class="bi bi-people" style="margin-right:6px;color:#1a6b4c"></i> Cliente <span style="color:#EF4444">*</span></label>
+                <button type="button" class="btn-ds btn-ds-ghost btn-ds-sm" onclick="window.mod_citas.nuevoClienteDesdeCita()"><i class="bi bi-person-plus" style="margin-right:4px"></i> Cliente nuevo</button>
+              </div>
               <div class="custom-select-wrap">
                 <button type="button" class="custom-select-trigger" id="trigger-cliente" onclick="window.mod_citas.toggleDropdown('cliente')">
                   <span class="trigger-text placeholder" id="text-cliente">Seleccionar cliente...</span>
@@ -496,6 +499,29 @@ window.mod_citas = {
     modal.showModal();
   },
 
+  nuevoClienteDesdeCita() {
+    if (this._clienteModalCloseAdded) return;
+    const modal = document.getElementById('modal-cliente');
+    if (!modal) return;
+    this._clienteModalCloseAdded = true;
+    window.AHA_CLIENTE_DESDE_CITA = true;
+    const handler = () => {
+      modal.removeEventListener('close', handler);
+      this._clienteModalCloseAdded = false;
+      window.AHA_CLIENTE_DESDE_CITA = false;
+      const id = window.AHA_ULTIMO_CLIENTE_ID;
+      if (id) {
+        window.AHA_ULTIMO_CLIENTE_ID = null;
+        this.cargarSelects().then(() => {
+          const opt = document.querySelector('#dropdown-cliente .custom-select-option[data-value="' + id + '"]');
+          if (opt) this.seleccionarOption('cliente', id, opt);
+        });
+      }
+    };
+    modal.addEventListener('close', handler);
+    window.mod_clientes.nuevoCliente();
+  },
+
   async cargarSelects() {
     const clientes = await dbLocal.getAll('clientes');
     const selCliente = document.getElementById('cita-cliente');
@@ -634,6 +660,9 @@ window.mod_citas = {
       document.getElementById('modal-cita')?.close();
       mostrarToast('bi-check-circle', 'Cita agendada', `${cliente?.nombre} - ${hora}`, 'alert-success');
       document.dispatchEvent(new CustomEvent('modulo-refresh', { detail: 'citas' }));
+    } catch (e) {
+      console.error('No se pudo guardar la cita:', e);
+      mostrarToast('bi-exclamation-triangle', 'No se pudo guardar la cita', String((e && e.message) || e), 'alert-error');
     } finally { cargarBtn('btn-guardar-cita', false); }
   },
 

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Marca única AHA Citas: calendario + check blanco -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <group android:translateX="8" android:translateY="8">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M14,18h32a5,5 0,0 1,5 5v25a5,5 0,0 1,-5 5H14a5,5 0,0 1,-5 -5V23a5,5 0,0 1,5 -5zM14,22v6h32v-6a1,1 0,0 0,-1 -1H15a1,1 0,0 0,-1 1z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M20,12h4v8h-4zM40,12h4v8h-4z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M24,39l6,6 11,-12 2.83,2.83 -13.83,15.17 -8.83,-8.83z" />
+    </group>
+</vector>
